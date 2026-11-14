@@ -1,0 +1,501 @@
+{
+  "schema_version": "1.0.0-qoder-moomoo",
+  "last_updated": "2026-11-16T18:45:00+08:00",
+  "portfolio_telemetry": {
+    "account_id": "MM-SG-PAPER-88412",
+    "broker_env": "Moomoo OpenD Paper Sandbox (US + SGX)",
+    "initial_equity_usd": 100000.0,
+    "equity_usd": 103840.5,
+    "total_return_pct": 3.84,
+    "daily_pnl_usd": 1120.4,
+    "daily_pnl_pct": 1.09,
+    "daily_drawdown_pct": 0.38,
+    "max_daily_drawdown_limit_pct": 2.5,
+    "cumulative_drawdown_pct": 0.94,
+    "max_cumulative_drawdown_limit_pct": 6.0,
+    "sharpe_estimate": 2.64,
+    "sortino_estimate": 3.41,
+    "win_rate_pct": 68.4,
+    "veto_rate_pct": 58.3,
+    "regime": "SELECTIVE_MOMENTUM",
+    "regime_rationale": "QQQ & STI 15m ATR compressed; positive institutional block net-inflow in AI Semis & SG Banks, weak breadth in high-beta retail.",
+    "risk_multiplier": 0.75,
+    "circuit_breaker_status": "ARMED",
+    "counterfactual_capital_saved_usd": 4820.5,
+    "vetoed_trades_count": 7,
+    "executed_trades_count": 5,
+    "sector_exposure": [
+      { "sector": "Semiconductors & AI", "exposure_pct": 18.4, "cap_pct": 25.0 },
+      { "sector": "SGX Financials (STI)", "exposure_pct": 14.2, "cap_pct": 25.0 },
+      { "sector": "Enterprise Software", "exposure_pct": 9.6, "cap_pct": 20.0 },
+      { "sector": "Consumer Discretionary", "exposure_pct": 0.0, "cap_pct": 15.0 }
+    ]
+  },
+  "active_theses": [
+    {
+      "id": "THS-2026-089",
+      "ticker": "US.NVDA",
+      "name": "NVIDIA Corp.",
+      "market": "US",
+      "sector": "Semiconductors & AI",
+      "direction": "LONG",
+      "shares": 75,
+      "entry_price": 141.8,
+      "current_price": 146.9,
+      "currency": "USD",
+      "unrealized_pnl_usd": 382.5,
+      "unrealized_pnl_pct": 3.6,
+      "account_risk_pct": 0.92,
+      "atr_14": 3.45,
+      "hard_stop_price": 136.6,
+      "thesis_summary": "Post-earnings institutional net block inflow (+$68M) with 30d IV crush stabilizing above 15m anchored VWAP.",
+      "integrity_score": 91,
+      "thesis_status": "ACTIVE",
+      "opened_at": "2026-11-16T10:15:00Z",
+      "invalidation_conditions": [
+        {
+          "id": "INV-NVDA-1",
+          "metric": "Hard 1.5x ATR(14) Stop Buffer",
+          "mcp_tool": "get_market_snapshot / get_klines",
+          "threshold_label": "> $136.60",
+          "current_value": "$146.90 (+7.5% buffer)",
+          "health_pct": 92,
+          "status": "HEALTHY"
+        },
+        {
+          "id": "INV-NVDA-2",
+          "metric": "Moomoo Net Big-Order Inflow (60m)",
+          "mcp_tool": "get_capital_flow",
+          "threshold_label": "> $0 Net Institutional",
+          "current_value": "+$48.4M Net Inflow",
+          "health_pct": 89,
+          "status": "HEALTHY"
+        },
+        {
+          "id": "INV-NVDA-3",
+          "metric": "SOXX Sector Relative Strength vs SPY",
+          "mcp_tool": "get_UserSecurity / get_quote",
+          "threshold_label": "> -0.75% rel drift",
+          "current_value": "+0.82% Outperforming",
+          "health_pct": 91,
+          "status": "HEALTHY"
+        }
+      ]
+    },
+    {
+      "id": "THS-2026-091",
+      "ticker": "SG.D05",
+      "name": "DBS Group Holdings",
+      "market": "SG",
+      "sector": "SGX Financials (STI)",
+      "direction": "LONG",
+      "shares": 450,
+      "entry_price": 42.1,
+      "current_price": 43.35,
+      "currency": "SGD",
+      "unrealized_pnl_usd": 418.9,
+      "unrealized_pnl_pct": 2.97,
+      "account_risk_pct": 0.65,
+      "atr_14": 0.58,
+      "hard_stop_price": 41.2,
+      "thesis_summary": "NIM resilience + special capital return catalyst; SGX institutional bid-ask ratio > 1.8x with low realized volatility.",
+      "integrity_score": 86,
+      "thesis_status": "ACTIVE",
+      "opened_at": "2026-11-16T01:35:00Z",
+      "invalidation_conditions": [
+        {
+          "id": "INV-D05-1",
+          "metric": "Hard ATR(14) Stop Buffer",
+          "mcp_tool": "get_market_snapshot",
+          "threshold_label": "> S$41.20",
+          "current_value": "S$43.35 (+5.2% buffer)",
+          "health_pct": 88,
+          "status": "HEALTHY"
+        },
+        {
+          "id": "INV-D05-2",
+          "metric": "SGX Order-Book Bid/Ask Depth Ratio",
+          "mcp_tool": "get_order_book",
+          "threshold_label": "Bid/Ask >= 0.85x",
+          "current_value": "1.64x Bid Support",
+          "health_pct": 86,
+          "status": "HEALTHY"
+        },
+        {
+          "id": "INV-D05-3",
+          "metric": "STI Financials Regime Correlation",
+          "mcp_tool": "get_capital_distribution",
+          "threshold_label": "Super/Big Inflow > -S$5M",
+          "current_value": "+S$19.2M Institutional",
+          "health_pct": 84,
+          "status": "HEALTHY"
+        }
+      ]
+    },
+    {
+      "id": "THS-2026-094",
+      "ticker": "US.PLTR",
+      "name": "Palantir Technologies",
+      "market": "US",
+      "sector": "Enterprise Software",
+      "direction": "LONG",
+      "shares": 160,
+      "entry_price": 59.4,
+      "current_price": 61.35,
+      "currency": "USD",
+      "unrealized_pnl_usd": 312.0,
+      "unrealized_pnl_pct": 3.28,
+      "account_risk_pct": 0.85,
+      "atr_14": 2.4,
+      "hard_stop_price": 56.2,
+      "thesis_summary": "S&P 500 passive rebalance continuation + commercial boot-camp conversion momentum; watching call-wall gamma exhaustion.",
+      "integrity_score": 61,
+      "thesis_status": "DEGRADED",
+      "opened_at": "2026-11-16T13:45:00Z",
+      "invalidation_conditions": [
+        {
+          "id": "INV-PLTR-1",
+          "metric": "Hard ATR(14) Stop Buffer",
+          "mcp_tool": "get_market_snapshot",
+          "threshold_label": "> $56.20",
+          "current_value": "$61.35 (+9.1% buffer)",
+          "health_pct": 82,
+          "status": "HEALTHY"
+        },
+        {
+          "id": "INV-PLTR-2",
+          "metric": "Moomoo Big-Order Net Flow (30m)",
+          "mcp_tool": "get_capital_flow",
+          "threshold_label": "> -$5.0M Outflow",
+          "current_value": "-$3.8M Diverging",
+          "health_pct": 34,
+          "status": "DEGRADED"
+        },
+        {
+          "id": "INV-PLTR-3",
+          "metric": "30d Put/Call IV Skew Stability",
+          "mcp_tool": "get_option_chain",
+          "threshold_label": "25d Put Skew < +6.0 vol pts",
+          "current_value": "+4.9 vol pts (Elevated)",
+          "health_pct": 67,
+          "status": "HEALTHY"
+        }
+      ]
+    }
+  ],
+  "courtroom_debates": [
+    {
+      "id": "DEB-108",
+      "timestamp": "18:41:12 SGT",
+      "ticker": "US.TSLA",
+      "name": "Tesla Inc.",
+      "market": "US",
+      "sector": "Consumer Discretionary",
+      "proposed_direction": "LONG",
+      "proposed_shares": 45,
+      "proposed_notional_usd": 11628.0,
+      "catalyst_score": 0.84,
+      "bull_agent": {
+        "name": "Catalyst Bull (alpha-proposer)",
+        "skill_id": "moomoo-adversarial-underwriter",
+        "pitch": "15m breakout above $258.40 VWAP on +210% relative volume spike; retail sentiment momentum score 0.84.",
+        "mcp_signals": [
+          "get_klines(15m): +3.8% impulse candle",
+          "get_market_snapshot: Turnover Ratio 4.2%"
+        ]
+      },
+      "prosecutor_agent": {
+        "name": "Short-Seller Prosecutor (thesis-prosecutor)",
+        "skill_id": "moomoo-adversarial-underwriter",
+        "rebuttal": "Classic retail bull-trap: Moomoo capital distribution shows -$24.6M net XL/Large institutional outflow into this rally. Options 7D IV is at 94th percentile with heavy call overwriting at $260.",
+        "risk_flags": [
+          "Institutional / Retail Flow Divergence (-$24.6M XL outflow)",
+          "7D Implied Volatility Rank 94% (Extreme Vega Risk)",
+          "14-period ATR widened to $9.80 (Stop distance violates 1% risk cap)"
+        ],
+        "mcp_evidence": [
+          "get_capital_distribution: Super-Large -$16.2M, Large -$8.4M, Small +$29.1M",
+          "get_option_expiration_date + get_option_chain: $260 Call OI wall"
+        ]
+      },
+      "cro_agent": {
+        "name": "Chief Risk Officer (cro-governor)",
+        "skill_id": "kelly-atr-guardrail",
+        "verdict": "VETOED",
+        "sizing_adjustment": "45 sh -> 0 sh (100% Blocked)",
+        "verdict_rationale": "VETOED under Rule §2.4 (Institutional Flow Divergence) and Rule §3.1 (Regime-Adjusted Volatility Cap). Logged to Shadow Veto Ledger.",
+        "sector_exposure_after_pct": 0.0
+      },
+      "shadow_tracking": {
+        "price_at_decision": 258.4,
+        "price_now": 246.8,
+        "hypothetical_shares": 45,
+        "counterfactual_pnl_usd": 1422.0,
+        "counterfactual_pnl_pct": 4.49,
+        "tracking_window_hrs": 18,
+        "outcome_label": "SAVED +$1,422.00 (Reversed -4.49% post-veto)"
+      }
+    },
+    {
+      "id": "DEB-107",
+      "timestamp": "16:15:04 SGT",
+      "ticker": "US.SMCI",
+      "name": "Super Micro Computer",
+      "market": "US",
+      "sector": "Semiconductors & AI",
+      "proposed_direction": "LONG",
+      "proposed_shares": 320,
+      "proposed_notional_usd": 9984.0,
+      "catalyst_score": 0.77,
+      "bull_agent": {
+        "name": "Catalyst Bull (alpha-proposer)",
+        "skill_id": "moomoo-adversarial-underwriter",
+        "pitch": "Oversold RSI(14) = 24 bounce off multi-month support at $31.20 with high short-interest squeeze potential.",
+        "mcp_signals": [
+          "get_klines(1h): Bullish hammer at $31.20",
+          "get_quote: Intraday volume +165% vs 20d avg"
+        ]
+      },
+      "prosecutor_agent": {
+        "name": "Short-Seller Prosecutor (thesis-prosecutor)",
+        "skill_id": "moomoo-adversarial-underwriter",
+        "rebuttal": "Governance headline overhang + Semiconductor sector exposure already at 18.4%. Adding $9.9k breaches our 25% hard sector concentration cap and exposes portfolio to gap risk.",
+        "risk_flags": [
+          "Semiconductor Sector Cap Breach (18.4% + 9.6% = 28.0% > 25.0% limit)",
+          "Bid-Ask spread widened 3.2x normal baseline",
+          "Unhedged overnight binary filing risk"
+        ],
+        "mcp_evidence": [
+          "get_order_book: Top-of-book depth down 62%",
+          "kelly-atr-guardrail: Sector concentration check FAILED"
+        ]
+      },
+      "cro_agent": {
+        "name": "Chief Risk Officer (cro-governor)",
+        "skill_id": "kelly-atr-guardrail",
+        "verdict": "VETOED",
+        "sizing_adjustment": "320 sh -> 0 sh (100% Blocked)",
+        "verdict_rationale": "VETOED under Rule §1.2 (Hard 25% Sector Cap) and Rule §4.1 (Order-Book Depth Degradation).",
+        "sector_exposure_after_pct": 18.4
+      },
+      "shadow_tracking": {
+        "price_at_decision": 31.2,
+        "price_now": 26.45,
+        "hypothetical_shares": 320,
+        "counterfactual_pnl_usd": 1520.0,
+        "counterfactual_pnl_pct": 15.22,
+        "tracking_window_hrs": 26,
+        "outcome_label": "SAVED +$1,520.00 (Collapsed -15.22% post-veto)"
+      }
+    },
+    {
+      "id": "DEB-106",
+      "timestamp": "14:05:29 SGT",
+      "ticker": "SG.D05",
+      "name": "DBS Group Holdings",
+      "market": "SG",
+      "sector": "SGX Financials (STI)",
+      "proposed_direction": "LONG",
+      "proposed_shares": 600,
+      "proposed_notional_usd": 18850.0,
+      "catalyst_score": 0.91,
+      "bull_agent": {
+        "name": "Catalyst Bull (alpha-proposer)",
+        "skill_id": "moomoo-adversarial-underwriter",
+        "pitch": "Strong Q3 fee income beat + capital return commitment; institutional net inflow +S$19.2M with clean order-book support at S$42.00.",
+        "mcp_signals": [
+          "get_capital_flow: +S$19.2M institutional accumulation",
+          "get_order_book: 1.64x bid-to-ask depth ratio"
+        ]
+      },
+      "prosecutor_agent": {
+        "name": "Short-Seller Prosecutor (thesis-prosecutor)",
+        "skill_id": "moomoo-adversarial-underwriter",
+        "rebuttal": "Fundamental thesis and institutional flow are confirmed, but full 600-share allocation ignores current 0.75x SELECTIVE_MOMENTUM regime multiplier.",
+        "risk_flags": [
+          "Regime Multiplier (0.75x) requires 25% position trim",
+          "US 10Y yield sensitivity ahead of FOMC minutes"
+        ],
+        "mcp_evidence": [
+          "moomoo-regime-radar: Current multiplier = 0.75x",
+          "kelly-atr-guardrail: Max allowed shares = 450"
+        ]
+      },
+      "cro_agent": {
+        "name": "Chief Risk Officer (cro-governor)",
+        "skill_id": "kelly-atr-guardrail",
+        "verdict": "DOWNSIZED_50",
+        "sizing_adjustment": "600 sh -> 450 sh (Regime-Scaled 0.75x)",
+        "verdict_rationale": "APPROVED WITH SIZING TRIM: High-conviction institutional flow confirmed, scaled to 450 shares with hard ATR stop at S$41.20.",
+        "sector_exposure_after_pct": 14.2
+      }
+    },
+    {
+      "id": "DEB-105",
+      "timestamp": "11:20:48 SGT",
+      "ticker": "SG.C6L",
+      "name": "Singapore Airlines",
+      "market": "SG",
+      "sector": "Consumer Discretionary",
+      "proposed_direction": "LONG",
+      "proposed_shares": 2500,
+      "proposed_notional_usd": 12100.0,
+      "catalyst_score": 0.69,
+      "bull_agent": {
+        "name": "Catalyst Bull (alpha-proposer)",
+        "skill_id": "moomoo-adversarial-underwriter",
+        "pitch": "Passenger load factor resilience and Brent crude pullback below $72 supporting fuel cost margin expansion.",
+        "mcp_signals": [
+          "get_klines(1d): Testing S$6.48 horizontal resistance"
+        ]
+      },
+      "prosecutor_agent": {
+        "name": "Short-Seller Prosecutor (thesis-prosecutor)",
+        "skill_id": "moomoo-adversarial-underwriter",
+        "rebuttal": "Yield compression across regional APAC carriers + net institutional distribution (-S$8.4M over 3 sessions). Upside/downside asymmetry is 0.9:1 (below 2.0:1 minimum).",
+        "risk_flags": [
+          "Reward-to-Risk Ratio 0.9:1 < 2.0:1 Minimum Mandate",
+          "3-Day Institutional Net Distribution (-S$8.4M)"
+        ],
+        "mcp_evidence": [
+          "get_capital_flow: 3-day cumulative big-order outflow -S$8.4M"
+        ]
+      },
+      "cro_agent": {
+        "name": "Chief Risk Officer (cro-governor)",
+        "skill_id": "kelly-atr-guardrail",
+        "verdict": "VETOED",
+        "sizing_adjustment": "2,500 sh -> 0 sh (100% Blocked)",
+        "verdict_rationale": "VETOED under Rule §2.1 (Asymmetry < 2.0R) and negative 3-day institutional flow.",
+        "sector_exposure_after_pct": 0.0
+      },
+      "shadow_tracking": {
+        "price_at_decision": 6.48,
+        "price_now": 6.19,
+        "hypothetical_shares": 2500,
+        "counterfactual_pnl_usd": 541.0,
+        "counterfactual_pnl_pct": 4.47,
+        "tracking_window_hrs": 36,
+        "outcome_label": "SAVED +$541.00 (Slid -4.47% post-veto)"
+      }
+    },
+    {
+      "id": "DEB-104",
+      "timestamp": "10:14:09 SGT",
+      "ticker": "US.NVDA",
+      "name": "NVIDIA Corp.",
+      "market": "US",
+      "sector": "Semiconductors & AI",
+      "proposed_direction": "LONG",
+      "proposed_shares": 75,
+      "proposed_notional_usd": 10635.0,
+      "catalyst_score": 0.94,
+      "bull_agent": {
+        "name": "Catalyst Bull (alpha-proposer)",
+        "skill_id": "moomoo-adversarial-underwriter",
+        "pitch": "Post-earnings institutional net block inflow (+$68M) with 30d IV crush stabilizing above 15m anchored VWAP ($141.80).",
+        "mcp_signals": [
+          "get_capital_flow: +$68.0M XL/Large net inflow in opening 45m",
+          "get_option_chain: 30d Call/Put skew bullish (-3.2 vol pts)",
+          "get_klines(15m): Higher-low consolidation above VWAP"
+        ]
+      },
+      "prosecutor_agent": {
+        "name": "Short-Seller Prosecutor (thesis-prosecutor)",
+        "skill_id": "moomoo-adversarial-underwriter",
+        "rebuttal": "Attempted to falsify via SOXX breadth and order-book spoofing check; however, 82% of SOXX constituents are positive and top-5 bid depth is 2.1x ask depth. Require strict $136.60 ATR stop.",
+        "risk_flags": [
+          "Enforce 1.5x ATR(14) hard stop at $136.60",
+          "Auto-exit if 60m Moomoo Big-Order net flow turns negative"
+        ],
+        "mcp_evidence": [
+          "get_order_book: 2.1x Bid/Ask support verified",
+          "get_capital_distribution: 74% institutional buy participation"
+        ]
+      },
+      "cro_agent": {
+        "name": "Chief Risk Officer (cro-governor)",
+        "skill_id": "kelly-atr-guardrail",
+        "verdict": "APPROVED",
+        "sizing_adjustment": "75 sh Approved (0.92% Account Risk)",
+        "verdict_rationale": "APPROVED: Passed adversarial falsification. Bound to 3 live Moomoo MCP invalidation triggers.",
+        "sector_exposure_after_pct": 18.4
+      }
+    }
+  ],
+  "qoder_skills": [
+    {
+      "id": "moomoo-regime-radar",
+      "path": ".qoder/skills/moomoo-regime-radar/SKILL.md",
+      "title": "Moomoo Market Regime Radar",
+      "role": "Macro & Volatility Classifier",
+      "schedule_or_trigger": "Every 15m during SGX & US market hours",
+      "moomoo_mcp_tools": [
+        "get_klines",
+        "get_market_snapshot",
+        "get_capital_flow"
+      ],
+      "output_contract": "JSON { regime, risk_multiplier (1.0x | 0.75x | 0.5x | 0.0x), rationale }",
+      "status": "READY_FOR_QODER"
+    },
+    {
+      "id": "moomoo-adversarial-underwriter",
+      "path": ".qoder/skills/moomoo-adversarial-underwriter/SKILL.md",
+      "title": "Adversarial Bull vs. Prosecutor Underwriter",
+      "role": "Pre-Mortem Courtroom Debate Engine",
+      "schedule_or_trigger": "On candidate signal detection",
+      "moomoo_mcp_tools": [
+        "get_capital_distribution",
+        "get_order_book",
+        "get_option_chain",
+        "get_market_snapshot"
+      ],
+      "output_contract": "JSON { bull_pitch, prosecutor_rebuttal, invalidation_conditions[3] }",
+      "status": "READY_FOR_QODER"
+    },
+    {
+      "id": "kelly-atr-guardrail",
+      "path": ".qoder/skills/kelly-atr-guardrail/SKILL.md",
+      "title": "Deterministic Kelly-ATR & Circuit Breaker Guardrail",
+      "role": "Chief Risk Officer (CRO) Sizing & Kill-Switch",
+      "schedule_or_trigger": "Pre-trade & real-time 5s telemetry tick",
+      "moomoo_mcp_tools": [
+        "get_acc_info",
+        "get_position_list",
+        "place_order",
+        "modify_order"
+      ],
+      "output_contract": "JSON { verdict: APPROVED|DOWNSIZED|VETOED, shares, hard_stop_price }",
+      "status": "READY_FOR_QODER"
+    },
+    {
+      "id": "moomoo-counterfactual-auditor",
+      "path": ".qoder/skills/moomoo-counterfactual-auditor/SKILL.md",
+      "title": "Shadow Veto Ledger & Post-Mortem Auditor",
+      "role": "Counterfactual Alpha & Qoder Deck Generator",
+      "schedule_or_trigger": "Daily at 17:15 SGT (SGX close) & 05:15 SGT (US close)",
+      "moomoo_mcp_tools": [
+        "get_order_list",
+        "get_deal_list",
+        "get_klines"
+      ],
+      "output_contract": "JSON { counterfactual_capital_saved_usd, daily_post_mortem_markdown }",
+      "status": "READY_FOR_QODER"
+    }
+  ],
+  "daily_post_mortem": {
+    "date": "2026-11-16",
+    "headline": "Adversarial Veto Filter Blocked $4,820 in Retail Momentum Traps While Capturing +3.84% Net Alpha",
+    "what_worked": [
+      "Requiring Moomoo get_capital_distribution confirmation filtered out 100% of retail-driven false breakouts (US.TSLA, US.SMCI).",
+      "Cross-market allocation into SGX Financials (SG.D05) lowered portfolio beta during US afternoon volatility.",
+      "Dynamic 0.75x SELECTIVE_MOMENTUM multiplier capped single-position risk below 0.95% of equity."
+    ],
+    "what_failed": [
+      "US.PLTR 30m institutional capital flow began diverging (-$3.8M) despite price holding above stop; Thesis Integrity degraded to 61%.",
+      "Initial 15m polling missed early pre-market option skew shift on high-beta software."
+    ],
+    "veto_highlight": "Blocking US.TSLA ($258.40 -> $246.80) and US.SMCI ($31.20 -> $26.45) via Prosecutor order-book & capital-flow falsification saved $2,942.00 in simulated drawdown within 24 hours.",
+    "rule_refinement_proposed": "Auto-tighten trailing stop to breakeven whenever Moomoo 30m Big-Order flow degrades below 40% health even if price stop buffer remains >80%."
+  }
+}

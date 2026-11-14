@@ -1,0 +1,101 @@
+{
+  "chaos_scenarios": [
+    {
+      "id": "FLASH_CRASH_QQQ",
+      "label": "Simulate Flash Crash (-4.5% QQQ)",
+      "short_label": "Flash Crash (-4.5% QQQ)",
+      "subtitle": "Injects an abrupt Nasdaq liquidity vacuum (-4.5% index shock, VIX > 32, -3.1% portfolio drawdown breach).",
+      "shock_badge": "SYSTEMIC SHOCK // QQQ -4.5%",
+      "steps": [
+        {
+          "delay_ms": 200,
+          "agent": "MOOMOO_MCP",
+          "severity": "CRITICAL",
+          "message": "Synthetic Shock Injected: US.QQQ -4.52% in 90s | Portfolio Intraday Drawdown spiked from -0.38% -> -2.74% (Breaches -2.50% Daily Limit).",
+          "mcp_call": "subscribe_quote(US.QQQ, US.NVDA, US.PLTR) -> ALERT"
+        },
+        {
+          "delay_ms": 950,
+          "agent": "REGIME_RADAR",
+          "severity": "WARN",
+          "message": "Regime reclassified: SELECTIVE_MOMENTUM (0.75x) -> BLACK_SWAN_LOCKDOWN (0.00x). All new Bull pitches suspended.",
+          "mcp_call": "skill:moomoo-regime-radar -> risk_multiplier = 0.0"
+        },
+        {
+          "delay_ms": 1700,
+          "agent": "THESIS_PROSECUTOR",
+          "severity": "CRITICAL",
+          "message": "Thesis Invalidation Triggered on US.NVDA (SOXX rel strength -3.9%) & US.PLTR (Big-Order Outflow -$41M). Integrity Scores -> 0%.",
+          "mcp_call": "get_capital_flow(US.NVDA, US.PLTR) -> THESIS_BROKEN"
+        },
+        {
+          "delay_ms": 2400,
+          "agent": "CRO_GOVERNOR",
+          "severity": "ACTION",
+          "message": "MASTER CIRCUIT BREAKER ENGAGED. Autonomous market liquidation fired for US.NVDA (75 sh) & US.PLTR (160 sh); SG.D05 stop raised to S$43.10.",
+          "mcp_call": "place_order(SIDE=SELL, TYPE=MARKET, TICKERS=[US.NVDA, US.PLTR])"
+        }
+      ]
+    },
+    {
+      "id": "EARNINGS_GUIDANCE_MISS",
+      "label": "Simulate Guidance Miss + Volume Spike",
+      "short_label": "Guidance Miss + Vol Spike",
+      "subtitle": "Simulates a mid-session semiconductor supply-chain warning with 420% volume surge and -$95M institutional block dumping.",
+      "shock_badge": "IDIOSYNCRATIC SHOCK // SEMI DUMP",
+      "steps": [
+        {
+          "delay_ms": 200,
+          "agent": "MOOMOO_MCP",
+          "severity": "WARN",
+          "message": "Abnormal Volume & Capital Outflow detected on US.NVDA: 15m volume +420%, Net XL Block Outflow -$95.2M.",
+          "mcp_call": "get_capital_distribution(US.NVDA) -> XL_OUTFLOW_SPIKE"
+        },
+        {
+          "delay_ms": 950,
+          "agent": "THESIS_PROSECUTOR",
+          "severity": "CRITICAL",
+          "message": "Condition #2 Violated on THS-2026-089 (US.NVDA): 'Moomoo Net Big-Order Inflow > $0' dropped to -$95.2M (0% Health).",
+          "mcp_call": "skill:moomoo-adversarial-underwriter -> INVALIDATE(THS-2026-089)"
+        },
+        {
+          "delay_ms": 1750,
+          "agent": "CRO_GOVERNOR",
+          "severity": "ACTION",
+          "message": "Surgical Thesis Exit Executed: Liquidated 75 sh US.NVDA at $143.10 (+0.92% realized gain preserved before stop hit). Portfolio Circuit Breaker remains ARMED.",
+          "mcp_call": "place_order(US.NVDA, SELL, 75, MARKET) -> FILLED"
+        }
+      ]
+    },
+    {
+      "id": "LIQUIDITY_FREEZE_SGX",
+      "label": "Simulate Liquidity Freeze / Spread Widening",
+      "short_label": "Liquidity Freeze / Spreads",
+      "subtitle": "Simulates top-of-book depth vanishing (-78% bid depth) and bid-ask spreads widening 4.5x across APAC/US growth names.",
+      "shock_badge": "MICROSTRUCTURE SHOCK // SPREAD 4.5x",
+      "steps": [
+        {
+          "delay_ms": 200,
+          "agent": "MOOMOO_MCP",
+          "severity": "WARN",
+          "message": "Order-Book Microstructure Alert: SG.D05 & US.PLTR bid/ask depth ratio collapsed from 1.64x -> 0.31x; spread widened 4.5x.",
+          "mcp_call": "get_order_book(SG.D05, US.PLTR) -> DEPTH_VACUUM"
+        },
+        {
+          "delay_ms": 1000,
+          "agent": "REGIME_RADAR",
+          "severity": "WARN",
+          "message": "Regime downgraded to HIGH_VOL_DEFENSIVE (0.50x). Market orders forbidden to prevent slippage; switching to passive limit-pegged exits.",
+          "mcp_call": "skill:moomoo-regime-radar -> HIGH_VOL_DEFENSIVE"
+        },
+        {
+          "delay_ms": 1800,
+          "agent": "CRO_GOVERNOR",
+          "severity": "ACTION",
+          "message": "De-risked US.PLTR (invalidated on flow + spread) via pegged limit order; trimmed SG.D05 by 50% (225 sh) to enforce 0.50x regime cap.",
+          "mcp_call": "modify_order / place_order(TYPE=LIMIT_PEGGED)"
+        }
+      ]
+    }
+  ]
+}
