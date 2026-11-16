@@ -117,3 +117,22 @@ Committed 07cacdb; pushed (success).
 - Subagents attempted (M6/M7/M9 delegation) but **agent spawning is disabled in this runtime**
   (empty available-types list); no separate "Ultimate" billed model selectable. Continuing solo.
 - Credits so far (est): ~120.
+
+### M5 — Backtest A/B/C + report (COMPLETE)
+- `backtest/run.py`: reuses the LIVE sleeve signal logic at a fixed entry-check time (A 09:46,
+  B 10:00, C 15:30) with **no lookahead** (signals use bars up to the check; daily features up to
+  the prior close). Conservative intrabar stops (filled if the bar trades through). Friction =
+  $0.99/order×2 + sell activity fee min($0.000166/sh, **$8.30 cap**) + 2 bps slippage/side.
+  Frozen **40 train / 20 test** sessions; reports daily Sharpe, maxDD, expectancy(R), trades/day,
+  return% — **unfiltered shadow vs gated** — plus SPY buy-and-hold baseline.
+- `data.synthetic_candles` made session-aware (business days 09:30–16:00) and date-coherent
+  (intraday + daily share a recent range ending 2026-11-17) so the split and SPY baseline align.
+- `docs/backtest-report.md` written with a **SYNTHETIC — HARNESS VALIDATION ONLY** banner: no live
+  connector + Yahoo 429 ⇒ labelled synthetic bars. Synthetic OOS (A Sharpe −5.28 / B −3.12 / C +2.94)
+  is **NOT measured edge** and does **not** change weights (provisional 1.0 stands). Weight policy:
+  real OOS expectancy≤0 or Sharpe<0 → weight 0; re-run `--real` for genuine numbers.
+- Harness validated end-to-end: 40/20 split, gate approved/blocked counts (B 18/2), SPY baseline
+  (test −3.64%), train/test tables, honest-limitations section.
+- **Tests: 143 passed in 1.78s** (+7 backtest: friction incl. activity-fee cap, short sign, metrics
+  Sharpe/maxDD/expectancy, SPY baseline, pinned backtest policy).
+- Credits so far (est): ~150.

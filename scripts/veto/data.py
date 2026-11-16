@@ -90,19 +90,28 @@ def load_yf(symbol, interval="5m", period="60d", use_cache=True):
     return df, "yfinance"
 
 
-def synthetic_candles(symbol="SPY", days=60, interval="5m", seed=7, base=500.0):
+def synthetic_candles(symbol="SPY", days=60, interval="5m", seed=7, base=500.0,
+                      end_date="2026-11-17"):
     """Deterministic labelled synthetic bars for offline harness/backtest fallback.
 
     NOT real data. df.attrs['synthetic']=True so reports never present it as measured edge.
+    Intraday bars are session-aware (business days, 09:30-16:00, per_day bars) and share a coherent
+    recent date range with the daily series so train/test splits and the SPY baseline align.
     """
     rng = np.random.default_rng(seed + sum(ord(c) for c in symbol))
+    end = pd.Timestamp(end_date)
     if interval.endswith("m"):
         per_day = {"1m": 390, "5m": 78, "15m": 26, "30m": 13, "60m": 7}.get(interval, 78)
-        n = days * per_day
-        idx = pd.date_range("2026-08-01 09:30", periods=n, freq=interval.replace("m", "min"), tz="UTC")
+        session_days = pd.bdate_range(end=end, periods=days)
+        idx = pd.DatetimeIndex([])
+        for d in session_days:
+            start = d.normalize() + pd.Timedelta(hours=9, minutes=30)
+            idx = idx.append(pd.date_range(start, periods=per_day, freq=interval.replace("m", "min")))
+        idx = idx.tz_localize("UTC")
+        n = len(idx)
     else:
+        idx = pd.bdate_range(end=end, periods=days).tz_localize("UTC")
         n = days
-        idx = pd.date_range("2024-01-01", periods=n, freq="B", tz="UTC")
     rets = rng.normal(0.0002, 0.004, n)
     close = base * np.cumprod(1 + rets)
     open_ = close / (1 + rets)
