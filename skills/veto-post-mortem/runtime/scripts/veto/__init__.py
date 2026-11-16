@@ -1,0 +1,1 @@
+"""VETO deterministic signal engine (code computes; LLMs judge)."""

@@ -1,0 +1,105 @@
+# VETO calendar (WINNING_PLAN 3.2 event overlay + 4.3 schedule).
+# All times America/New_York (ET). In Nov 2026 ET = EST = UTC-5 (DST ended Nov 1).
+# SGT = UTC+8 = ET + 13h. Dates quoted as strings to keep YAML types stable.
+
+timezone: "America/New_York"
+reference_timezone: "Asia/Singapore"
+et_to_sgt_offset_hours: 13        # SGT = ET + 13h (EST period)
+utc_offset_hours: -5              # EST
+
+sessions:
+  premarket:  {et: ["04:00", "09:30"], sgt: ["17:00", "22:30"], order_type: "limit_only", entries: "exits_only"}
+  regular:    {et: ["09:30", "16:00"], sgt: ["22:30", "05:00"], sgt_next_day: true, order_type: "any"}
+  afterhours: {et: ["16:00", "20:00"], sgt: ["05:00", "09:00"], sgt_next_day: true, order_type: "limit_only", entries: "exits_only"}
+
+competition_window:
+  trading_start: "2026-11-17"
+  trading_end: "2026-11-27"
+  window_closes: "2026-11-28"
+  submission_deadline_sgt: "2026-11-30T23:59:00+08:00"
+  finalists_present: "2026-12-08"
+  day0_rehearsal: "2026-11-16"     # tonight; practice account only, no competition orders
+
+holidays_closed:
+  - "2026-11-26"                   # Thanksgiving — no runs
+
+half_days:
+  - date: "2026-11-27"
+    regular_close_et: "13:00"      # 02:00 SGT Sat 28
+    no_new_entries_after_et: "11:30"
+    flat_by_et: "12:45"
+
+# Hard flatten / no-entry times (ET) on normal full days
+flatten_times_et:
+  sleeve_A: "15:50"
+  sleeve_B: "15:55"
+  semis_on_nvda_print_day: "15:45"
+  swing_close_all_by: "2026-11-25T15:45:00"
+  core_beta_decide: "15:45"
+
+# R13 time gates (minutes from session boundary)
+rth_no_entry_first_minutes: 5       # 09:30-09:35
+rth_no_entry_last_minutes: 10       # 15:50-16:00 (12:50-13:00 on half day)
+
+# Event overlay (ET). blackout = no NEW entries in [start,end]; stops stay active.
+events:
+  - date: "2026-11-17"
+    time_et: "08:30"
+    name: "Retail Sales"
+    rule: "no_premarket_orders"
+    blackout_premarket: true
+    normal_open: true
+  - date: "2026-11-17"
+    time_et: "16:00"
+    name: "NVDA earnings (after close)"
+    rule: "semis_zero_by_1545"
+    flatten_group: "semis"
+    flatten_by_et: "15:45"
+    no_options_through_print: true
+  - date: "2026-11-18"
+    time_et: "14:00"
+    name: "FOMC minutes"
+    rule: "blackout"
+    blackout_et: ["13:45", "14:15"]
+  - date: "2026-11-18"
+    name: "NVDA post-earnings drift (sleeve D)"
+    rule: "trade_day_after_print"
+    sleeve: "D"
+  - date: "2026-11-25"
+    time_et: "08:30"
+    name: "PCE"
+    rule: "blackout"
+    blackout_et: ["08:15", "08:45"]
+  - date: "2026-11-25"
+    time_et: "14:00"
+    name: "Beige Book"
+    rule: "blackout"
+    blackout_et: ["13:45", "14:15"]
+  - date: "2026-11-25"
+    name: "volume thins PM"
+    rule: "stop_new_entries"
+    no_new_entries_after_et: "14:30"
+    volume_thins_after_et: "13:00"
+  - date: "2026-11-27"
+    name: "half day"
+    rule: "half_day_flatten"
+    no_new_entries_after_et: "11:30"
+    flat_by_et: "12:45"
+
+# Schedule (WINNING_PLAN 4.3). cron 5-field, America/New_York, Mon-Fri.
+# Create MANUAL; cycle skips holidays, weekends and dates outside the window.
+schedule:
+  timezone: "America/New_York"
+  days: "1-5"
+  phases:
+    - {phase: "premarket",  cron: "15 9 * * 1-5",  et: "09:15", model_tier: "strong",   timeout_ms: 600000}
+    - {phase: "orb",        cron: "46 9 * * 1-5",  et: "09:46", model_tier: "strong",   timeout_ms: 600000}
+    - {phase: "monitor",    cron: "0,30 10-15 * * 1-5", et: ":00/:30 10:00-15:30", model_tier: "cheapest", timeout_ms: 300000}
+    - {phase: "swing",      cron: "30 15 * * 1-5", et: "15:30", model_tier: "strong",   timeout_ms: 600000}
+    - {phase: "flatten",    cron: "50 15 * * 1-5", et: "15:50", model_tier: "cheap",    timeout_ms: 300000}
+    - {phase: "postmortem", cron: "10 16 * * 1-5", et: "16:10", model_tier: "cheap",    timeout_ms: 300000}
+    # stop_orders_supported=false -> add a stops phase every 5 min (script exits w/o LLM unless a stop hits)
+    - {phase: "stops",      cron: "*/5 9-16 * * 1-5", et: "every 5min 09:00-16:55", model_tier: "cheapest", timeout_ms: 120000, session_gated: true}
+  runs_per_session_estimate: 17
+  delete_schedules_after: "2026-11-27T13:15:00-05:00"
+  budget_target_credits_per_day: 225   # Session budget exists; no schedule-level credit cap.

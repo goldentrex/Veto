@@ -1,0 +1,58 @@
+# VETO universe (WINNING_PLAN 3.1). ~40 names, all >= $10, mktcap >= $5B, tight spreads.
+# The gate re-checks price >= $1 and mktcap >= $500M on EVERY order regardless (R2).
+# A Moomoo watchlist named "VETO" mirrors this list (created in the morning, needs connector).
+
+market: "US"
+watchlist_name: "VETO"
+
+etfs:
+  - {symbol: "SPY",  sector: "broad",       asset_class: "etf"}
+  - {symbol: "QQQ",  sector: "tech",        asset_class: "etf"}
+  - {symbol: "IWM",  sector: "small_cap",   asset_class: "etf"}
+  - {symbol: "SMH",  sector: "semis",       asset_class: "etf"}
+  - {symbol: "XLK",  sector: "technology",  asset_class: "etf"}
+  - {symbol: "XLF",  sector: "financials",  asset_class: "etf"}
+  - {symbol: "XLE",  sector: "energy",      asset_class: "etf"}
+  - {symbol: "XLV",  sector: "healthcare",  asset_class: "etf"}
+  - {symbol: "XLY",  sector: "cons_disc",   asset_class: "etf"}
+  - {symbol: "XLI",  sector: "industrials", asset_class: "etf"}
+  - {symbol: "XLC",  sector: "communications", asset_class: "etf"}
+
+leaders:
+  - {symbol: "NVDA",  sector: "semis",        asset_class: "stock"}
+  - {symbol: "AMD",   sector: "semis",        asset_class: "stock"}
+  - {symbol: "AVGO",  sector: "semis",        asset_class: "stock"}
+  - {symbol: "MSFT",  sector: "technology",   asset_class: "stock"}
+  - {symbol: "AAPL",  sector: "technology",   asset_class: "stock"}
+  - {symbol: "AMZN",  sector: "cons_disc",    asset_class: "stock"}
+  - {symbol: "GOOGL", sector: "communications", asset_class: "stock"}
+  - {symbol: "META",  sector: "communications", asset_class: "stock"}
+  - {symbol: "TSLA",  sector: "cons_disc",    asset_class: "stock"}
+  - {symbol: "PLTR",  sector: "technology",   asset_class: "stock"}
+  - {symbol: "ORCL",  sector: "technology",   asset_class: "stock"}
+  - {symbol: "NFLX",  sector: "communications", asset_class: "stock"}
+  - {symbol: "CRM",   sector: "technology",   asset_class: "stock"}
+  - {symbol: "MU",    sector: "semis",        asset_class: "stock"}
+  - {symbol: "TSM",   sector: "semis",        asset_class: "stock"}
+  - {symbol: "LLY",   sector: "healthcare",   asset_class: "stock"}
+  - {symbol: "JPM",   sector: "financials",   asset_class: "stock"}
+  - {symbol: "COST",  sector: "cons_staples", asset_class: "stock"}
+  - {symbol: "WMT",   sector: "cons_staples", asset_class: "stock"}
+  - {symbol: "UBER",  sector: "industrials",  asset_class: "stock"}
+
+# Leveraged / inverse: INTRADAY ONLY, <= 10% notional (R18), never held overnight.
+hedges_intraday_only:
+  - {symbol: "SQQQ", sector: "tech",   asset_class: "etf", leveraged_inverse: true, leverage: -3}
+  - {symbol: "TQQQ", sector: "tech",   asset_class: "etf", leveraged_inverse: true, leverage: 3}
+  - {symbol: "SOXL", sector: "semis",  asset_class: "etf", leveraged_inverse: true, leverage: 3}
+
+# Groups used by the engine / calendar
+groups:
+  semis: ["NVDA", "AMD", "AVGO", "MU", "TSM", "SMH", "SOXL"]   # must be zero by 15:45 ET on NVDA print day
+  index_momentum: ["QQQ", "SPY"]                              # sleeve B
+  core_beta: ["SPY", "QQQ"]                                   # overnight beta in FULL
+  spdr_sectors: ["XLK", "XLF", "XLE", "XLV", "XLY", "XLI", "XLC"]  # sector RS ranking (subset of 11)
+
+# Symbols explicitly forbidden (belt-and-braces; gate R1 also enforces US-only / no crypto/futures)
+forbidden_prefixes: ["CC.", "HK.", "SH.", "SZ.", "JP."]
+forbidden_asset_classes: ["crypto", "future", "option"]

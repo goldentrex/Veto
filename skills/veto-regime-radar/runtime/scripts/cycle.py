@@ -1,0 +1,355 @@
+#!/usr/bin/env python3.11
+"""VETO cycle orchestrator. One phase per invocation; deterministic, fail-closed, NO live orders.
+
+  python3.11 scripts/cycle.py --phase {premarket,orb,monitor,swing,flatten,postmortem,stops} \
+      --account-state state/account.json [--policy config/policy.yaml] [--now ISO8601] [--dry-run]
+
+Builds calendar + regime context, loads candles (Moomoo JSON / yfinance cache / labelled synthetic),
+runs the phase's sleeves, passes EVERY proposal through scripts/risk_gate.py, and appends every
+decision (incl. NO_ACTION/SKIP/HOLD/VETO with rule IDs) to runs/<date>/decisions.jsonl. Unfiltered
+proposals go to the shadow book. Prints compact JSON only. With the shipped policy
+(trading_enabled=false, account PENDING_DISCOVERY) the gate VETOs everything -> action BLOCKED_BY_GATE.
+"""
+from __future__ import annotations
+import argparse
+import json
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+
+import pandas as pd
+import yaml
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import risk_gate                                   # noqa: E402
+from veto import calendar as vcal                  # noqa: E402
+from veto import data, indicators, regime, ledger, shadow, sleeve_util as U  # noqa: E402
+from veto import sleeve_orb, sleeve_index_momentum, sleeve_swing, sleeve_event  # noqa: E402
+from veto.proposals import exit_proposal           # noqa: E402
+
+PHASES = ["premarket", "orb", "monitor", "swing", "flatten", "postmortem", "stops"]
+ALLOW_NETWORK = True   # set False by --offline for a reproducible synthetic dry run
+
+
+def _load_yaml(p):
+    with open(p) as fh:
+        return yaml.safe_load(fh)
+
+
+def _now(args):
+    if args.now:
+        dt = datetime.fromisoformat(args.now)
+        return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+    return datetime.now(timezone.utc)
+
+
+def build_state(account_state, cal, dt, day1_end=False):
+    cs = vcal.calendar_state(dt, cal, day1_end=day1_end)
+    state = dict(account_state or {})
+    state.update({
+        "now_et": cs["now_et"], "now_ts": cs["now_ts"], "session": cs["session"],
+        "rth_open_et": cs["rth_open_et"], "rth_close_et": cs["rth_close_et"],
+        "is_holiday": cs["is_holiday"], "outside_window": cs["outside_window"],
+        "is_half_day": cs["is_half_day"], "in_event_blackout": cs["in_event_blackout"],
+        "after_no_entry_et": cs["after_no_entry_et"], "after_flat_by_et": cs["after_flat_by_et"],
+        "is_day1_end": day1_end,
+    })
+    state.setdefault("regime", "LOCKDOWN")
+    state.setdefault("total_equity", 100000.0)
+    state.setdefault("positions", [])
+    state.setdefault("distinct_tickers_today", [])
+    state.setdefault("orders_today", 0)
+    state.setdefault("daily_pnl_pct", 0.0)
+    state.setdefault("peak_equity", state["total_equity"])
+    state.setdefault("losing_streak", 0)
+    state.setdefault("winners_since_streak", 0)
+    state.setdefault("stopped_out_today", [])
+    return state, cs
+
+
+def compute_regime(daily, universe_meta, policy, state):
+    qqq = daily.get("QQQ")
+    inp = {"daily_loss_stop_hit": state.get("daily_pnl_pct", 0.0) <= policy["risk"]["R10"]["daily_loss_flatten_pct"]}
+    if qqq is not None and len(qqq) >= 20:
+        c = qqq["close"]
+        inp["qqq_close"] = float(c.iloc[-1])
+        inp["qqq_ema10"] = float(indicators.ema(c, policy["regime"]["ema_fast"]).iloc[-1])
+        inp["qqq_ema20"] = float(indicators.ema(c, policy["regime"]["ema_slow"]).iloc[-1])
+    closes = {code: df["close"] for code, df in daily.items() if len(df) >= 20}
+    inp["breadth_pct"] = indicators.breadth_pct(closes, policy["regime"]["breadth_ema"])
+    vix = daily.get("VIX")
+    if vix is None:
+        vix = daily.get("^VIX")
+    if vix is not None and len(vix) >= 2:
+        inp["vix"] = float(vix["close"].iloc[-1])
+        prev = float(vix["close"].iloc[-2])
+        inp["vix_day_change_pct"] = (inp["vix"] / prev - 1.0) * 100.0 if prev else 0.0
+    return regime.determine_posture(inp, policy)
+
+
+def load_market(symbols, policy, want_intraday=True, want_daily=True, moomoo_dir=None, now=None):
+    intraday, daily, quotes, sources = {}, {}, {}, {"real": 0, "synthetic": 0}
+    for code in symbols:
+        sym = f"US.{code}"
+        mj = None
+        if moomoo_dir:
+            f = Path(moomoo_dir) / f"{code}.json"
+            if f.exists():
+                mj = json.loads(f.read_text())
+        if want_daily:
+            df, meta = data.get_candles(sym, "1d", "2y", moomoo_json=mj, allow_network=ALLOW_NETWORK)
+            if now is not None and len(df):
+                index = df.index.tz_localize("America/New_York") if df.index.tz is None else df.index.tz_convert("America/New_York")
+                df = df.copy()
+                df.index = index
+                df = df[index.date < now.astimezone(vcal.ET).date()]
+            daily[code] = df
+            sources["synthetic" if meta["synthetic"] else "real"] += 1
+        if want_intraday:
+            df, meta = data.get_candles(sym, "5m", "60d", moomoo_json=mj, allow_network=ALLOW_NETWORK)
+            if now is not None and len(df):
+                index = df.index.tz_localize("America/New_York") if df.index.tz is None else df.index.tz_convert("America/New_York")
+                df = df.copy()
+                df.index = index
+                df = df[index + pd.Timedelta(minutes=5) <= now]
+            intraday[code] = df
+            sources["synthetic" if meta["synthetic"] else "real"] += 1
+            if len(df):
+                quotes[code] = {"price": float(df["close"].iloc[-1]),
+                                "quote_ts": float(df.index[-1].timestamp()) if hasattr(df.index[-1], "timestamp") else None}
+    return {"intraday": intraday, "daily": daily, "quotes": quotes, "sources": sources}
+
+
+def event_candidates(market, policy, reporting_codes):
+    """Derive sleeve-D event inputs from candles for names that printed the prior session."""
+    out = []
+    for code in reporting_codes:
+        t = U.today_session(market["intraday"].get(code))
+        d = market["daily"].get(code)
+        if len(t) < 2 or d is None or len(d) < 2:
+            continue
+        atr14 = indicators.atr(d, 14)
+        prior_close = float(d["close"].iloc[-2])
+        open0 = float(t["open"].iloc[0])
+        gap_atr = (open0 - prior_close) / atr14 if atr14 else 0.0
+        orc = indicators.opening_range(t, 5)
+        last = float(t["close"].iloc[-1])
+        hi, lo = float(t["high"].max()), float(t["low"].min())
+        rng = hi - lo
+        q = U.get_quote(market, code)
+        out.append({"code": code, "printed_yesterday": True, "gap_atr": gap_atr,
+                    "gap_day_low": lo, "gap_day_high": hi, "last_price": last, "atr14": atr14,
+                    "holds_5min_or": bool(orc and last > orc["high"]),
+                    "close_top_quartile": bool(rng > 0 and (last - lo) / rng >= 0.75),
+                    "quote_ts": q["quote_ts"], "market_cap": q["market_cap"], "asset_class": q["asset_class"]})
+    return out
+
+
+def core_beta_proposals(market, policy, state):
+    cfg = policy.get("sleeves", {}).get("core_beta", {})
+    if not cfg.get("enabled") or state.get("regime") != cfg.get("only_in_posture", "FULL"):
+        return []
+    eq = state.get("total_equity")
+    out = []
+    for code, pct in (("SPY", cfg.get("spy_pct", 15.0)), ("QQQ", cfg.get("qqq_pct", 10.0))):
+        q = U.get_quote(market, code)
+        price = q["price"]
+        if not price or not eq:
+            continue
+        import math
+        qty = math.floor(eq * pct / 100.0 / price)
+        if qty < 1:
+            continue
+        d = market["daily"].get(code)
+        atr14 = indicators.atr(d, 14) if d is not None else None
+        stop = price - 2 * atr14 if atr14 else price * 0.97
+        from veto.proposals import build_proposal
+        out.append(build_proposal(symbol=code, side="BUY", qty=qty, price=price, stop_price=stop,
+                                  sleeve="core_beta", quote_ts=q["quote_ts"], market_cap=q["market_cap"],
+                                  asset_class="etf", expected_edge_usd=U.provisional_edge(qty, 0.5 * atr14 if atr14 else price * 0.01),
+                                  account_id=state.get("account_id"), hold_overnight=True,
+                                  session=state.get("session", "regular"), meta={"setup": "core_beta_overnight"}))
+    return out
+
+
+def gate_all(proposals, state, policy, phase, date, dry_run):
+    verdicts, decisions = [], []
+    for p in proposals:
+        v = risk_gate.evaluate(p, state, policy)
+        failed = [r["rule"] for r in v["rules"] if not r["passed"]]
+        verdicts.append({"proposal_id": v["proposal_id"], "symbol": v["symbol"], "side": v["side"],
+                         "verdict": v["verdict"], "dominant_action": v["dominant_action"],
+                         "original_qty": v["original_qty"], "adjusted_qty": v["adjusted_qty"],
+                         "may_send": v["may_send"], "no_send_reason": v["no_send_reason"],
+                         "failed_rules": failed})
+        action = v["dominant_action"] if v["verdict"] == "VETO" else v["verdict"]
+        decisions.append(ledger.decision(phase, action, proposal_id=v["proposal_id"], symbol=v["symbol"],
+                                         side=v["side"], qty=v["adjusted_qty"], rule_ids=failed,
+                                         verdict=v["verdict"], dominant_action=v["dominant_action"],
+                                         reason=v["no_send_reason"], extra={"sleeve": p.get("sleeve"),
+                                                                          "may_send": v["may_send"],
+                                                                          "synthetic_data": p.get("synthetic_data", False),
+                                                                          "now_ts": state.get("now_ts"),
+                                                                          "risk_verdict": v}))
+        shadow.shadow_append({"proposal_id": p["proposal_id"], "symbol": p["symbol"], "side": p["side"],
+                              "qty": p["qty"], "entry_price": p["price"], "stop": p.get("stop_price"),
+                              "sleeve": p.get("sleeve"), "unfiltered": True,
+                              "synthetic_data": p.get("synthetic_data", False)}, date=date)
+    for d in decisions:
+        ledger.append(d, date=date)
+    return verdicts, decisions
+
+
+def run_phase(args):
+    global ALLOW_NETWORK
+    ALLOW_NETWORK = not getattr(args, "offline", False)
+    policy = risk_gate.load_policy(args.policy)
+    universe = _load_yaml(ROOT / "config" / "universe.yaml")
+    cal = _load_yaml(ROOT / "config" / "calendar.yaml")
+    account_state = json.loads(Path(args.account_state).read_text()) if args.account_state and Path(args.account_state).exists() else {}
+    dt = _now(args)
+    date = dt.astimezone(timezone.utc).strftime("%Y-%m-%d")
+    day1_end = args.day1_end
+    state, cs = build_state(account_state, cal, dt, day1_end)
+    umeta = U.universe_meta(universe)
+    phase = args.phase
+    proposals, extra = [], {}
+
+    skip_reason = ("holiday" if cs["is_holiday"] else "outside competition window" if cs["outside_window"]
+                   else "market closed" if cs["session"] == "closed" else None)
+    if skip_reason:
+        market = {"sources": {"real": 0, "synthetic": 0}}
+        extra = {"skip_reason": skip_reason}
+    elif phase == "premarket":
+        syms = list(umeta.keys()) + ["VIX"]
+        market = load_market(syms, policy, want_intraday=True, want_daily=True, moomoo_dir=args.moomoo_dir, now=dt)
+        market["universe_meta"] = umeta
+        state["regime"] = compute_regime(market["daily"], umeta, policy, state)
+        baselines = {c: U.avg_first5_volume(market["intraday"].get(c), 14) for c in U.stock_codes(universe)}
+        extra = {"watchlist": universe.get("watchlist_name"), "rvol_baselines_computed": len([v for v in baselines.values() if v]),
+                 "regime_inputs_note": "VIX source UNCONFIRMED live; synthetic/offline labelled"}
+    elif phase in ("orb", "monitor"):
+        syms = U.stock_codes(universe) + policy["sleeves"]["B"]["symbols"] + ["QQQ", "VIX"]
+        syms = list(dict.fromkeys(syms))
+        market = load_market(syms, policy, want_intraday=True, want_daily=True, moomoo_dir=args.moomoo_dir, now=dt)
+        market.update({"universe": universe, "universe_meta": umeta, "state": state})
+        state["regime"] = compute_regime(market["daily"], umeta, policy, state)
+        market["state"] = state
+        if phase == "orb":
+            market["orb_candidates"] = U.stock_codes(universe)
+            proposals += sleeve_orb.generate(market, policy)
+            reporting = args.reporting.split(",") if args.reporting else []
+            if reporting:
+                market["event_candidates"] = event_candidates(market, policy, reporting)
+                proposals += sleeve_event.generate(market, policy)
+        else:
+            proposals += sleeve_index_momentum.generate(market, policy)
+    elif phase == "swing":
+        syms = U.stock_codes(universe) + ["SPY", "QQQ"] + universe.get("groups", {}).get("spdr_sectors", [])
+        syms = list(dict.fromkeys(syms))
+        market = load_market(syms, policy, want_intraday=False, want_daily=True, moomoo_dir=args.moomoo_dir, now=dt)
+        market.update({"universe": universe, "universe_meta": umeta, "state": state})
+        state["regime"] = compute_regime(market["daily"], umeta, policy, state)
+        market["state"] = state
+        proposals += sleeve_swing.generate(market, policy)
+        proposals += core_beta_proposals(market, policy, state)
+    elif phase == "flatten":
+        market = load_market([risk_gate.split_symbol(p.get("symbol"))[1] for p in state["positions"]] or ["SPY"],
+                             policy, want_intraday=True, want_daily=False, moomoo_dir=args.moomoo_dir, now=dt)
+        market["universe_meta"] = umeta
+        for p in state["positions"]:
+            code = risk_gate.split_symbol(p.get("symbol"))[1]
+            if p.get("sleeve") in ("A", "B", "D") or p.get("intraday"):
+                q = U.get_quote(market, code)
+                proposals.append(exit_proposal(symbol=code, side="SELL" if float(p.get("qty", 0)) > 0 else "BUY",
+                                               qty=abs(int(p.get("qty", 0))), price=q["price"], sleeve=p.get("sleeve", "A"),
+                                               quote_ts=q["quote_ts"], account_id=state.get("account_id"),
+                                               reason="flat_by_close", session=state["session"]))
+        extra = {"flatten_deadline_et": vcal.flatten_deadline_et(dt, cal, "A")}
+    elif phase == "stops":
+        stops_file = ROOT / "state" / "stops.json"
+        stops = json.loads(stops_file.read_text()) if stops_file.exists() else []
+        codes = [risk_gate.split_symbol(s.get("symbol"))[1] for s in stops] or ["SPY"]
+        market = load_market(codes, policy, want_intraday=True, want_daily=False, moomoo_dir=args.moomoo_dir, now=dt)
+        market["universe_meta"] = umeta
+        triggered = []
+        for s in stops:
+            code = risk_gate.split_symbol(s.get("symbol"))[1]
+            q = U.get_quote(market, code)
+            px, sp = q["price"], s.get("stop_price")
+            if px is None or sp is None:
+                continue
+            hit = (s.get("side", "BUY") == "BUY" and px <= sp) or (s.get("side") == "SELL" and px >= sp)
+            if hit:
+                triggered.append(code)
+                proposals.append(exit_proposal(symbol=code, side="SELL" if s.get("side", "BUY") == "BUY" else "BUY",
+                                               qty=abs(int(s.get("qty", 0))), price=px, sleeve=s.get("sleeve", "A"),
+                                               quote_ts=q["quote_ts"], account_id=state.get("account_id"),
+                                               reason="soft_stop_triggered", session=state["session"]))
+        extra = {"stops_checked": len(stops), "stops_triggered": triggered,
+                 "note": "resting stops unsupported -> soft-stop poll (CONFIRMED)"}
+    elif phase == "postmortem":
+        market = load_market(["SPY"], policy, want_intraday=False, want_daily=True, moomoo_dir=args.moomoo_dir, now=dt)
+        prices = {"SPY": float(market["daily"]["SPY"]["close"].iloc[-1])} if len(market["daily"].get("SPY", [])) else {}
+        extra = {"shadow_summary": shadow.summary(date=date, prices=prices, real_equity=state.get("total_equity", 100000.0)),
+                 "decisions_today": len(ledger.read(date=date))}
+    else:
+        market = {"sources": {"real": 0, "synthetic": 0}}
+
+    synthetic_data = market.get("sources", {}).get("synthetic", 0) > 0
+    for proposal in proposals:
+        proposal["synthetic_data"] = synthetic_data
+    verdicts, decisions = gate_all(proposals, state, policy, phase, date, args.dry_run)
+    n_may_send = sum(1 for v in verdicts if v["may_send"])
+    if not proposals:
+        action = "NO_ACTION"
+    elif n_may_send:
+        action = "READY_FOR_HUMAN_APPROVAL"   # stage 1: never auto-sends
+    else:
+        action = "BLOCKED_BY_GATE"
+
+    if not decisions:
+        ledger.append(ledger.decision(phase, action, reason=skip_reason or "no proposals this cycle",
+                                      extra={"regime": state["regime"], "session": state["session"],
+                                             "synthetic_data": synthetic_data, "now_ts": state["now_ts"]}), date=date)
+
+    proposals_path = ledger.runs_dir(date) / f"{phase}_proposals.json"
+    proposals_path.parent.mkdir(parents=True, exist_ok=True)
+    proposals_path.write_text(json.dumps(proposals, separators=(",", ":"), default=str))
+    if args.dry_run:
+        ledger.append({"phase": phase, "action": action, "dry_run": True, "n_proposals": len(proposals),
+                       "n_may_send": n_may_send, "verdicts": verdicts, "synthetic_data": synthetic_data,
+                       "data_sources": market.get("sources", {}), "now_et": state["now_et"],
+                       "session": state["session"], "skip_reason": skip_reason},
+                      path=ledger.runs_dir(date) / "dryrun.jsonl")
+
+    out = {"phase": phase, "date": date, "action": action, "regime": state["regime"],
+           "session": state["session"], "now_et": state["now_et"], "data_sources": market.get("sources", {}),
+           "synthetic_data": market.get("sources", {}).get("synthetic", 0) > 0,
+           "n_proposals": len(proposals), "n_may_send": n_may_send, "verdicts": verdicts,
+           "trading_enabled": policy.get("trading_enabled"), "account_pinned": policy.get("accounts", {}).get("competition_id") != "PENDING_DISCOVERY",
+           "ledger": str(ledger.runs_dir(date) / "decisions.jsonl"), "proposals_file": str(proposals_path), **extra}
+    return out
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description="VETO cycle orchestrator (no live orders)")
+    ap.add_argument("--phase", required=True, choices=PHASES)
+    ap.add_argument("--account-state", default=str(ROOT / "state" / "account.json"))
+    ap.add_argument("--policy", default=str(ROOT / "config" / "policy.yaml"))
+    ap.add_argument("--now", help="ISO8601 timestamp to fix the clock (reproducible dry run)")
+    ap.add_argument("--moomoo-dir", help="dir of Moomoo candle JSON files <CODE>.json")
+    ap.add_argument("--reporting", help="comma-separated codes that printed the prior session (sleeve D)")
+    ap.add_argument("--day1-end", action="store_true", help="enforce R4 >=3 tickers deadline")
+    ap.add_argument("--offline", action="store_true", help="skip yfinance; use labelled synthetic data")
+    ap.add_argument("--dry-run", action="store_true", default=True)
+    args = ap.parse_args(argv)
+    out = run_phase(args)
+    print(json.dumps(out, separators=(",", ":"), default=str))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

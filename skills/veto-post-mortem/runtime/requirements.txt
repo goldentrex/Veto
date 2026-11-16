@@ -1,0 +1,8 @@
+# VETO — minimal dependencies (Python 3.11)
+# Code computes deterministically; no heavy ML libs.
+pandas>=2.0.0
+numpy>=1.24.3
+PyYAML>=6.0.1
+requests>=2.28.2
+yfinance>=1.8.0
+pytest>=9.2.0
