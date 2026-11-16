@@ -235,3 +235,16 @@ Committed 07cacdb; pushed (success).
 - Trading remains disabled, challenge account read-only, no cron/interval resources or broker calls.
 - Baseline validation previously 219 local tests; no code changed in N0. Cloud test spend: zero
   sessions launched; local credits not measurable.
+## Prompt 02 — second session (Moomoo connector present)
+### N1 — Connect and prove (COMPLETE except competition account)
+- Inventory: 104 live moomoo tools; docs/moomoo-mcp-tools.md rewritten; config/tool_permissions.yaml
+  generated (71 read, 3 paper-write, 30 deny: 17 live securities, 10 crypto, 3 futures/watchlist write).
+- Accounts: one US paper account 5297175 ($1,000,000) pinned as practice; no challenge account listed,
+  competition_id stays PENDING_DISCOVERY (R1 fail-closes). Live account_* tools not called.
+- Smoke test on 5297175 (docs/order-smoke-test.md): far limit → working → cancel → gone; marketable
+  limit filled 743.71 in 11 s; market sell filled 742.76 in 13 s; flat. Cost $2.94.
+- Stop, stop-limit, trailing: rejected by tool schema (only Limit/Market) → stop_orders_supported false.
+- Remark `text` ≤100 chars, echoed verbatim in history (idempotency key). No permission errors.
+- Quote freshness: snapshot update_time lag < 3 s; market cap = total_market_val.
+- docs/broker-shapes.md: type-redacted shapes; no open-orders or deals tool for paper accounts.
+- Tests: 219 passed (skill packages regenerated after policy edit).

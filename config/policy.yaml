@@ -6,15 +6,17 @@
 version: "v1"
 trading_enabled: false            # NEVER true during the overnight build; stage-1 human approval
 autonomy_stage: 1                 # 1 = human approves every order
-stop_orders_supported: false      # CONFIRMED from official sim CLI ref (market+limit only)
+stop_orders_supported: false      # CONFIRMED live 2026-11-16: sim_trade_input_order allows only 1=Limit, 3=Market
 stop_poll_interval_minutes: 5     # soft stops polled by the `stops` phase
 paper_only: true
 allowed_asset_classes: ["stock", "etf"]   # no options in v1, no crypto, no futures
 
 accounts:
   market: "US"
-  competition_id: "PENDING_DISCOVERY"     # pin real accountId; READ-ONLY tonight
-  practice_id: "PENDING_DISCOVERY"        # a DIFFERENT US paper account for 1-share tests
+  competition_id: "PENDING_DISCOVERY"     # not in sim_trade_account_list on 2026-11-16 12:40 ET; READ-ONLY
+  practice_id: "5297175"                  # "US Margin Account [Paper Trading]", market_id 100, $1,000,000
+  practice_market_id: 100
+  competition_market_id: 100
   competition_title_match: "Qoder AI Trading Agent Challenge"
   # While competition_id == PENDING_DISCOVERY the gate fail-closes (VETO) on any order proposal.
 

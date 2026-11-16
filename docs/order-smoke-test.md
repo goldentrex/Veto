@@ -1,52 +1,39 @@
-# Order smoke test (M0d) — SKIPPED tonight
+# Order smoke test — practice account 5297175 (US Margin paper), 2026-11-16 ET
 
-**Status: SKIPPED.** No Moomoo connector/CLI installed, no OAuth, accounts not enumerable
-(see docs/accounts.md). Per the brief, when the competition account cannot be identified with
-certainty or no second US paper account exists, **place no orders**. Nothing was sent tonight.
-The competition account is read-only regardless.
+Account: "US Margin Account [Paper Trading]", market_id 100, start total_asset 1,000,000.00.
+It is not the competition account: title mismatch and $1,000,000 vs the challenge's $100,000.
+All orders 1 share US.SPY via `mcp__moomoo__sim_trade_input_order`, order_trade_time_type 1 (RTH).
 
-## The resting-stop question — ANSWERED from official docs (not from a live test)
-The sim-trading CLI reference (`moomoo-sim-trading/references/cli-parameters.md` +
-`dictionaries.md`) supports **only `market` and `limit`** order types. No stop / stop-limit /
-trailing / conditional / algo. The error dictionary explicitly directs "unsupported order type →
-use market or limit."
+| # | test | order_id | result |
+|---|---|---|---|
+| 1 | limit buy 600.00 (last 743.08) | 3378488 | accepted; history status 2 (working); hold rose; text echoed exactly |
+| 1b | cancel 3378488 | 3378488 | cancel ok; history status 5 (cancelled) within 14 s |
+| 2 | marketable limit buy 746.00 | 3378489 | status 2 at +0 s, status 4 filled at +11 s, cum_qty 1, avg_fill_price 743.71 |
+| 2b | position check | — | SPY qty 1, cost 743.71 |
+| 3 | stop-limit (order_type 11) | — | REJECTED client-side: `params/order_type must be equal to one of the allowed values` |
+| 4 | stop-market (order_type 10) | — | REJECTED client-side, same message |
+| 5 | trailing-stop (order_type 14) | — | REJECTED client-side, same message |
+| 6 | market sell 1 (order_type 3) | 3378491 | filled at +13 s, avg 742.76; server set protective price 619.092 |
+| 6b | flat check | — | position row qty 0; cash 999,997.06, hold 0 |
 
-→ **`STOP_ORDERS_SUPPORTED = false` (CONFIRMED).** R16 stops are **soft stops**: persist
-`state/stops.json`, poll price in the `stops` phase every 5 min, exit with market/limit on breach.
-This matches the playbook (limit+market) and overrides slide 69's resting-stop illustration.
-Whether the MCP connector exposes more types than the CLI is UNCONFIRMED — assume not until tested.
+Round trip cost: −$2.94 = −$0.95 price + $1.99 fees ($0.99 per order + $0.01 activity fee on the sell).
 
-## Morning smoke-test script (practice account ONLY, 1 share SPY/QQQ, then cancel/close)
-Run only after: connector/CLI Ready, OAuth complete, BOTH accounts identified, competition ID
-pinned, and a *different* US practice account confirmed. Keep `TRADING_ENABLED=false` for the
-competition account; the smoke test targets the practice account explicitly.
+## Answers
+- stop_orders_supported: **false**. The paper tool's schema allows only 1=Limit and 3=Market. STOP/STOP_LIMIT/
+  TRAILING_STOP exist only on `trading_order_place`, which is a live-securities tool on the deny list.
+  Protective stops stay soft (polled every 5 minutes by the stops phase).
+- Remark/idempotency field: `text`, ≤100 characters, schema-enforced (101+ rejected before sending), stored
+  and returned verbatim in `sim_trade_history_order_list`. Colons and hyphens preserved. Keys use
+  `veto:<intent_id>` (≤40 chars). Note: the Qoder host blocks remarks that look like long hex strings,
+  so intent ids are base32-free short slugs, not hex hashes.
+- Permission errors: none. All paper calls returned ret_code 0; no OAuth scope message seen.
+- Fill latency: ~11–13 s for marketable orders. No partial fill observed (1 share).
+- Fills source: no deals tool for paper accounts; `cum_qty` / `avg_fill_price` on the history row.
+- End state: flat (verified 12:47 ET).
 
-```bash
-ACC=<practice_account_id>          # NOT the competition account
-# 0. health + state
-moomoo auth status --format json
-moomoo sim account funds --account $ACC --market US --format json
-moomoo sim position --account $ACC --market US --format json
-# 1. limit BUY 1 SPY well below market (rests, should NOT fill) — tests submission + cancel
-moomoo sim order buy US.SPY 1 --account $ACC --market US --type limit --price 1.00 --text "veto-smoke-1" --format json
-#    → capture orderId; confirm status=Submitted, cumQty=0 (submitted != filled, R20)
-moomoo sim order list --account $ACC --market US --format json
-moomoo sim order cancel <orderId> --account $ACC --market US --format json
-# 2. market BUY 1 QQQ then immediately SELL 1 (round trip, flat by end) — tests fill verification
-moomoo sim order buy US.QQQ 1 --account $ACC --market US --type market --text "veto-smoke-2" --format json
-moomoo sim order history --account $ACC --market US --page-size 10 --format json   # verify cumQty==qty
-moomoo sim order sell US.QQQ 1 --account $ACC --market US --type market --text "veto-smoke-2-close" --format json
-# 3. confirm flat
-moomoo sim position --account $ACC --market US --format json   # expect no QQQ position
-```
-
-Acceptance: orderId returned ≠ filled; cancel works; round trip leaves the practice account flat;
-`order_list` PERMISSION_DENIED triggers the history+positions fallback (docs/moomoo-mcp-tools.md).
-Record actual outputs, durations and any error codes here in the morning. **Do not run on the
-competition account.** If any step is ambiguous, stop and leave `TRADING_ENABLED=false`.
-
-## What tonight's build does instead
-- The deterministic engine, risk gate (R1–R20) and tests run fully offline (M3/M4).
-- M10 dry run exercises every phase against cached/synthetic data through `risk_gate.py`, writing
-  `runs/<date>/dryrun.jsonl` with **no orders sent** (gate fail-closes on PENDING_DISCOVERY account).
-- Backtest (M5) uses yfinance + a Moomoo-candle JSON adapter, never live trading tools.
+## Quote freshness (N1e)
+- `quote_market_snapshot.update_time` and `quote_stock_quote.data_time` are ms epoch exchange times.
+- Lag vs system clock at 12:40:48 ET: snapshot update_time 1794850850516 vs local 1794850848 s before the call →
+  under 3 s including call latency.
+- Market cap: yes, `total_market_val` in the snapshot (not in stock_quote).
+- `quote_market_state` returns AFTERNOON during RTH plus the session end epoch (1794862800 = 16:00 ET).

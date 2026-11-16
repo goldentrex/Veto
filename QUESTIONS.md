@@ -152,3 +152,14 @@ on all other templates; the CLI is the local alternative. Neither is installed t
 - N5 branch: without actual broker inventory/OAuth, do not attach Moomoo or launch broker-facing
   sessions. Prepare credential-free, manual-only templates; paid tests require measured usage.
 - Prompt 02 authorizes dashboard changes; D4's earlier no-src-edit restriction applied to Prompt 01.
+## Prompt 02 — second session (connector present, 104 tools)
+- N1 accounts: sim_trade_account_list shows 7 paper accounts and exactly one US (5297175, "US Margin
+  Account [Paper Trading]", $1,000,000). No "Qoder AI Trading Agent Challenge" account is listed.
+  Default: 5297175 pinned as PRACTICE (it cannot be the $100,000 challenge account); competition_id
+  stays PENDING_DISCOVERY so R1 fail-closes every competition send. Question for you: does the
+  challenge account appear only after kickoff (Discover → Paper Trade → Competition → Ongoing)?
+  Re-run sim_trade_account_list after 22:30 SGT and pin it.
+- N1 live tools: account_authorized_trd_accs/account_funds are live-securities tools; not called,
+  even read-only, so the competition account was not searched there.
+- N1 remark: host classifier blocks order remarks that look like hex hashes. Default: idempotency
+  keys are short readable slugs (veto:<date>-<phase>-<symbol>-<seq>), never hex.
