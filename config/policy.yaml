@@ -1,0 +1,316 @@
+# VETO policy — version v1
+# Every threshold from WINNING_PLAN.md sections 3.2-3.4. Deterministic gate reads this file.
+# Code computes; LLMs judge. Judgment may only veto/downsize, never upsize.
+# Ships with trading_enabled=false and stop_orders_supported=false (CONFIRMED: market+limit only).
+
+version: "v1"
+trading_enabled: false            # NEVER true during the overnight build; stage-1 human approval
+autonomy_stage: 1                 # 1 = human approves every order
+stop_orders_supported: false      # CONFIRMED from official sim CLI ref (market+limit only)
+stop_poll_interval_minutes: 5     # soft stops polled by the `stops` phase
+paper_only: true
+allowed_asset_classes: ["stock", "etf"]   # no options in v1, no crypto, no futures
+
+accounts:
+  market: "US"
+  competition_id: "PENDING_DISCOVERY"     # pin real accountId; READ-ONLY tonight
+  practice_id: "PENDING_DISCOVERY"        # a DIFFERENT US paper account for 1-share tests
+  competition_title_match: "Qoder AI Trading Agent Challenge"
+  # While competition_id == PENDING_DISCOVERY the gate fail-closes (VETO) on any order proposal.
+
+# ---------------------------------------------------------------------------
+# R1-R20 portfolio risk (WINNING_PLAN 3.4). Units: pct = percent of equity unless noted.
+# ---------------------------------------------------------------------------
+risk:
+  R1:
+    allowed_markets: ["US"]
+    deny_crypto: true
+    deny_futures: true
+    deny_non_us: true
+    require_pinned_account: true
+  R2:
+    price_min_competition: 1.0
+    mktcap_min_competition: 500000000      # $500M
+    price_min_internal: 10.0
+    mktcap_min_internal: 5000000000        # $5B
+  R3:
+    single_notional_internal_pct: 20.0
+    single_notional_absolute_pct: 38.0
+    single_notional_competition_cap_pct: 40.0
+    # breach caused solely by price moves or option exercise does not count (handbook §3)
+    exempt_price_move_breach: true
+  R4:
+    min_distinct_tickers: 3
+    deadline: "end_of_day1"
+  R5:
+    orders_soft_stop: 60
+    orders_hard_stop: 180
+    competition_cap: 200                   # executed orders/day; cancel/amend excluded
+  R6:
+    max_open_positions_internal: 12
+    competition_cap: 100
+  R7:
+    risk_per_trade_pct:
+      A: 0.25
+      C: 0.5
+    apply_regime_multiplier: true
+    # B uses volatility targeting (see sleeves.B), not fixed fractional
+  R8:
+    portfolio_heat_max_pct: 3.0            # sum of open risk-to-stops incl. proposal
+    apply_regime_multiplier: true
+  R9:
+    gross_intraday_max_pct: 120.0
+    gross_overnight_max_pct: 60.0
+    margin_overnight_allowed: false
+  R10:
+    daily_loss_halt_pct: -1.0              # halt new entries
+    daily_loss_flatten_pct: -1.5           # flatten intraday sleeves
+    lockdown_until_next_session: true
+  R11:
+    drawdown_halve_pct: -3.0               # halve all sizes
+    drawdown_cash_pct: -5.0                # go to CASH + human review
+    human_review_required: true
+  R12:
+    losing_streak_trigger: 3
+    halve_size_until_winners: 2
+  R13:
+    extended_hours_limit_only: true
+    extended_hours_exits_only: true
+    no_new_entries_first_minutes_rth: 5     # 09:30-09:35 ET
+    no_new_entries_last_minutes_rth: 10     # 15:50-16:00 ET (12:50-13:00 half-day)
+  R14:
+    use_calendar: "config/calendar.yaml"
+    thanksgiving_skip: true
+    half_day_flatten: true
+    respect_competition_end: true
+  R15:
+    quote_max_age_seconds: 60
+    missing_field_action: "HOLD"
+    stale_action: "HOLD"
+  R16:
+    every_entry_has_stop: true
+    resting_stop_if_supported: true
+    soft_stop_file: "state/stops.json"
+    poll_when_unsupported: true
+  R17:
+    no_averaging_down: true
+    no_same_day_reentry_after_stop: true
+  R18:
+    leveraged_inverse_intraday_only: true
+    leveraged_inverse_max_notional_pct: 10.0
+    leveraged_inverse_symbols: ["SQQQ", "TQQQ", "SOXL"]
+  R19:
+    edge_multiple_of_round_trip_cost: 3.0
+    round_trip_fee_base: 1.98              # 2 x $0.99 platform fee
+    include_slippage: true
+    fail_action: "SKIP"
+  R20:
+    submitted_is_not_filled: true
+    verify_fill_via: ["deals", "history"]
+    require_cumqty_equals_qty: true
+
+# ---------------------------------------------------------------------------
+# Regime postures (WINNING_PLAN 3.2). Computed pre-open and at 12:00 ET by regime.py.
+# ---------------------------------------------------------------------------
+regime:
+  recompute_times_et: ["09:15", "12:00"]
+  inputs: ["QQQ", "SPY"]
+  ema_fast: 10
+  ema_slow: 20
+  breadth_ema: 20
+  vix_symbol: "VIX"          # via yfinance ^VIX or Moomoo index; UNCONFIRMED live source
+  postures:
+    FULL:
+      risk_multiplier: 1.0
+      conditions:
+        qqq_above_ema20: true
+        ema10_above_ema20: true
+        breadth_min_pct: 55.0
+        vix_max: 20.0
+      allowed: "all sleeves, longs"
+    CAUTIOUS:
+      risk_multiplier: 0.5
+      conditions:
+        qqq_above_ema20: true
+        any_of:
+          breadth_below_pct: 55.0
+          vix_range: [20.0, 25.0]
+          extended_above_ema20_atr: 2.0
+      allowed: "A and B at half size, no new swing entries"
+      no_new_swing: true
+    DEFENSE:
+      risk_multiplier: 0.25
+      conditions:
+        qqq_below_ema20: true
+      allowed: "B both directions, A shorts only at half size, no new longs in C"
+      a_shorts_only: true
+      no_new_longs_c: true
+    LOCKDOWN:
+      risk_multiplier: 0.0
+      conditions:
+        any_of:
+          vix_above: 30.0
+          vix_day_change_pct_min: 25.0
+          daily_loss_stop_hit: true
+      allowed: "exits only"
+      exits_only: true
+  # boundary tie-break may use Jev regime_tiebreak, but only to the MORE defensive side
+  tiebreak_more_defensive_only: true
+
+# ---------------------------------------------------------------------------
+# Sleeves (WINNING_PLAN 3.3). weights set by backtest (M5); negative OOS -> weight 0.
+# ---------------------------------------------------------------------------
+sleeves:
+  A:
+    name: "Opening-range breakout (stocks in play)"
+    enabled: true
+    weight: 1.0                 # provisional; backtest may zero it
+    intraday: true
+    rvol_min: 1.5
+    rvol_baseline_days: 14
+    top_n: 4
+    opening_range_minutes: 5    # 15 when stop_orders_supported=false (see fallback)
+    fallback_when_no_stops:
+      opening_range_minutes: 15
+      entry_check_et: "09:46"
+      entry_order: "marketable_limit"
+      stop_poll_minutes: 5
+    entry_limit_beyond_pct: 0.1
+    stop_atr_fraction: 0.10     # 10% of ATR14 from entry
+    stop_floor: "opening_range_midpoint_distance"
+    atr_period: 14
+    exit_et: "15:50"            # market-on-schedule
+    no_profit_target: true      # let winners run to close
+    risk_per_trade_pct: 0.25
+    max_concurrent: 4
+    notional_per_name_max_pct: 15.0
+    shorts_only_in_defense: true
+  B:
+    name: "Index intraday momentum (QQQ/SPY)"
+    enabled: true
+    weight: 1.0
+    intraday: true
+    symbols: ["QQQ", "SPY"]
+    noise_band_lookback_sessions: 14
+    noise_band_shift_overnight_gap: true
+    check_minutes: [0, 30]      # :00 and :30
+    long_above_upper: true
+    short_below_lower: true     # via SQQQ or direct short, whichever gate prices cheaper
+    flat_inside_band: true
+    trailing_exit: "max(upper_band, VWAP)"
+    vol_target_daily_pct: 0.5
+    notional_formula: "equity * 0.005 / qqq_14d_daily_vol"
+    notional_cap_pct: 35.0
+    vol_lookback_days: 14
+    flat_by_et: "15:55"
+    first_half_hour_predicts_last: true   # Gao et al 15:30 confirmation to hold to close
+  C:
+    name: "Swing trend (2-5 day holds, small)"
+    enabled: true
+    weight: 1.0
+    intraday: false
+    hold_days: [2, 5]
+    only_in_posture: "FULL"
+    eligibility: "minervini_trend_template"
+    sector_rs_top_n: 5
+    sector_rs_weights: {R12: 0.3, R6: 0.3, R3: 0.2, R1: 0.2}   # vs SPY, months
+    ranking: "clenow_slope_x_r2"
+    slope_window_days: 90
+    setups: ["ema_crossback", "base_n_break", "vcp_breakout"]
+    entry_et: "15:30"
+    entry_order: "limit_near_close"
+    stop: "min(structural_low, 1.5*ATR14)"
+    atr_period: 14
+    atr_stop_mult: 1.5
+    min_reward_risk: 2.0
+    partial_take_at_r: 2.0
+    partial_fraction: 0.5
+    move_stop_to_breakeven_after_partial: true
+    trail_ema: 10
+    exit_before_earnings: true
+    risk_per_trade_pct: 0.5
+    max_positions: 4
+    notional_each_max_pct: 12.0
+    close_all_by: "2026-11-25T15:45:00-05:00"   # no holding across Thanksgiving into half day
+  D:
+    name: "Post-earnings drift (event)"
+    enabled: true
+    weight: 1.0
+    intraday: true
+    primary_symbol: "NVDA"
+    trade_day_after_print: true       # never the print itself
+    gap_atr_min: 1.0
+    require_holds_5min_or: true
+    hard_stop: "gap_day_low"
+    carry_into_c_if_close_top_quartile: 0.25
+    gap_down_no_longs_semi: true
+    gap_down_shorts_only_in_defense: true
+    applies_to_any_universe_name_reporting: true
+  core_beta:
+    enabled: true
+    only_in_posture: "FULL"
+    decide_et: "15:45"
+    spy_pct: 15.0
+    qqq_pct: 10.0
+    overnight: true
+    zero_in_other_postures: true
+    guarantees_min_tickers: true
+  options:
+    enabled: false                    # not in v1
+    note: "fees + volume x20 fill + auto-exercise risk outweigh benefit for 8-day Sharpe"
+
+# ---------------------------------------------------------------------------
+# Friction model (handbook §8 verbatim + backtest slippage). Used by R19 and backtest.
+# ---------------------------------------------------------------------------
+friction:
+  commission_per_order: 0.0
+  platform_fee_per_order: 0.99
+  activity_fee_per_share_sold: 0.000166
+  activity_fee_cap_per_trade: 8.30      # CONFIRMED cap (plan omitted it)
+  slippage_bps_per_side: 2              # backtest assumption
+  round_trip_fee_base: 1.98
+  margin_interest_long_pa: 0.048
+  margin_interest_short_pa: 0.060
+  intraday_round_trip_interest: 0.0
+  options:                              # documented, unused in v1
+    commission_per_contract_premium_gt_010: 0.65
+    commission_per_contract_premium_le_010: 0.15
+    min_commission_per_order: 1.99
+    platform_fee_per_contract: 0.30
+    activity_fee_per_contract: 0.00279
+    regulatory_fee_per_contract: 0.015
+
+# ---------------------------------------------------------------------------
+# Sizing (WINNING_PLAN 2.2 / 3.3). Fixed-fractional; Kelly only as an upper bound.
+# ---------------------------------------------------------------------------
+sizing:
+  method: "fixed_fractional"
+  kelly_use: "upper_bound_only"
+  min_reward_risk: 2.0
+  size_up_only_after_wins: true
+  size_down_after_losses: true
+  max_new_proposals_per_cycle: 3
+  round_qty_to: 1                       # whole shares
+
+# ---------------------------------------------------------------------------
+# Baselines / evidence (WINNING_PLAN 3.5)
+# ---------------------------------------------------------------------------
+baselines:
+  spy_buy_and_hold: true
+  shadow_book: true                     # unfiltered proposals, no Red Team, no gate
+  shadow_book_measures: "value of the veto layer (replaces invented capital-saved numbers)"
+
+# ---------------------------------------------------------------------------
+# Jev / fastjudge (WINNING_PLAN 6). Thresholds live here; veto/downsize only.
+# ---------------------------------------------------------------------------
+fastjudge:
+  timeout_seconds: 2
+  backend_order: ["deterministic", "cheap_llm", "jev"]
+  jev_activates_only_if: "TYPESAFE_API_KEY set"
+  may_only: ["veto", "downsize"]
+  state_max_tokens: 400
+  thresholds:
+    news_impact_negative_flag: 2        # >=2 negative headlines -> Red Team flag
+    thesis_intact_exit_below: 0.35      # Noul <0.35 -> tighten to breakeven or exit
+    confidence_floor: 0.50              # slide 39 FLOOR
+  log_every_call: true

@@ -53,3 +53,18 @@ Committed ea55818; pushed to origin/main (success).
 - `requirements.txt` (pandas/numpy/PyYAML/requests/yfinance/pytest, Python 3.11).
 - `.gitignore` extended: slides/ (114 MB), __pycache__, .pytest_cache, data caches.
 - Tests: none yet (skeleton). Credits so far (est): ~50.
+Committed 62db3ed; pushed (success).
+
+### M2 — Config (COMPLETE)
+- `config/policy.yaml` v1: every threshold from WINNING_PLAN 3.2–3.4. R1–R20 block, 4 regime
+  postures (mult 1.0/0.5/0.25/0), sleeves A/B/C/D + core_beta + options(off), friction model
+  (incl. **$8.30 activity-fee cap**), sizing, baselines, fastjudge thresholds.
+  `trading_enabled: false`, `stop_orders_supported: false`, accounts PENDING_DISCOVERY.
+- `config/universe.yaml`: 34 names (11 ETFs + 20 leaders + 3 leveraged/inverse hedges), groups
+  (semis, index_momentum, core_beta, spdr_sectors), forbidden prefixes/asset classes.
+- `config/calendar.yaml`: ET/SGT sessions (+13h offset), window 17–27 Nov, 26 Nov closed,
+  27 Nov half-day (13:00 close, no entries after 11:30, flat by 12:45), event blackouts
+  (Retail Sales, NVDA print semis-zero-by-15:45, FOMC, PCE, Beige Book), flatten times,
+  7-phase cron schedule (America/New_York, timeout_ms, stops every 5 min), delete-after 27 Nov 13:15.
+- Validation: all 3 parse with PyYAML; R1–R20 present, 4 postures, 34 symbols, 7 phases.
+- Tests: config parse check passed. Credits so far (est): ~58.
