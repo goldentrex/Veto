@@ -1,0 +1,43 @@
+# PROGRESS.md — VETO overnight build (Day 0)
+
+Model: single session (Qwen4-Max requested; runtime exposes one model). Credits are tracked
+as estimates — this runtime does not expose a live credit meter to the agent, so figures
+below are conservative estimates, not billed exacts. Budget cap for tonight: ~600 credits.
+
+## Environment (verified)
+- Python 3.11.10 at /opt/homebrew/bin/python3.11; pandas 2.0.0, numpy 1.24.3, PyYAML 6.0.1,
+  requests 2.28.2, pytest 9.2.0, yfinance 1.8.0.
+- Moomoo MCP connector: NOT installed (0 matching tools in 145-tool catalog).
+- QCA connector: NOT present. No .env.local / QODER_PAT.
+- Internet: docs.qoder.com reachable (200). Yahoo Finance chart API: 429 on bare probe.
+- Git remote: https://github.com/goldentrex/Veto.git (origin/main).
+
+## Milestone log
+(appended after each milestone)
+
+### M0 — Discovery (COMPLETE)
+Deliverables written (all doc-based; no live connector, nothing executed against Moomoo/QCA):
+- `docs/moomoo-mcp-tools.md` — both access paths (MCP `mcp__Moomoo__sim_trade_*` + official
+  `moomoo` CLI), full needs→tool map (candles/intervals, snapshot, market cap, watchlists, news,
+  capital flow, funds, positions, place/modify/cancel, open orders, history, deals), confirmed
+  candle JSON schema (`time_key` ms, open/high/low/close_price, volume), order/position/funds
+  schemas, enums, Unauthorized fallback. **Resting STOP orders CONFIRMED unsupported** (market+limit only).
+- `docs/competition-rules.md` — every numeric handbook rule verbatim (§1–11) + session calendar
+  from slides + 7 flagged differences vs WINNING_PLAN §1.
+- `docs/qca-notes.md` — confirmed template/schedule/skill schemas, multiagent coordinator+roster,
+  `permission_policy` (always_deny separation of duties), github_repositories mount. `budget`
+  field NOT documented → UNCONFIRMED. Sandbox pip/internet/push NOT documented → must test.
+- `docs/accounts.md` — cannot enumerate (no connector); discovery procedure + PENDING_DISCOVERY
+  placeholders; gate fail-closes while account unpinned.
+- `docs/order-smoke-test.md` — SKIPPED live; stop question answered from docs; morning smoke-test
+  script (practice account, 1 share SPY/QQQ, cancel/close).
+- `docs/model-bakeoff.md` — NOT EXECUTED (single-model runtime, no subagents, no credit meter);
+  task + rubric + harness + reference R8 provided; no fabricated scores.
+- `QUESTIONS.md` — top blocker, rule differences, OAuth scope tension, CLI-vs-MCP, decisions D1–D8.
+
+Key findings: (1) no resting stops → soft-stop polling; (2) official skills use a CLI, slides use
+MCP — both documented; (3) activity fee capped $8.30/trade; (4) ≥3-tickers rule is slides-only;
+(5) weekly marking 10 PM ET Friday; (6) QCA budget field undocumented.
+Tests: none yet (M0 is discovery). Credits so far (est): ~45 (≈10 WebFetch doc reads + synthesis).
+Sources read: handbook, QCA forward overview/templates/schedules/skills, moomoo-agent-hub repo
+tree + sim-trading/quote SKILL.md + cli-parameters.md + dictionaries.md.

@@ -11,3 +11,19 @@ yarn-error.log*
 .vercel
 *.tsbuildinfo
 next-env.d.ts
+
+# Reference screenshots (114 MB) — text digest lives in SLIDES_MASTER_GUIDE.md
+slides/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Data caches (regenerable; keep ledgers in runs/ and state/ tracked)
+backtest/.cache/
+data/cache/
+*.parquet
+*.feather

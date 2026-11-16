@@ -1,0 +1,105 @@
+# QUESTIONS.md — overnight build (Day 0, Mon 16 Nov 2026)
+
+Defaults chosen autonomously per prompt 01 ("when you would ask a question, write it here
+with the default you chose, and continue"). Newest decisions at the bottom of each section.
+
+## TOP BLOCKER — no live Moomoo / QCA connectors tonight (read first)
+
+**The Moomoo OpenAPI MCP connector is NOT installed in this Qoder session.** A full scan of
+the 145 available MCP tools found zero `quote_*` / `sim_trade_*` / Moomoo tools. The Qoder
+Cloud Agents (QCA) connector is also absent, and there is no `.env.local` / `QODER_PAT`.
+
+Consequences, and the defaults I chose:
+- **M0a (enumerate live tools):** cannot be done live. Default: discover tool names from the
+  official Moomoo docs + the organisers' slides and mark everything doc-based / UNCONFIRMED.
+  See `docs/moomoo-mcp-tools.md`.
+- **Account discovery:** cannot list paper accounts. Default: **place NO orders at all
+  tonight.** Competition account ID is left as a placeholder `PENDING_DISCOVERY` in
+  `config/policy.yaml`; `TRADING_ENABLED=false` ships pinned. See `docs/accounts.md`.
+- **M0d (order-type smoke test):** live test SKIPPED (no connector, no trade:write, no trading
+  password). BUT the resting-stop question is now **ANSWERED from the official docs**: the
+  `moomoo-sim-trading` CLI reference supports **only `market` and `limit`** order types — no
+  stop / stop-limit / trailing / conditional. Default: **`STOP_ORDERS_SUPPORTED=false`
+  (CONFIRMED, upgraded from UNVERIFIED)** → R16 stops are **soft stops** polled every 5 min from
+  `state/stops.json`. Whether the MCP connector exposes more types than the CLI is still
+  UNCONFIRMED; assume market+limit until a live test. The brief's contingency applies: "if you
+  cannot identify the competition account … place NO orders … skip M0d and the order part of
+  M10 … continue with everything else." See `docs/order-smoke-test.md`, `docs/moomoo-mcp-tools.md`.
+- **M10 (practice-account 1-share round trip):** order execution SKIPPED. Default: run the
+  full dry run against market data with the competition account read-only and write what
+  WOULD have been traded to `runs/<date>/dryrun.jsonl`. No live orders.
+- **M0e (model bake-off):** this session runs as a single model; I cannot spawn Qwen4-Max /
+  Ultimate / DeepSeek-V4-Pro as separate billed agents (subagent types are disabled in this
+  runtime). Default: do NOT fabricate bake-off results. Provide the bake-off task + harness
+  in `docs/model-bakeoff.md` for you to run, and record the limitation in PROGRESS.md.
+
+**Why I did not auto-install the connector:** installing `moomoo OpenAPI` triggers an
+interactive Moomoo OAuth login that a sleeping user cannot complete, and order placement
+needs `trade:write` + a trading password I do not have. Auto-installing app extensions
+overnight is an app-config change better left to you. Exact steps are in MORNING_REPORT.md.
+
+## Competition-rule differences from WINNING_PLAN §1 (M0b — flagged at top per brief)
+
+Full verbatim rules in `docs/competition-rules.md`. Differences/additions found vs the plan:
+1. **Activity fee cap (NEW):** stock transaction activity fee $0.000166/share sold is **capped at
+   $8.30/trade**. Plan omitted the cap. → friction model in `config/policy.yaml` caps it. (D7)
+2. **≥3 distinct tickers (SOURCE MISMATCH):** rule appears in the **slides** (§2.2, 40/57) but is
+   **NOT in the handbook rules tab**. Kept as R4 (slides are organiser material) but flagged.
+3. **40% single-stock cap exception is broader:** handbook adds "**or option exercise**" (plan said
+   price moves only). Gate R3 must not veto a breach caused solely by price moves/option exercise.
+4. **Weekly marking (NEW):** weekly returns use prices as of **10:00 PM ET each Friday** (not the
+   16:00 close). Final ranking still = final day regular close; final-day after-hours excluded.
+5. **Options fees:** handbook gives the full schedule (commission $0.65/contract >$0.10 premium,
+   $0.15 ≤$0.10, min $1.99/order; platform $0.30/contract; activity $0.00279/contract; regulatory
+   $0.015/contract). Plan/slides only said "$1.99 min + $0.30/contract". We trade stocks/ETFs, so
+   options fees are documented but not used tonight.
+6. **Trading window:** handbook Timeline says "17–28 Nov 2026"; day-by-day (26 Nov closed, 27 Nov
+   13:00 ET close) comes from slides §2.3, not the handbook rules tab. Consistent; calendar.yaml
+   encodes both and `moomoo trading-days --market US` can verify live.
+
+No other numeric differences: $100k start, margin 50/40 long & 60/50 short, 4.8%/6.0% interest,
+200 executed orders/day (cancel/amend excluded), 100 positions, $1 price floor, $500M cap floor,
+partial-fill volume×20, reset-card DQ, submission 30 Nov 23:59 SGT — all match.
+
+## OAuth scope tension (FLAG — verify at connector setup)
+Handbook §4.1: "Market Data and Watchlists are selected by default." Slides §2.2: check **ONLY**
+Market Data + Watchlists; extra permissions "are not needed for MCP access to paper trading
+accounts." But the Moomoo MCP marketplace description says trade calls need `trade:write` + a
+trading password. **Whether SIM order placement requires Accounts & Orders / Trade Execution is
+UNCONFIRMED.** Default: follow the slides (Market Data + Watchlists) for read-only tonight; if the
+morning smoke test returns `PERMISSION_DENIED` on `sim order …`, re-OAuth with the trade scopes.
+`PERMISSION_DENIED` = server-side entitlement denial, not a missing token (official dictionaries).
+
+## Architecture discovery: CLI vs MCP (D6)
+The official skills repo `MoomooOpen/moomoo-agent-hub` (v0.0.3) migrated from OpenD/flat
+`sim-trade-*` endpoints to a **`moomoo` CLI** (`moomoo sim …`, `moomoo quote …`). The slides/QCA
+path uses the **MCP connector** (`mcp__Moomoo__sim_trade_*`). Both wrap the same BFF IDs. Default:
+document both; in QCA the Guard uses MCP tools (vault OAuth) with `permission_policy: always_deny`
+on all other templates; the CLI is the local alternative. Neither is installed tonight.
+
+## Decisions log
+
+- D1: Python interpreter = `/opt/homebrew/bin/python3.11` (3.11.10). System `python3` is
+  3.14.7 and lacks the deps. All scripts/tests use 3.11. Deps present: pandas 2.0.0,
+  numpy 1.24.3, PyYAML 6.0.1, requests 2.28.2; installed pytest 9.2.0, yfinance 1.8.0.
+- D2: Yahoo Finance returned HTTP 429 on a bare curl probe. Default: data layer caches to
+  disk and accepts Moomoo candle JSON; backtest uses cached data and, if Yahoo stays
+  throttled, a clearly-labelled synthetic/sample fallback so the harness still runs. Real
+  out-of-sample numbers are only reported from real data; anything else is marked.
+- D3: Git remote exists (`github.com/goldentrex/Veto.git`). Default: commit after each
+  milestone and attempt push (pre-authorised by the brief). If push auth fails, keep local
+  commits and note it.
+- D4: Do NOT modify `src/` (the Next.js dashboard) tonight, per the brief. Dashboard fixes
+  are prompt 03. The fabricated-metrics audit is recorded in docs for tomorrow.
+- D5: Resting stop orders **CONFIRMED unsupported** (official sim CLI = market+limit only).
+  Default: R16 implemented as soft stops in `state/stops.json`, polled by the `stops` phase
+  every 5 min; `stop_orders_supported: false` pinned in policy.yaml. No resting-stop assumption
+  anywhere in the engine or agents.
+- D6: Both access paths documented (MCP connector for QCA, `moomoo` CLI locally). Guard holds
+  order tools; all other templates `always_deny` them. See "Architecture discovery" above.
+- D7: Friction model = $0.99 platform fee/order + sell-side activity fee
+  min($0.000166 × shares_sold, **$8.30**) + 2 bps slippage/side (backtest). Round-trip cost
+  baseline for R19 edge test ≈ $1.98 + slippage, with the activity-fee cap applied on large sells.
+- D8: `budget.max_credit_cost` is **NOT documented** on QCA template/schedule create. Default:
+  treat ~225 credits/day as a *target*, mark the field UNCONFIRMED in agents/schedules.md, and
+  verify against sessions/create + the console in the morning. Do not send an undocumented field.
