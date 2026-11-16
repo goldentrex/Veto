@@ -55,4 +55,4 @@ def test_spy_baseline():
 def test_backtest_policy_pinned_and_enabled():
     assert POL["accounts"]["competition_id"] == "COMP_BT"
     assert POL["trading_enabled"] is True
-    assert POL["stop_orders_supported"] is True
+    assert POL["stop_orders_supported"] is bt.POLICY.get("stop_orders_supported", False)

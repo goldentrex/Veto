@@ -86,7 +86,7 @@ def template(name: str) -> dict:
         "github_repositories": {"veto": {"url": "<REPO_HTTPS_URL>", "authorization_token": "<GITHUB_TOKEN>",
                                          "mount_path": "/data/workspace/veto"}},
         "environment_variables": {"VETO_TRADING_ENABLED": "false"},
-        "metadata": {"project": "veto", "policy_version": "v1",
+        "metadata": {"project": "veto", "policy_version": "v1.1",
                      "deployment_status": "DRAFT_BLOCKED_UNVERIFIED_MCP"},
     }
     if spec.get("coordinator"):

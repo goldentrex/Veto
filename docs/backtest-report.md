@@ -1,9 +1,9 @@
 # VETO backtest report — sleeves A / B / C
 
-> **SYNTHETIC DATA — HARNESS VALIDATION ONLY.** No live Moomoo connector and Yahoo returned 429, so these numbers come from labelled synthetic bars. They prove the backtest engine runs; they are **NOT measured edge** and must not be quoted as performance. Re-run with `--real` (or cached Moomoo candles) for real OOS numbers.
+> **REAL DATA** loaded from yfinance/cache. Out-of-sample = the frozen last-20-session test window, evaluated once. No parameter was tuned: policy defaults were frozen before the run, so the train window is reported for context only.
 
 
-Data sources: real=0 synthetic=42 loads. Frozen split: 40 train / 20 test sessions (40/20 of 60).
+Data sources: real=42 synthetic=0 loads; missing=none. Split: first 39 complete 5-min sessions for parameter choice, last 20 evaluated once. Dates: {'intraday_train': ['2026-08-24', '2026-10-16'], 'intraday_test': ['2026-10-19', '2026-11-13'], 'daily_train': ['2026-05-27', '2026-10-16'], 'daily_test': ['2026-10-19', '2026-11-13']}.
 
 Friction: $0.99/order x2 + sell activity fee min($0.000166/sh, $8.30) + 2 bps slippage/side. Stops: conservative intrabar (filled if the bar trades through). A/B flat by close; C holds 2-5 days, stop/trail(10EMA)/max-hold exit (partial-take simplified out).
 
@@ -11,24 +11,32 @@ Friction: $0.99/order x2 + sell activity fee min($0.000166/sh, $8.30) + 2 bps sl
 
 | Sleeve | Shadow Sharpe | Shadow maxDD% | Shadow exp(R) | Trades/day | Return% | Gated Sharpe | Gate approved/blocked |
 | :-- | --: | --: | --: | --: | --: | --: | --: |
-| A | -5.281 | -0.197 | -1.0869 | 0.1 | -0.197 | -3.642 | 1/1 |
-| B | -3.121 | -2.136 | -0.7979 | 1.0 | -1.645 | -3.159 | 18/2 |
-| C | 2.935 | -0.135 | 0.3308 | 0.275 | 0.467 | 2.935 | 11/0 |
+| A | 3.642 | 0.0 | 2.9029 | 0.1 | 0.153 | 3.642 | 2/0 |
+| B | 1.95 | -0.146 | -0.4669 | 0.8 | 0.223 | 1.95 | 16/0 |
+| C | -7.064 | -1.585 | -0.683 | 0.25 | -1.489 | -7.064 | 5/0 |
 
-SPY buy-and-hold (test): return -3.641%, Sharpe -8.484, maxDD -4.238%.
+SPY buy-and-hold (test): return -1.58%, Sharpe -0.826, maxDD -5.186%.
 
-## Train window (for tuning only)
+## Train window (context; no tuning performed)
 
 | Sleeve | Shadow Sharpe | Shadow exp(R) | Trades | Return% |
 | :-- | --: | --: | --: | --: |
-| A | 2.886 | 0.6659 | 8 | 1.334 |
-| B | -0.624 | -0.5684 | 38 | -0.471 |
-| C | 1.825 | 0.1108 | 12 | 0.359 |
+| A | -2.575 | -1.0594 | 1 | -0.061 |
+| B | -0.106 | -0.274 | 31 | -0.023 |
+| C | -0.634 | -0.0905 | 30 | -0.866 |
 
 ## Weight policy
 
-- Real OOS expectancy <= 0 or Sharpe < 0 -> set sleeve weight 0 in config/policy.yaml.
-- Synthetic OOS (this run) NEVER changes weights; provisional weight 1.0 stands until real data.
+- Rule: real OOS expectancy <= 0 -> sleeve weight 0 in config/policy.yaml. Synthetic OOS never changes weights.
+- Rule output this run: {'A': 1.0, 'B': 0.0, 'C': 0.0}. Applied in policy v1.1 (see its changelog). D (post-earnings drift) is not backtested and keeps weight 1.0.
+- If A, B and C were all zero the posture would fall back to core beta only in FULL regime plus Sleeve C at half risk; that fallback is NOT triggered because A is positive.
+
+## How weak this evidence is
+
+- A's positive OOS figure rests on 2 trades; its train window had 1 trade with -1.06R. That is noise, not an edge.
+- B (16 OOS trades) and C (5 OOS trades) are also far below any meaningful sample; zeroing them is a risk-control decision, not proof that they lose.
+- The test window (2026-10-19 to 2026-11-13) was a falling market (SPY -1.6%); one regime, one month.
+- yfinance serves only ~60 days of 5-min history, so a larger intraday sample is not available from this source.
 
 ## Honest limitations
 

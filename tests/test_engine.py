@@ -172,7 +172,9 @@ def _band_market():
 
 
 def test_index_momentum_long_above_band():
-    props = sleeve_index_momentum.generate(_band_market(), _policy())
+    pol = _policy()
+    pol["sleeves"]["B"]["weight"] = 1.0
+    props = sleeve_index_momentum.generate(_band_market(), pol)
     assert len(props) == 1
     assert props[0]["side"] == "BUY" and props[0]["sleeve"] == "B"
     assert props[0]["stop_price"] < props[0]["price"]
@@ -249,3 +251,8 @@ def test_cycle_orb_blocks_unpinned(tmp_path, monkeypatch):
     for v in out["verdicts"]:
         assert v["may_send"] is False
         assert "R1" in v["failed_rules"]   # shipped policy account PENDING_DISCOVERY -> fail-closed
+
+def test_zero_weight_sleeve_generates_nothing():
+    pol = _policy()
+    pol["sleeves"]["B"]["weight"] = 0.0
+    assert sleeve_index_momentum.generate(_band_market(), pol) == []

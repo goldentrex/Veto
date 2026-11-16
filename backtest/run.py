@@ -46,7 +46,9 @@ def backtest_policy():
     p["accounts"]["competition_id"] = "COMP_BT"
     p["accounts"]["practice_id"] = "PRAC_BT"
     p["trading_enabled"] = True
-    p["stop_orders_supported"] = True   # published 5-min ORB; live uses 15-min fallback
+    p["stop_orders_supported"] = POLICY.get("stop_orders_supported", False)   # test what live will trade
+    for k in ("A", "B", "C"):
+        p["sleeves"][k]["weight"] = 1.0   # evaluate every sleeve; live weights are an output of this run
     return p
 
 
@@ -258,35 +260,50 @@ def spy_baseline(spy_daily, session_dates, start=100000.0):
             "sharpe": round(sharpe, 3), "max_dd_pct": round(float(dd) * 100, 3)}
 
 
-def load_all(offline):
+def load_all(offline, today=None):
+    """Real mode: yfinance/cache only, never synthetic; drops the in-progress session."""
     net = not offline
-    full5m, full_daily, sources = {}, {}, {"real": 0, "synthetic": 0}
+    full5m, full_daily, sources = {}, {}, {"real": 0, "synthetic": 0, "missing": []}
     syms = list(dict.fromkeys(ORB_SYMBOLS + B_SYMBOLS + C_SYMBOLS + ["SPY", "QQQ", "VIX"] +
                               UNIVERSE.get("groups", {}).get("spdr_sectors", [])))
+    today = today or pd.Timestamp.now(tz="America/New_York").date()
     for s in syms:
-        d5, m5 = data.get_candles(f"US.{s}", "5m", "60d", allow_network=net)
-        dd, md = data.get_candles(f"US.{s}", "1d", "2y", allow_network=net)
+        try:
+            d5, m5 = data.get_candles(f"US.{s}", "5m", "60d", allow_network=net, allow_synthetic=offline,
+                                      use_cache=net)
+            dd, md = data.get_candles(f"US.{s}", "1d", "2y", allow_network=net, allow_synthetic=offline,
+                                      use_cache=net)
+        except RuntimeError:
+            sources["missing"].append(s)
+            continue
+        if not offline:
+            d5 = d5[d5.index.date < today]
+            dd = dd[dd.index.date < today]
         full5m[s], full_daily[s] = d5, dd
         for m in (m5, md):
             sources["synthetic" if m["synthetic"] else "real"] += 1
     return full5m, full_daily, sources
 
 
+TEST_SESSIONS = 20
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="VETO backtest A/B/C (frozen 40/20 split)")
-    ap.add_argument("--offline", action="store_true", default=True)
-    ap.add_argument("--real", action="store_true", help="attempt yfinance network load")
+    ap.add_argument("--offline", action="store_true", help="labelled synthetic harness check (never a result)")
+    ap.add_argument("--real", action="store_true", help="(default) yfinance/cache real data only")
     ap.add_argument("--report", default=str(ROOT / "docs" / "backtest-report.md"))
     args = ap.parse_args(argv)
-    offline = not args.real
+    offline = bool(args.offline)
     policy = backtest_policy()
     full5m, full_daily, sources = load_all(offline)
     synthetic = sources["synthetic"] > 0 and sources["real"] == 0
 
-    all_sessions = sorted(set(full5m["QQQ"].index.date)) if len(full5m.get("QQQ", [])) else []
+    q5 = full5m.get("QQQ")
+    all_sessions = [d for d, day in sessions_of(q5) if len(day) >= 70 or offline] if q5 is not None else []
     if len(all_sessions) < 10:
         all_sessions = sorted(set(full_daily["SPY"].index.date))[-60:]
-    split = max(1, int(len(all_sessions) * 40 / 60))
+    split = max(1, len(all_sessions) - TEST_SESSIONS)
     train_dates, test_dates = all_sessions[:split], all_sessions[split:]
 
     results = {}
@@ -295,33 +312,47 @@ def main(argv=None):
             "train": run_intraday(sleeve, syms, full5m, full_daily, train_dates, policy),
             "test": run_intraday(sleeve, syms, full5m, full_daily, test_dates, policy)}
     daily_sessions = sorted(set(full_daily["SPY"].index.date))[-120:]
-    dsplit = max(1, int(len(daily_sessions) * 40 / 60))
+    dsplit = max(1, len(daily_sessions) - TEST_SESSIONS)
     results["C"] = {"train": run_swing(C_SYMBOLS, full_daily, full_daily.get("SPY"), daily_sessions[:dsplit], policy),
                     "test": run_swing(C_SYMBOLS, full_daily, full_daily.get("SPY"), daily_sessions[dsplit:], policy)}
     spy_test = spy_baseline(full_daily.get("SPY"), test_dates)
 
-    report = build_report(results, spy_test, sources, synthetic, len(train_dates), len(test_dates))
+    weights = {}
+    for k in ("A", "B", "C"):
+        t = results[k]["test"]["shadow"]
+        weights[k] = None if synthetic else (0.0 if (t["expectancy_R"] is None or t["expectancy_R"] <= 0) else 1.0)
+    dates = {"intraday_train": [str(train_dates[0]), str(train_dates[-1])] if train_dates else None,
+             "intraday_test": [str(test_dates[0]), str(test_dates[-1])] if test_dates else None,
+             "daily_train": [str(daily_sessions[0]), str(daily_sessions[dsplit - 1])],
+             "daily_test": [str(daily_sessions[dsplit]), str(daily_sessions[-1])]}
+    report = build_report(results, spy_test, sources, synthetic, len(train_dates), len(test_dates),
+                          weights=weights, dates=dates)
     Path(args.report).parent.mkdir(parents=True, exist_ok=True)
     Path(args.report).write_text(report)
     summary = {"synthetic": synthetic, "sources": sources, "train_sessions": len(train_dates),
-               "test_sessions": len(test_dates),
+               "test_sessions": len(test_dates), "dates": dates, "weights_rule": weights,
+               "test_gated": {k: results[k]["test"]["gated"] for k in results},
+               "train_shadow": {k: results[k]["train"]["shadow"] for k in results},
                "test_shadow": {k: results[k]["test"]["shadow"] for k in results},
                "spy_test": spy_test, "report": args.report}
     print(json.dumps(summary, separators=(",", ":"), default=str))
     return 0
 
 
-def build_report(results, spy_test, sources, synthetic, ntrain, ntest):
+def build_report(results, spy_test, sources, synthetic, ntrain, ntest, weights=None, dates=None):
     banner = ("> **SYNTHETIC DATA — HARNESS VALIDATION ONLY.** No live Moomoo connector and Yahoo "
               "returned 429, so these numbers come from labelled synthetic bars. They prove the "
               "backtest engine runs; they are **NOT measured edge** and must not be quoted as "
               "performance. Re-run with `--real` (or cached Moomoo candles) for real OOS numbers.\n"
               if synthetic else
               "> **REAL DATA** loaded from yfinance/cache. Out-of-sample = the frozen last-20-session "
-              "test window, evaluated once after train-window tuning.\n")
+              "test window, evaluated once. No parameter was tuned: policy defaults were frozen before the run, "
+              "so the train window is reported for context only.\n")
     lines = ["# VETO backtest report — sleeves A / B / C", "", banner, "",
-             f"Data sources: real={sources['real']} synthetic={sources['synthetic']} loads. "
-             f"Frozen split: {ntrain} train / {ntest} test sessions (40/20 of 60).", "",
+             f"Data sources: real={sources['real']} synthetic={sources['synthetic']} loads; "
+             f"missing={sources.get('missing') or 'none'}. "
+             f"Split: first {ntrain} complete 5-min sessions for parameter choice, last {ntest} evaluated once. "
+             f"Dates: {dates}.", "",
              "Friction: $0.99/order x2 + sell activity fee min($0.000166/sh, $8.30) + 2 bps slippage/side. "
              "Stops: conservative intrabar (filled if the bar trades through). A/B flat by close; "
              "C holds 2-5 days, stop/trail(10EMA)/max-hold exit (partial-take simplified out).", "",
@@ -335,15 +366,24 @@ def build_report(results, spy_test, sources, synthetic, ntrain, ntest):
                      f"{t['gate_approved']}/{t['gate_blocked']} |")
     lines += ["", f"SPY buy-and-hold (test): return {spy_test['total_return_pct']}%, "
               f"Sharpe {spy_test['sharpe']}, maxDD {spy_test['max_dd_pct']}%.", "",
-              "## Train window (for tuning only)", "",
+              "## Train window (context; no tuning performed)", "",
               "| Sleeve | Shadow Sharpe | Shadow exp(R) | Trades | Return% |",
               "| :-- | --: | --: | --: | --: |"]
     for k in ("A", "B", "C"):
         sh = results[k]["train"]["shadow"]
         lines.append(f"| {k} | {sh['sharpe']} | {sh['expectancy_R']} | {sh['n_trades']} | {sh['total_return_pct']} |")
     lines += ["", "## Weight policy", "",
-              "- Real OOS expectancy <= 0 or Sharpe < 0 -> set sleeve weight 0 in config/policy.yaml.",
-              "- Synthetic OOS (this run) NEVER changes weights; provisional weight 1.0 stands until real data.",
+              "- Rule: real OOS expectancy <= 0 -> sleeve weight 0 in config/policy.yaml. Synthetic OOS never changes weights.",
+              f"- Rule output this run: {weights}." + ("" if synthetic else
+              " Applied in policy v1.1 (see its changelog). D (post-earnings drift) is not backtested and keeps weight 1.0."),
+              "- If A, B and C were all zero the posture would fall back to core beta only in FULL regime plus Sleeve C at half risk; "
+              "that fallback is NOT triggered because A is positive.",
+              "", "## How weak this evidence is", "",
+              "- A's positive OOS figure rests on 2 trades; its train window had 1 trade with -1.06R. That is noise, not an edge.",
+              "- B (16 OOS trades) and C (5 OOS trades) are also far below any meaningful sample; zeroing them is a "
+              "risk-control decision, not proof that they lose.",
+              "- The test window (2026-10-19 to 2026-11-13) was a falling market (SPY -1.6%); one regime, one month.",
+              "- yfinance serves only ~60 days of 5-min history, so a larger intraday sample is not available from this source.",
               "", "## Honest limitations", "",
               "- 20-session OOS is tiny; published ORB/noise-band edges are friction-sensitive backtests, "
               "not proven live. Treat all results as plausible, not proven.",

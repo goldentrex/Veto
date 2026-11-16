@@ -3,43 +3,43 @@
     {
       "name": "veto-regime-radar",
       "file": "veto-regime-radar.zip",
-      "bytes": 60514,
-      "sha256": "c547287ad405eb7de423bd30d6b7a53aa704d9f4fb5ce6947e288025967f5e72",
+      "bytes": 60758,
+      "sha256": "553c8b2c46c3507741d3eed85bdf9bc6ed9430c02e1c88d27a6dd28082f6998b",
       "members": 27
     },
     {
       "name": "veto-signal-engine",
       "file": "veto-signal-engine.zip",
-      "bytes": 60680,
-      "sha256": "883783dfcd510dd660814067ce45d1526ec218e3df1fd688f15a0b251dcad0a4",
+      "bytes": 60924,
+      "sha256": "09dcf9f5514876330a8ad9b744b1782b287326d285cec1b2827b24e45aa479e3",
       "members": 27
     },
     {
       "name": "veto-red-team-checklist",
       "file": "veto-red-team-checklist.zip",
-      "bytes": 11458,
-      "sha256": "decb4c9854946199c589b18091b97d4d40d8f12dde203b3218b513fae0d57615",
+      "bytes": 11702,
+      "sha256": "33c15bdeac7fc6443c5f583c1f2f85301edef2823c4c48ae2980cf80836063b7",
       "members": 6
     },
     {
       "name": "veto-risk-gate",
       "file": "veto-risk-gate.zip",
-      "bytes": 14185,
-      "sha256": "07f7d0babbd3c4d1b3a75d2134386249f796d544a38732a73b169e34428cd0f2",
+      "bytes": 14429,
+      "sha256": "47dc77f7ebb0bc0454c571a464d758a1abcf197a31ead03c15a94fd52ace856e",
       "members": 4
     },
     {
       "name": "veto-order-guard",
       "file": "veto-order-guard.zip",
-      "bytes": 60844,
-      "sha256": "f20a74f81903bee676a30ccf1516a4fd1d707bb9c8bf5ed1cfef458d1fe4c2b5",
+      "bytes": 61088,
+      "sha256": "221b90eaf2b0b1f12d90530019f47a4febf5962944cac3a2901d62d0d44004fd",
       "members": 27
     },
     {
       "name": "veto-post-mortem",
       "file": "veto-post-mortem.zip",
-      "bytes": 60536,
-      "sha256": "b64281ff1e306b598dfc7686ec1564873fd5b9acfef3e099ca1a649a3f46f304",
+      "bytes": 60780,
+      "sha256": "9e58b04bd996d02b1f62f0c8af6c39284801f5b0929e1e244891a1c8c2f491e1",
       "members": 27
     }
   ],
