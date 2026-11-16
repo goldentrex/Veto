@@ -1,12 +1,14 @@
 {
- "note": "Non-secret QCA resource IDs created in N5 (2026-11-16). No tokens here.",
+ "note": "Non-secret QCA IDs. source_file is uploaded/desired, NOT deployed; H5 template/schedule updates were blocked. No tokens here.",
+ "deployment_status": "BLOCKED_REFRESH",
+ "deployed_source_file": {"id": "file_00vp088nyuk8w8uge1es", "commit": "1e95765", "policy_version": "v1.1"},
  "identity_id": "idn_64deb1b25f2db2d259417839",
  "environment_id": "env_00vp043td53408zps5c8",
  "moomoo_oauth_vault_id": "vault_00volylzu6cqo7jtat7a",
  "source_file": {
-  "id": "file_00vp088nyuk8w8uge1es",
-  "name": "veto-src-1e95765.b64.txt",
-  "commit": "1e95765"
+  "id": "file_00vpmolkiou0wfcpmnhk",
+  "name": "veto-src-29906e3.b64.txt",
+  "commit": "29906e3"
  },
  "skills": {
   "veto-order-guard": "skill_00vozsce5s3y9ug4o8rw",

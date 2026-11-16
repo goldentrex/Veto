@@ -191,3 +191,14 @@ on all other templates; the CLI is the local alternative. Neither is installed t
   1-share, so each dashboard curve has its own $ scale. Question: baseline on the same notional as VETO instead?
 - H4 shadow exits: modelled with the live rules (soft stop from the bar after entry, A/D flat 15:50, B 15:55,
   C marked). Default: entry-bar range ignored (intrabar order unknown); gaps fill at the bar open.
+- H5 partial: uploaded source 29906e3 and six custom skill versions; host blocked template/schedule updates
+  and credential-list access. Default: no retry through another channel, no old-release tests presented as
+  refreshed-release validation; five templates remain 1e95765/v1.1, seven schedules manual, preclear absent.
+- H5 vault: the API documents mutable refresh.scope, but credential discovery was denied. Default: leave
+  scope unchanged; the user must authorize credential access/narrowing and approve the release refresh.
+- H6: official CLI --no-browser still requires a human OAuth callback; paper orders submit immediately.
+  Default: document only, no installation or auth; end-to-end seconds UNMEASURED, retain MCP Guard.
+- H7 sources: Fed and SEC RSS worked; configured White House/Treasury candidates returned HTTP 404.
+  Default: log source failures, never substitute third-party headlines as official; sentinel stays disabled.
+- H7 Moomoo: saved ten actual news_search titles/timestamps (English request returned mixed languages).
+  Default: poll this fixed capture, not an unattended credential-bearing CLI; disclose that it is not live refresh.

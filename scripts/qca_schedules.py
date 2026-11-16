@@ -19,7 +19,7 @@ import qca_session as qs  # noqa: E402
 ROOT = Path(__file__).resolve().parent.parent
 PAY = ROOT / "agents" / "payloads" / "schedules"
 IDS_PATH = ROOT / "agents" / "qca-ids.json"
-PHASES = ["premarket", "orb", "monitor", "stops", "swing", "flatten", "postmortem"]
+PHASES = ["premarket", "preclear", "orb", "monitor", "stops", "swing", "flatten", "postmortem"]
 
 
 def ensure(phase: str, ids: dict) -> str:
@@ -83,14 +83,52 @@ def run_once(phase: str, sid: str, timeout_s: int, cap: float) -> dict:
     return rec
 
 
+def stop_all(ids, apply=False):
+    from urllib.parse import urlencode
+    results = []
+    for phase, sid in ids.get("schedules", {}).items():
+        path = f"/api/v1/forward/schedules/{sid}/pause"
+        st, response = api.call("POST", path) if apply else (None, {})
+        results.append({"phase": phase, "schedule_id": sid, "action": "pause", "http": st,
+                        "status": response.get("status"), "path": path})
+    params = {"identity_ids": ids["identity_id"], "limit": 100}
+    templates = set(ids["templates"].values())
+    while True:
+        st, page = api.call("GET", "/api/v1/forward/sessions?" + urlencode(params))
+        if st >= 300:
+            results.append({"action": "list_sessions", "http": st, "status": "ERROR"})
+            break
+        for session in page["data"]:
+            if session.get("identity_id") != ids["identity_id"] or (session.get("template") or {}).get("id") not in templates:
+                continue
+            if session.get("status") not in ("idle", "terminated"):
+                path = f"/api/v1/forward/sessions/{session['id']}/cancel"
+                code, response = api.call("POST", path) if apply else (None, {})
+                results.append({"session_id": session["id"], "action": "cancel_turn", "http": code,
+                                "status": response.get("status"), "path": path})
+        if not page.get("has_more"):
+            break
+        params["after_id"] = page["last_id"]
+    return {"mode": "APPLY" if apply else "DRY_RUN", "results": results,
+            "broker_orders_touched": False, "cancellation_requires_verification": apply}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--phases", default=",".join(PHASES))
     ap.add_argument("--create-only", action="store_true")
     ap.add_argument("--timeout", type=int, default=660)
     ap.add_argument("--cap", type=float, default=150.0)
+    ap.add_argument("--stop-all", action="store_true", help="plan pausing all VETO schedules and cancelling their active turns")
+    ap.add_argument("--apply", action="store_true", help="apply --stop-all; never touches broker orders")
     a = ap.parse_args()
+    if a.apply and not a.stop_all:
+        ap.error("--apply requires --stop-all")
     ids = json.loads(IDS_PATH.read_text())
+    if a.stop_all:
+        out = stop_all(ids, a.apply)
+        print(json.dumps(out))
+        raise SystemExit(1 if any(r["http"] is not None and r["http"] >= 300 for r in out["results"]) else 0)
     for ph in a.phases.split(","):
         sid = ensure(ph, ids)
         if a.create_only:

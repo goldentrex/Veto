@@ -65,4 +65,17 @@ The fan-out cap is enforced in `scripts/cycle.py:gate_all` (`fanout.max_per_day:
 | H3 cut, high | 84 × 1.15 = 96.6 | (18 − 6 fanned out) = 12 × 1.15 = 13.8 | 6 × 8.42 = 50.5 | **160.9** |
 
 - H3 cut high = 72 % of 225/day; 8 trading days ≈ 1,287 credits.
-- Not measured yet: a preclear fan-out reviewing several intents in one cycle (run 13 reviewed one proposal); the H5 full fan-out probe measures it.
+- Not measured: a preclear fan-out reviewing several intents in one cycle (run 13 reviewed one proposal); H5 was blocked before its probe.
+
+## H5 refresh attempt (2026-11-16 ET / 2026-11-17 SGT)
+- Source 29906e3 uploaded: file_00vpmolkiou0wfcpmnhk, veto-src-29906e3.b64.txt, HTTP 201.
+- Six custom skill version uploads returned HTTP 201; latest skill content changed independently of template source.
+- Template/schedule update batch was host-blocked before execution; no re-pointing or preclear creation occurred.
+- Read-only verification: all five templates source 1e95765 / v1.1 / VETO_TRADING_ENABLED=false; all seven schedule triggers manual with no upcoming runs.
+- Credential-list access denied; vault scope left unchanged, no alternate-channel retry.
+- Refreshed phase tests: NOT RUN; full fan-out probe: NOT RUN; source upload is not deployment validation.
+- Additional measured cloud test credits: 0.00; cumulative test-run ledger remains 14.35; prompt-03 limit is 100 additional credits.
+- Local credits unavailable; no zero-cost inference from absence of a local billing API.
+- Desired H3 projection remains 46.04 low / 160.92 high using historical unit costs; batch preclear/recovery/sentinel costs are unmeasured.
+- The six/day cap currently counts proposals in a persisted daily ledger, not a platform billing limit; stateless sessions cannot enforce a shared-day cap without state continuity.
+- docs/tonight-runbook.md describes the proposed rehearsal and tested dry-run shutdown path; no schedule was enabled.
