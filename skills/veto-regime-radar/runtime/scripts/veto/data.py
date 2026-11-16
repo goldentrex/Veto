@@ -66,28 +66,88 @@ def adapt_moomoo_candles(payload) -> pd.DataFrame:
     return _normalize(df)
 
 
-def load_yf(symbol, interval="5m", period="60d", use_cache=True):
-    """Download via yfinance with disk cache. Returns (df, source). source in {cache,yfinance}."""
+def yahoo_symbol(symbol):
+    code = str(symbol).upper().split(".", 1)[1] if str(symbol).upper().startswith("US.") else str(symbol).upper()
+    return "^VIX" if code in ("VIX", "^VIX") else code
+
+
+CACHE_TTL_SECONDS = {"5m": 20, "1d": 6 * 3600}
+QUOTE_META = {}
+
+
+def load_yf(symbol, interval="5m", period="60d", use_cache=True, max_age=None):
+    """yfinance Ticker.history (curl_cffi browser session) with a TTL disk cache.
+
+    Index = bar OPEN time in America/New_York; bar close = open + interval. Prices are
+    split/dividend adjusted (auto_adjust=True). Returns (df, source) with source in {cache,yfinance}.
+    """
+    import time
     cp = _cache_path(symbol, interval, period)
-    if use_cache and cp.exists():
+    ttl = CACHE_TTL_SECONDS.get(interval, 3600) if max_age is None else max_age
+    if use_cache and cp.exists() and (ttl < 0 or time.time() - cp.stat().st_mtime <= ttl):
         try:
-            return pickle.loads(cp.read_bytes()), "cache"
+            obj = pickle.loads(cp.read_bytes())
+            if isinstance(obj, dict) and "df" in obj:
+                if obj.get("meta"):
+                    QUOTE_META[yahoo_symbol(symbol)] = obj["meta"]
+                return obj["df"], "cache"
+            return obj, "cache"
         except Exception:
             pass
     import logging
     import yfinance as yf   # imported lazily; not needed offline
     logging.getLogger("yfinance").setLevel(logging.CRITICAL)
-    raw = yf.download(symbol, interval=interval, period=period,
-                      auto_adjust=False, progress=False, threads=False)
+    tk = yf.Ticker(yahoo_symbol(symbol))
+    raw = None
+    for attempt in range(3):
+        try:
+            raw = tk.history(interval=interval, period=period, auto_adjust=True, prepost=False)
+            if raw is not None and len(raw):
+                break
+        except Exception:
+            raw = None
+        time.sleep(0.5 * (2 ** attempt))
     if raw is None or len(raw) == 0:
         raise RuntimeError(f"yfinance returned no data for {symbol} {interval} {period}")
-    if isinstance(raw.columns, pd.MultiIndex):
-        raw.columns = raw.columns.get_level_values(0)
+    raw.index = raw.index.tz_convert("America/New_York")
     df = _normalize(raw)
+    qmeta = None
+    try:
+        meta = tk.history_metadata or {}
+        qts = meta.get("regularMarketTime")
+        qts = float(qts.timestamp()) if hasattr(qts, "timestamp") else (float(qts) if qts else None)
+        qmeta = {"price": meta.get("regularMarketPrice"), "quote_ts": qts}
+        QUOTE_META[yahoo_symbol(symbol)] = qmeta
+    except Exception:
+        pass
     if use_cache:
         CACHE_DIR.mkdir(parents=True, exist_ok=True)
-        cp.write_bytes(pickle.dumps(df))
+        cp.write_bytes(pickle.dumps({"df": df, "meta": qmeta}))
     return df, "yfinance"
+
+
+def market_caps(codes, max_age=24 * 3600):
+    """Market cap per code from yfinance fast_info, cached daily in data/cache/market_caps.json."""
+    import json
+    import time
+    path = CACHE_DIR / "market_caps.json"
+    cached = json.loads(path.read_text()) if path.exists() else {}
+    fresh = path.exists() and time.time() - path.stat().st_mtime <= max_age
+    missing = [c for c in codes if not fresh or c not in cached]
+    if missing:
+        import yfinance as yf
+        for c in missing:
+            try:
+                cap = yf.Ticker(yahoo_symbol(c)).fast_info.get("marketCap")
+                if cap:
+                    cached[c] = float(cap)
+            except Exception:
+                continue
+        CACHE_DIR.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(cached, sort_keys=True))
+    moomoo_path = ROOT / "config" / "market_caps_moomoo.json"
+    moomoo = json.loads(moomoo_path.read_text()) if moomoo_path.exists() else {}
+    return {c: cached.get(c) or moomoo.get(c) for c in codes}
 
 
 def synthetic_candles(symbol="SPY", days=60, interval="5m", seed=7, base=500.0,
@@ -147,6 +207,7 @@ def get_candles(symbol, interval="5m", period="60d", moomoo_json=None, allow_syn
     elif use_cache and _cache_path(symbol, interval, period).exists():
         try:
             df = pickle.loads(_cache_path(symbol, interval, period).read_bytes())
+            df = df["df"] if isinstance(df, dict) else df
             return df, {"source": "cache", "synthetic": False, "rows": len(df)}
         except Exception:
             pass

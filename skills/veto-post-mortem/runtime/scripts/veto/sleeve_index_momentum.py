@@ -38,7 +38,8 @@ def generate(market: dict, policy: dict) -> list:
         if len(t) < 2:
             continue
         open0 = float(t["open"].iloc[0])
-        price = float(t["close"].iloc[-1])
+        q = U.get_quote(market, code)
+        price = q["price"] if q["price"] is not None else float(t["close"].iloc[-1])
         moves = U.moves_at_time(df, now_et, lookback)
         m = indicators.mean_abs_move_from_open(moves)
         if m is None or open0 <= 0:

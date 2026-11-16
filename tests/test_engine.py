@@ -48,7 +48,7 @@ def test_synthetic_labelled():
 
 
 def test_get_candles_offline_synthetic():
-    df, meta = data.get_candles("US.SPY", "1d", "2y", allow_network=False)
+    df, meta = data.get_candles("US.SPY", "1d", "2y", allow_network=False, use_cache=False)
     assert meta["synthetic"] is True
     assert meta["source"] == "synthetic"
     assert len(df) > 0

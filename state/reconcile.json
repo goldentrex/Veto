@@ -1,0 +1,13 @@
+{
+ "status": "CLEAN",
+ "hold_new_entries": false,
+ "broker": {
+  "SPY": -1
+ },
+ "ledger": {
+  "SPY": -1
+ },
+ "mismatches": [],
+ "account_id": "5297175",
+ "ts": 1794852417.579604
+}

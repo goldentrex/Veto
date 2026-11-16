@@ -1,0 +1,45 @@
+{
+ "intents": {
+  "veto:2026-11-16-monitor-1300-SPY-sell": {
+   "account_id": "5297175",
+   "avg_fill_price": 742.4,
+   "broker_order_id": "3378514",
+   "code": "SPY",
+   "created_ts": 1794852360.281184,
+   "exited_qty": 0,
+   "filled_qty": 1,
+   "history": [
+    {
+     "from": "INTENT",
+     "order_id": "3378514",
+     "to": "SUBMITTED",
+     "ts": 1794852403.2156649
+    },
+    {
+     "avg_fill_price": 742.4,
+     "cum_qty": 1,
+     "from": "SUBMITTED",
+     "to": "FILLED",
+     "ts": 1794852417.5790179
+    }
+   ],
+   "key": "veto:2026-11-16-monitor-1300-SPY-sell",
+   "meta": {
+    "policy_qty": 10,
+    "setup": "noise_band"
+   },
+   "order_type": "limit",
+   "parent_key": null,
+   "price": 741.46,
+   "proposal_id": "P0001",
+   "purpose": "ENTRY",
+   "qty": 1,
+   "side": "SELL",
+   "sleeve": "B",
+   "status": "FILLED",
+   "stop_price": 743.9475839945707,
+   "updated_ts": 1794852417.579019
+  }
+ },
+ "version": 1
+}

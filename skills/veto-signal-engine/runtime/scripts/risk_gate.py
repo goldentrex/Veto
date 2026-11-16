@@ -115,19 +115,34 @@ def build_context(proposal, state, policy):
 
 # --- individual rules -------------------------------------------------------
 
+def is_rehearsal(policy):
+    return policy.get("mode") == "rehearsal"
+
+
+def pinned_account(policy):
+    """Rehearsal pins the PRACTICE account and nothing else; normal mode pins the competition account."""
+    acc = policy.get("accounts", {})
+    pinned = acc.get("practice_id") if is_rehearsal(policy) else acc.get("competition_id")
+    if not pinned or pinned == "PENDING_DISCOVERY":
+        return None
+    if is_rehearsal(policy) and pinned == acc.get("competition_id"):
+        return None
+    return str(pinned)
+
+
 def r1_account(proposal, state, policy, c):
     cfg = policy["risk"]["R1"]
-    acc = policy.get("accounts", {})
-    pinned = acc.get("competition_id")
+    pinned = pinned_account(policy)
     pid = proposal.get("account_id")
-    if not pinned or pinned == "PENDING_DISCOVERY":
-        return _res("R1", False, pinned, "pinned competition id", VETO,
+    label = "practice" if is_rehearsal(policy) else "competition"
+    if pinned is None:
+        return _res("R1", False, None, f"pinned {label} id", VETO,
                     "account not pinned (PENDING_DISCOVERY) -> fail-closed")
-    if pid != pinned:
-        return _res("R1", False, pid, pinned, VETO, "proposal account != pinned competition account")
-    if state.get("account_id") != pinned:
+    if str(pid) != pinned:
+        return _res("R1", False, pid, pinned, VETO, f"proposal account != pinned {label} account")
+    if str(state.get("account_id")) != pinned:
         return _res("R1", False, state.get("account_id"), pinned, VETO,
-                    "account state != pinned competition account")
+                    f"account state != pinned {label} account")
     if c["market"] not in cfg.get("allowed_markets", ["US"]):
         return _res("R1", False, c["market"], cfg.get("allowed_markets"), VETO, "non-US market")
     ac = proposal.get("asset_class", "stock")
@@ -462,12 +477,26 @@ def r20_fill_verification(proposal, state, policy, c):
     allowed = cfg.get("verify_fill_via", ["deals", "history"])
     if method is not None and method not in allowed:
         return _res("R20", False, method, allowed, VETO, "fill must be verified via deals/history")
+    if not c["is_entry"]:
+        if not c["qty"] or c["qty"] < 1 or c["side"] not in ("BUY", "SELL"):
+            return _res("R20", False, [c["qty"], c["side"]], "positive whole shares", VETO, "invalid exit qty/side")
+        held = 0.0
+        for p in c["positions"]:
+            if split_symbol(p.get("symbol"))[1] == c["code"] and not p.get("submitted_unverified", False):
+                held += _f(p.get("qty"), 0.0)
+        reducing = (c["side"] == "SELL" and held > 0) or (c["side"] == "BUY" and held < 0)
+        if not reducing or c["qty"] > abs(held):
+            return _res("R20", False, c["qty"], abs(held), VETO,
+                        "exit qty exceeds verified FILLED position (or not reducing)")
+        return _res("R20", True, c["qty"], abs(held), PASS, "exit within verified filled qty")
     for p in c["positions"]:
         if p.get("submitted_unverified", False):
             return _res("R20", False, p.get("symbol"), "verified fills only", HOLD,
                         "open position counted before fill verification")
     return _res("R20", True, method or "pending", allowed, PASS, "fill verification discipline ok")
 
+
+EXIT_BINDING_RULES = ("R1", "R20")
 
 RULE_FUNCS = [
     r1_account, r2_eligibility, r3_notional, r4_tickers, r5_orders, r6_positions,
@@ -524,9 +553,12 @@ def evaluate(proposal, state, policy):
     """Pure function. Returns verdict dict. No I/O."""
     c = build_context(proposal, state, policy)
     results = [fn(proposal, state, policy, c) for fn in RULE_FUNCS]
-    by = {r["rule"]: r for r in results}
-
-    actions = [r["action"] for r in results]
+    if not c["is_entry"]:
+        # Exit priority: a reducing order can only be stopped by R1 (account/market) and R20 (fills).
+        for r in results:
+            if r["rule"] not in EXIT_BINDING_RULES and not r["passed"]:
+                r["advisory"] = True
+    actions = [r["action"] for r in results if not r.get("advisory")]
     dominant = PASS
     if VETO in actions:
         verdict, dominant = VETO, VETO
@@ -553,17 +585,18 @@ def evaluate(proposal, state, policy):
                 verdict, dominant = VETO, VETO
                 adjusted_qty = 0
 
-    acc = policy.get("accounts", {})
-    pinned = acc.get("competition_id")
-    account_pinned = bool(pinned and pinned != "PENDING_DISCOVERY"
-                          and proposal.get("account_id") == pinned)
+    pinned = pinned_account(policy)
+    account_pinned = bool(pinned and str(proposal.get("account_id")) == pinned)
     trading_enabled = bool(policy.get("trading_enabled", False))
-    may_send = (verdict in ("APPROVE", "DOWNSIZE")) and trading_enabled and account_pinned
+    # Kill switch stops entries only; rehearsal mode may enter on the pinned practice account.
+    entries_allowed = trading_enabled or is_rehearsal(policy)
+    switch_ok = entries_allowed or not c["is_entry"]
+    may_send = (verdict in ("APPROVE", "DOWNSIZE")) and switch_ok and account_pinned
     no_send_reason = None
     if not may_send:
         if verdict not in ("APPROVE", "DOWNSIZE"):
             no_send_reason = f"verdict={verdict} ({dominant})"
-        elif not trading_enabled:
+        elif not switch_ok:
             no_send_reason = "trading_enabled=false (kill switch)"
         elif not account_pinned:
             no_send_reason = "account not pinned / mismatch"
@@ -580,7 +613,10 @@ def evaluate(proposal, state, policy):
         "no_send_reason": no_send_reason,
         "policy_version": policy.get("version"),
         "trading_enabled": trading_enabled,
+        "mode": policy.get("mode", "competition"),
+        "is_entry": c["is_entry"],
         "account_pinned": account_pinned,
+        "advisory_rules": [r["rule"] for r in results if r.get("advisory")],
         "regime": c["regime"],
         "regime_multiplier": c["mult"],
         "equity": c["equity"],

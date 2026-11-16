@@ -27,7 +27,8 @@ import risk_gate                                   # noqa: E402
 from veto import calendar as vcal                  # noqa: E402
 from veto import data, indicators, regime, ledger, shadow, sleeve_util as U  # noqa: E402
 from veto import sleeve_orb, sleeve_index_momentum, sleeve_swing, sleeve_event  # noqa: E402
-from veto.proposals import exit_proposal           # noqa: E402
+from veto.proposals import exit_proposal, build_proposal  # noqa: E402
+from veto import execution, exits as vexits         # noqa: E402
 
 PHASES = ["premarket", "orb", "monitor", "swing", "flatten", "postmortem", "stops"]
 ALLOW_NETWORK = True   # set False by --offline for a reproducible synthetic dry run
@@ -99,7 +100,7 @@ def load_market(symbols, policy, want_intraday=True, want_daily=True, moomoo_dir
             if f.exists():
                 mj = json.loads(f.read_text())
         if want_daily:
-            df, meta = data.get_candles(sym, "1d", "2y", moomoo_json=mj, allow_network=ALLOW_NETWORK)
+            df, meta = data.get_candles(sym, "1d", "2y", moomoo_json=mj, allow_network=ALLOW_NETWORK, use_cache=ALLOW_NETWORK)
             if now is not None and len(df):
                 index = df.index.tz_localize("America/New_York") if df.index.tz is None else df.index.tz_convert("America/New_York")
                 df = df.copy()
@@ -108,7 +109,7 @@ def load_market(symbols, policy, want_intraday=True, want_daily=True, moomoo_dir
             daily[code] = df
             sources["synthetic" if meta["synthetic"] else "real"] += 1
         if want_intraday:
-            df, meta = data.get_candles(sym, "5m", "60d", moomoo_json=mj, allow_network=ALLOW_NETWORK)
+            df, meta = data.get_candles(sym, "5m", "60d", moomoo_json=mj, allow_network=ALLOW_NETWORK, use_cache=ALLOW_NETWORK)
             if now is not None and len(df):
                 index = df.index.tz_localize("America/New_York") if df.index.tz is None else df.index.tz_convert("America/New_York")
                 df = df.copy()
@@ -117,8 +118,22 @@ def load_market(symbols, policy, want_intraday=True, want_daily=True, moomoo_dir
             intraday[code] = df
             sources["synthetic" if meta["synthetic"] else "real"] += 1
             if len(df):
-                quotes[code] = {"price": float(df["close"].iloc[-1]),
-                                "quote_ts": float(df.index[-1].timestamp()) if hasattr(df.index[-1], "timestamp") else None}
+                bar_close_ts = float((df.index[-1] + pd.Timedelta(minutes=5)).timestamp())
+                quotes[code] = {"price": float(df["close"].iloc[-1]), "quote_ts": bar_close_ts, "quote_source": "bar_close"}
+                live = data.QUOTE_META.get(data.yahoo_symbol(sym)) if not meta["synthetic"] else None
+                now_ts = now.timestamp() if now is not None else None
+                if live and live.get("price") and live.get("quote_ts") and now_ts is not None \
+                        and 0 <= now_ts - live["quote_ts"] <= policy["risk"]["R15"]["quote_max_age_seconds"]:
+                    quotes[code] = {"price": float(live["price"]), "quote_ts": float(live["quote_ts"]),
+                                    "quote_source": "yahoo_regular_market"}
+    if quotes and sources["real"]:
+        try:
+            caps = data.market_caps(list(quotes.keys()))
+        except Exception:
+            caps = {}
+        for code, cap in caps.items():
+            if cap:
+                quotes[code]["market_cap"] = cap
     return {"intraday": intraday, "daily": daily, "quotes": quotes, "sources": sources}
 
 
@@ -174,6 +189,31 @@ def core_beta_proposals(market, policy, state):
     return out
 
 
+def rehearsal_overlay(policy):
+    """Practice-account rehearsal: pins R1 to practice_id, never touches trading_enabled."""
+    p = dict(policy)
+    p["mode"] = "rehearsal"
+    p["rehearsal"] = dict(policy.get("rehearsal", {}) or {})
+    p["rehearsal"].setdefault("force_qty", 1)
+    p["rehearsal"].setdefault("symbols", ["SPY", "QQQ"])
+    return p
+
+
+def probe_proposal(market, state, code="SPY"):
+    """Labelled PROBE entry for rehearsal only (exercises the pipe when no sleeve fires). Not a signal."""
+    q = U.get_quote(market, code)
+    price = q["price"]
+    if not price:
+        return None
+    stop = round(price * 0.995, 2)
+    qty = max(1, int(state["total_equity"] * 0.0025 / (price - stop)))
+    return build_proposal(symbol=code, side="BUY", qty=qty, price=price, stop_price=stop, sleeve="A",
+                          quote_ts=q["quote_ts"], market_cap=q["market_cap"], asset_class="etf",
+                          expected_edge_usd=U.provisional_edge(qty, 0.5 * (price - stop)),
+                          account_id=state.get("account_id"), session=state.get("session", "regular"),
+                          meta={"setup": "PROBE", "probe": True})
+
+
 def gate_all(proposals, state, policy, phase, date, dry_run):
     verdicts, decisions = [], []
     for p in proposals:
@@ -183,7 +223,11 @@ def gate_all(proposals, state, policy, phase, date, dry_run):
                          "verdict": v["verdict"], "dominant_action": v["dominant_action"],
                          "original_qty": v["original_qty"], "adjusted_qty": v["adjusted_qty"],
                          "may_send": v["may_send"], "no_send_reason": v["no_send_reason"],
-                         "failed_rules": failed})
+                         "failed_rules": failed, "advisory_rules": v.get("advisory_rules", []),
+                         "is_entry": v.get("is_entry"), "sleeve": p.get("sleeve"),
+                         "setup": (p.get("meta") or {}).get("setup"), "price": p.get("price"),
+                         "stop_price": p.get("stop_price"), "exit_reason": p.get("reason"),
+                         "parent_key": p.get("parent_key")})
         action = v["dominant_action"] if v["verdict"] == "VETO" else v["verdict"]
         decisions.append(ledger.decision(phase, action, proposal_id=v["proposal_id"], symbol=v["symbol"],
                                          side=v["side"], qty=v["adjusted_qty"], rule_ids=failed,
@@ -206,6 +250,9 @@ def run_phase(args):
     global ALLOW_NETWORK
     ALLOW_NETWORK = not getattr(args, "offline", False)
     policy = risk_gate.load_policy(args.policy)
+    rehearsal = bool(getattr(args, "rehearsal", False))
+    if rehearsal:
+        policy = rehearsal_overlay(policy)
     universe = _load_yaml(ROOT / "config" / "universe.yaml")
     cal = _load_yaml(ROOT / "config" / "calendar.yaml")
     account_state = json.loads(Path(args.account_state).read_text()) if args.account_state and Path(args.account_state).exists() else {}
@@ -213,6 +260,21 @@ def run_phase(args):
     date = dt.astimezone(timezone.utc).strftime("%Y-%m-%d")
     day1_end = args.day1_end
     state, cs = build_state(account_state, cal, dt, day1_end)
+    et_date = vcal.to_et(dt).date().isoformat()
+    book = execution.Ledger(getattr(args, "orders", None) or execution.ORDERS_PATH)
+    if rehearsal:
+        acct = str(policy["accounts"]["practice_id"])
+        state["account_id"] = acct
+        if et_date == str(cal["competition_window"].get("day0_rehearsal")):
+            cs["outside_window"] = False
+            state["outside_window"] = False
+    acct = str(state.get("account_id"))
+    if book.intents:
+        state["positions"] = book.state_positions(acct)
+    recon_path = ROOT / "state" / "reconcile.json"
+    recon = json.loads(recon_path.read_text()) if recon_path.exists() else None
+    if recon and recon.get("account_id") == acct and recon.get("hold_new_entries"):
+        state["reconcile_hold"] = True
     umeta = U.universe_meta(universe)
     phase = args.phase
     proposals, extra = [], {}
@@ -255,6 +317,11 @@ def run_phase(args):
         market["state"] = state
         proposals += sleeve_swing.generate(market, policy)
         proposals += core_beta_proposals(market, policy, state)
+    elif phase == "flatten" and book.intents:
+        market = load_market([risk_gate.split_symbol(p.get("symbol"))[1] for p in state["positions"]] or ["SPY"],
+                             policy, want_intraday=True, want_daily=False, moomoo_dir=args.moomoo_dir, now=dt)
+        market["universe_meta"] = umeta
+        extra = {"flatten_deadline_et": vcal.flatten_deadline_et(dt, cal, "A")}
     elif phase == "flatten":
         market = load_market([risk_gate.split_symbol(p.get("symbol"))[1] for p in state["positions"]] or ["SPY"],
                              policy, want_intraday=True, want_daily=False, moomoo_dir=args.moomoo_dir, now=dt)
@@ -268,6 +335,11 @@ def run_phase(args):
                                                quote_ts=q["quote_ts"], account_id=state.get("account_id"),
                                                reason="flat_by_close", session=state["session"]))
         extra = {"flatten_deadline_et": vcal.flatten_deadline_et(dt, cal, "A")}
+    elif phase == "stops" and book.intents:
+        codes = [risk_gate.split_symbol(p.get("symbol"))[1] for p in state["positions"]] or ["SPY"]
+        market = load_market(codes, policy, want_intraday=True, want_daily=False, moomoo_dir=args.moomoo_dir, now=dt)
+        market["universe_meta"] = umeta
+        extra = {"stops_checked": len(book.soft_stops(acct)), "note": "soft stops from ledger FILLED qty"}
     elif phase == "stops":
         stops_file = ROOT / "state" / "stops.json"
         stops = json.loads(stops_file.read_text()) if stops_file.exists() else []
@@ -299,16 +371,77 @@ def run_phase(args):
         market = {"sources": {"real": 0, "synthetic": 0}}
 
     synthetic_data = market.get("sources", {}).get("synthetic", 0) > 0
+    if rehearsal and getattr(args, "probe", None) and phase in ("orb", "monitor") and not skip_reason \
+            and not any(p.get("is_entry", True) for p in proposals):
+        pp = probe_proposal(market, state, args.probe)
+        if pp:
+            proposals.append(pp)
+    if rehearsal:
+        allowed = set(policy["rehearsal"]["symbols"])
+        dropped = [p["symbol"] for p in proposals if p.get("is_entry", True) and risk_gate.split_symbol(p["symbol"])[1] not in allowed]
+        proposals = [p for p in proposals if not p.get("is_entry", True) or risk_gate.split_symbol(p["symbol"])[1] in allowed]
+        if dropped:
+            extra["rehearsal_dropped_non_spy_qqq"] = dropped
+    due = []
+    if book.intents and not skip_reason:
+        due = vexits.due_exits(book, dt, cal, policy, universe, market.get("quotes", {}), state,
+                               account_id=acct, synthetic=synthetic_data)
+        for e in due:
+            parent = book.intents[e["parent_key"]]
+            q = U.get_quote(market, e["code"]) if market.get("quotes") or market.get("intraday") else {}
+            xp = exit_proposal(symbol=e["code"], side="SELL" if parent["side"] == "BUY" else "BUY", qty=e["qty"],
+                               price=q.get("price") or parent.get("avg_fill_price"), sleeve=parent["sleeve"],
+                               quote_ts=q.get("quote_ts"), account_id=acct, reason=e["reason"],
+                               session=state["session"])
+            xp["parent_key"] = e["parent_key"]
+            xp["order_type"] = "market"
+            proposals.append(xp)
     for proposal in proposals:
         proposal["synthetic_data"] = synthetic_data
     verdicts, decisions = gate_all(proposals, state, policy, phase, date, args.dry_run)
     n_may_send = sum(1 for v in verdicts if v["may_send"])
+    if state.get("reconcile_hold"):
+        for v in verdicts:
+            if v["may_send"] and v.get("is_entry"):
+                v["may_send"] = False
+                v["no_send_reason"] = "reconcile mismatch -> HOLD new entries"
+        n_may_send = sum(1 for v in verdicts if v["may_send"])
+    new_intents = []
+    if rehearsal:
+        slot = vcal.to_et(dt).strftime("%H") + ("00" if vcal.to_et(dt).minute < 30 else "30")
+        force = int(policy["rehearsal"]["force_qty"])
+        for v in verdicts:
+            if not v["may_send"]:
+                continue
+            if v.get("is_entry"):
+                code = risk_gate.split_symbol(v["symbol"])[1]
+                key = execution.make_key(et_date, phase, code, v["side"], slot,
+                                         "probe" if v.get("setup") == "PROBE" else "")
+                px = round(float(v["price"]) * (1.001 if v["side"] == "BUY" else 0.999), 2)
+                it, new = book.create_entry(key=key, account_id=acct, symbol=code, side=v["side"],
+                                            qty=min(force, v["adjusted_qty"]), price=px,
+                                            stop_price=v.get("stop_price"), sleeve=v.get("sleeve") or "A",
+                                            proposal_id=v["proposal_id"],
+                                            meta={"setup": v.get("setup"), "policy_qty": v["adjusted_qty"]})
+            else:
+                it, new = book.create_exit(v["parent_key"], min(v["adjusted_qty"], v["original_qty"]),
+                                           v.get("exit_reason") or "exit")
+            if new and it:
+                new_intents.append(it["key"])
+        book.save()
     if not proposals:
         action = "NO_ACTION"
+    elif rehearsal and book.outbox():
+        action = "OUTBOX_READY"               # rehearsal: practice account, 1 share
     elif n_may_send:
         action = "READY_FOR_HUMAN_APPROVAL"   # stage 1: never auto-sends
     else:
         action = "BLOCKED_BY_GATE"
+    if rehearsal:
+        extra.update({"mode": "REHEARSAL", "account_id": acct, "new_intents": new_intents,
+                      "outbox": book.outbox(policy["accounts"].get("practice_market_id")),
+                      "exits_due": due, "ledger_positions": book.net_positions(acct),
+                      "reconcile_hold": bool(state.get("reconcile_hold"))})
 
     if not decisions:
         ledger.append(ledger.decision(phase, action, reason=skip_reason or "no proposals this cycle",
@@ -329,7 +462,7 @@ def run_phase(args):
            "session": state["session"], "now_et": state["now_et"], "data_sources": market.get("sources", {}),
            "synthetic_data": market.get("sources", {}).get("synthetic", 0) > 0,
            "n_proposals": len(proposals), "n_may_send": n_may_send, "verdicts": verdicts,
-           "trading_enabled": policy.get("trading_enabled"), "account_pinned": policy.get("accounts", {}).get("competition_id") != "PENDING_DISCOVERY",
+           "trading_enabled": policy.get("trading_enabled"), "account_pinned": risk_gate.pinned_account(policy) is not None,
            "ledger": str(ledger.runs_dir(date) / "decisions.jsonl"), "proposals_file": str(proposals_path), **extra}
     return out
 
@@ -345,8 +478,24 @@ def main(argv=None):
     ap.add_argument("--day1-end", action="store_true", help="enforce R4 >=3 tickers deadline")
     ap.add_argument("--offline", action="store_true", help="skip yfinance; use labelled synthetic data")
     ap.add_argument("--dry-run", action="store_true", default=True)
+    ap.add_argument("--rehearsal", action="store_true", help="practice account, 1 share, outbox for MCP")
+    ap.add_argument("--probe", help="rehearsal only: labelled PROBE entry on this code if no sleeve fires")
+    ap.add_argument("--orders", help="path to orders ledger (default state/orders.json)")
     args = ap.parse_args(argv)
+    import time
+    t0 = time.time()
     out = run_phase(args)
+    out["wall_seconds"] = round(time.time() - t0, 2)
+    if args.rehearsal:
+        from broker_bridge import rehearsal_log
+        rehearsal_log({"event": "cycle", "phase": out["phase"], "action": out["action"], "regime": out["regime"],
+                       "wall_seconds": out["wall_seconds"], "data_sources": out["data_sources"],
+                       "verdicts": [{k: v.get(k) for k in ("symbol", "side", "sleeve", "setup", "verdict",
+                                                          "dominant_action", "failed_rules", "advisory_rules",
+                                                          "may_send", "no_send_reason", "exit_reason", "price")}
+                                    for v in out["verdicts"]],
+                       "new_intents": out.get("new_intents"), "exits_due": out.get("exits_due"),
+                       "reconcile_hold": out.get("reconcile_hold")})
     print(json.dumps(out, separators=(",", ":"), default=str))
     return 0
 
