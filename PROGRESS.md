@@ -68,3 +68,18 @@ Committed 62db3ed; pushed (success).
   7-phase cron schedule (America/New_York, timeout_ms, stops every 5 min), delete-after 27 Nov 13:15.
 - Validation: all 3 parse with PyYAML; R1–R20 present, 4 postures, 34 symbols, 7 phases.
 - Tests: config parse check passed. Credits so far (est): ~58.
+Committed 07cacdb; pushed (success).
+
+### M3 — Risk gate + tests (COMPLETE)
+- `scripts/risk_gate.py`: pure `evaluate(proposal, account_state, policy) -> verdict JSON`.
+  All 20 rules R1–R20 evaluated, each with value/limit/action/reason. Verdict APPROVE/DOWNSIZE/
+  VETO; HOLD/SKIP roll up to VETO (fail-closed) with `dominant_action` for the ledger. DOWNSIZE
+  computes the binding max qty across R7/R8/R3/R9/R18/R11/R12. `may_send` = verdict OK AND
+  trading_enabled AND account pinned; exit 0 only when may_send. `--print-config` CLI.
+  No LLM, no network, no I/O inside evaluate(). Soft-stop aware (stop_orders_supported=false).
+- `tests/test_risk_gate.py` + `tests/conftest.py`: baseline passes all 20; parametrized per-rule
+  pass; **one+ failing case per R1–R20** (incl. regime multiplier, LOCKDOWN, overnight margin,
+  activity-fee cap, exit-allowed-during-flatten, kill switch, determinism, CLI exit codes).
+- **Test result: 71 passed in 0.93s.** CLI --print-config OK; shipped policy fail-closes
+  (PENDING_DISCOVERY → R1 VETO, may_send False).
+- Credits so far (est): ~70.

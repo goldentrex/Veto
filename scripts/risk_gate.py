@@ -1,0 +1,618 @@
+#!/usr/bin/env python3.11
+"""VETO deterministic risk gate.
+
+Pure function: proposal + account_state + policy -> verdict JSON listing every rule R1-R20
+with its value and limit. Verdict APPROVE / DOWNSIZE / VETO. Exit code 0 ONLY when an order
+may be sent (verdict APPROVE/DOWNSIZE AND trading_enabled AND account pinned).
+
+Code computes; LLMs judge. This module contains no LLM calls, no network, no I/O in evaluate().
+Fail-closed: missing evidence -> HOLD/VETO, never an automatic order.
+"""
+from __future__ import annotations
+import argparse
+import json
+import math
+import sys
+from pathlib import Path
+
+import yaml
+
+PASS, DOWNSIZE, VETO, HOLD, SKIP = "PASS", "DOWNSIZE", "VETO", "HOLD", "SKIP"
+RULE_IDS = [f"R{i}" for i in range(1, 21)]
+DEFAULT_POLICY_PATH = Path(__file__).resolve().parent.parent / "config" / "policy.yaml"
+
+
+def load_policy(path=None):
+    p = Path(path) if path else DEFAULT_POLICY_PATH
+    with open(p) as fh:
+        return yaml.safe_load(fh)
+
+
+def _f(x, default=None):
+    try:
+        if x is None:
+            return default
+        return float(x)
+    except (TypeError, ValueError):
+        return default
+
+
+def _i(x, default=0):
+    try:
+        return int(x)
+    except (TypeError, ValueError):
+        return default
+
+
+def hhmm_to_min(s):
+    if not s or ":" not in str(s):
+        return None
+    h, m = str(s).split(":")[:2]
+    return _i(h) * 60 + _i(m)
+
+
+def split_symbol(sym):
+    """Return (market, code). Accepts 'US.SPY' or bare 'SPY' (market defaults to US)."""
+    s = str(sym or "").upper()
+    if "." in s:
+        mkt, code = s.split(".", 1)
+        return mkt, code
+    return "US", s
+
+
+def _res(rule, passed, value, limit, action, reason):
+    return {"rule": rule, "passed": bool(passed), "value": value, "limit": limit,
+            "action": action, "reason": reason}
+
+
+def build_context(proposal, state, policy):
+    equity = _f(state.get("total_equity"))
+    price = _f(proposal.get("price"))
+    qty = _i(proposal.get("qty"))
+    stop = _f(proposal.get("stop_price"))
+    market, code = split_symbol(proposal.get("symbol"))
+    regime = state.get("regime", "LOCKDOWN")
+    postures = policy.get("regime", {}).get("postures", {})
+    mult = _f(postures.get(regime, {}).get("risk_multiplier"), 0.0)
+    is_entry = bool(proposal.get("is_entry", proposal.get("side", "BUY") == "BUY"))
+    side = str(proposal.get("side", "BUY")).upper()
+    session = state.get("session", proposal.get("session", "regular"))
+    notional = (qty * price) if (qty and price) else 0.0
+    risk_per_share = abs(price - stop) if (price is not None and stop is not None) else None
+    positions = state.get("positions", []) or []
+    open_heat = 0.0
+    gross_usd = 0.0
+    symbol_notional = 0.0
+    heat_missing_stop = False
+    for p in positions:
+        pq = _f(p.get("qty"), 0.0)
+        pc = _f(p.get("cost_price"))
+        ps = _f(p.get("stop_price"))
+        pmv = _f(p.get("market_val"), (pq * pc) if (pq and pc) else 0.0)
+        gross_usd += abs(pmv or 0.0)
+        if split_symbol(p.get("symbol"))[1] == code:
+            symbol_notional += abs(pmv or 0.0)
+        if pc is not None and ps is not None:
+            open_heat += abs(pq) * abs(pc - ps)
+        else:
+            heat_missing_stop = True
+    now_ts = _f(state.get("now_ts"))
+    quote_ts = _f(proposal.get("quote_ts"), state.get("quote_ts"))
+    return {
+        "equity": equity, "price": price, "qty": qty, "stop": stop,
+        "market": market, "code": code, "regime": regime, "mult": mult,
+        "is_entry": is_entry, "side": side, "session": session,
+        "notional": notional, "risk_per_share": risk_per_share,
+        "positions": positions, "open_heat": open_heat, "gross_usd": gross_usd,
+        "symbol_notional": symbol_notional, "heat_missing_stop": heat_missing_stop,
+        "now_ts": now_ts, "quote_ts": quote_ts,
+        "now_et": state.get("now_et"),
+        "rth_open": state.get("rth_open_et", "09:30"),
+        "rth_close": state.get("rth_close_et", "16:00"),
+    }
+
+
+# --- individual rules -------------------------------------------------------
+
+def r1_account(proposal, state, policy, c):
+    cfg = policy["risk"]["R1"]
+    acc = policy.get("accounts", {})
+    pinned = acc.get("competition_id")
+    pid = proposal.get("account_id")
+    if not pinned or pinned == "PENDING_DISCOVERY":
+        return _res("R1", False, pinned, "pinned competition id", VETO,
+                    "account not pinned (PENDING_DISCOVERY) -> fail-closed")
+    if pid != pinned:
+        return _res("R1", False, pid, pinned, VETO, "proposal account != pinned competition account")
+    if c["market"] not in cfg.get("allowed_markets", ["US"]):
+        return _res("R1", False, c["market"], cfg.get("allowed_markets"), VETO, "non-US market")
+    ac = proposal.get("asset_class", "stock")
+    if ac not in policy.get("allowed_asset_classes", ["stock", "etf"]):
+        return _res("R1", False, ac, policy.get("allowed_asset_classes"), VETO, "forbidden asset class")
+    if c["market"] in ("CC",) or ac in ("crypto", "future"):
+        return _res("R1", False, ac, "stock/etf US", VETO, "crypto/futures forbidden")
+    return _res("R1", True, f"{c['market']}.{c['code']}", "US stock/etf, pinned", PASS, "ok")
+
+
+def r2_eligibility(proposal, state, policy, c):
+    cfg = policy["risk"]["R2"]
+    if not c["is_entry"]:
+        return _res("R2", True, None, None, PASS, "exit: eligibility not re-applied")
+    price = c["price"]
+    mcap = _f(proposal.get("market_cap"))
+    if price is None or mcap is None:
+        return _res("R2", False, [price, mcap], "price+mktcap required", HOLD, "missing price/mktcap")
+    if price < cfg["price_min_competition"] or mcap < cfg["mktcap_min_competition"]:
+        return _res("R2", False, [price, mcap],
+                    [cfg["price_min_competition"], cfg["mktcap_min_competition"]], VETO,
+                    "below competition eligibility ($1 / $500M)")
+    if price < cfg["price_min_internal"] or mcap < cfg["mktcap_min_internal"]:
+        return _res("R2", False, [price, mcap],
+                    [cfg["price_min_internal"], cfg["mktcap_min_internal"]], VETO,
+                    "below internal eligibility ($10 / $5B)")
+    return _res("R2", True, [price, mcap],
+                [cfg["price_min_internal"], cfg["mktcap_min_internal"]], PASS, "eligible")
+
+
+def r3_notional(proposal, state, policy, c):
+    cfg = policy["risk"]["R3"]
+    if not c["is_entry"]:
+        return _res("R3", True, None, None, PASS, "exit: notional cap n/a")
+    eq = c["equity"]
+    if not eq or eq <= 0:
+        return _res("R3", False, None, "equity>0", HOLD, "missing equity")
+    cap = min(cfg["single_notional_internal_pct"], cfg["single_notional_absolute_pct"],
+              cfg["single_notional_competition_cap_pct"])
+    projected = c["symbol_notional"] + c["notional"]
+    pct = projected / eq * 100.0
+    if pct > cap:
+        return _res("R3", False, round(pct, 3), cap, DOWNSIZE, "single-symbol notional over cap")
+    return _res("R3", True, round(pct, 3), cap, PASS, "within notional cap")
+
+
+def r4_tickers(proposal, state, policy, c):
+    cfg = policy["risk"]["R4"]
+    tickers = set(state.get("distinct_tickers_today", []) or [])
+    tickers.add(c["code"])
+    n = len(tickers)
+    need = cfg["min_distinct_tickers"]
+    day1_end = bool(state.get("is_day1_end", False))
+    if day1_end and n < need:
+        return _res("R4", False, n, need, VETO, "fewer than 3 distinct tickers by end of day 1")
+    return _res("R4", True, n, need, PASS, "ok (deadline not reached)" if n < need else ">=3 tickers")
+
+
+def r5_orders(proposal, state, policy, c):
+    cfg = policy["risk"]["R5"]
+    n = _i(state.get("orders_today"), 0)
+    if n >= cfg["competition_cap"]:
+        return _res("R5", False, n, cfg["competition_cap"], VETO, "competition 200/day cap reached")
+    if n >= cfg["orders_hard_stop"]:
+        return _res("R5", False, n, cfg["orders_hard_stop"], VETO, "hard order stop (180)")
+    if n >= cfg["orders_soft_stop"]:
+        return _res("R5", False, n, cfg["orders_soft_stop"], VETO, "soft order stop (60): halt new orders")
+    return _res("R5", True, n, cfg["orders_soft_stop"], PASS, "under order limits")
+
+
+def r6_positions(proposal, state, policy, c):
+    cfg = policy["risk"]["R6"]
+    if not c["is_entry"]:
+        return _res("R6", True, None, None, PASS, "exit: position count n/a")
+    syms = {split_symbol(p.get("symbol"))[1] for p in c["positions"]}
+    new_symbol = c["code"] not in syms
+    projected = len(syms) + (1 if new_symbol else 0)
+    if projected > cfg["competition_cap"]:
+        return _res("R6", False, projected, cfg["competition_cap"], VETO, "competition 100 position cap")
+    if projected > cfg["max_open_positions_internal"]:
+        return _res("R6", False, projected, cfg["max_open_positions_internal"], VETO,
+                    "internal max 12 open positions")
+    return _res("R6", True, projected, cfg["max_open_positions_internal"], PASS, "within position cap")
+
+
+def r7_risk_per_trade(proposal, state, policy, c):
+    cfg = policy["risk"]["R7"]
+    if not c["is_entry"]:
+        return _res("R7", True, None, None, PASS, "exit: risk-per-trade n/a")
+    sleeve = proposal.get("sleeve", "A")
+    base = _f(cfg["risk_per_trade_pct"].get(sleeve))
+    if base is None:  # sleeve B uses vol targeting; skip fixed-fractional check
+        return _res("R7", True, None, None, PASS, f"sleeve {sleeve} uses vol targeting, not fixed fractional")
+    eq, rps = c["equity"], c["risk_per_share"]
+    if not eq or eq <= 0 or rps is None or rps <= 0:
+        return _res("R7", False, [eq, rps], "equity>0, valid stop", HOLD, "missing equity/stop distance")
+    limit_pct = base * c["mult"]
+    risk_pct = (c["qty"] * rps) / eq * 100.0
+    if risk_pct > limit_pct + 1e-9:
+        return _res("R7", False, round(risk_pct, 4), round(limit_pct, 4), DOWNSIZE,
+                    "risk per trade over sleeve x regime limit")
+    return _res("R7", True, round(risk_pct, 4), round(limit_pct, 4), PASS, "within risk budget")
+
+
+def r8_heat(proposal, state, policy, c):
+    cfg = policy["risk"]["R8"]
+    eq = c["equity"]
+    if not eq or eq <= 0:
+        return _res("R8", False, None, "equity>0", HOLD, "missing equity")
+    if c["heat_missing_stop"]:
+        return _res("R8", False, None, "all positions have stops", HOLD, "open position missing stop")
+    rps = c["risk_per_share"]
+    new_risk = (c["qty"] * rps) if (c["is_entry"] and rps) else 0.0
+    heat_pct = (c["open_heat"] + new_risk) / eq * 100.0
+    limit_pct = cfg["portfolio_heat_max_pct"] * c["mult"]
+    if heat_pct > limit_pct + 1e-9:
+        return _res("R8", False, round(heat_pct, 4), round(limit_pct, 4), DOWNSIZE,
+                    "portfolio heat over 3% x regime")
+    return _res("R8", True, round(heat_pct, 4), round(limit_pct, 4), PASS, "within heat budget")
+
+
+def r9_gross(proposal, state, policy, c):
+    cfg = policy["risk"]["R9"]
+    if not c["is_entry"]:
+        return _res("R9", True, None, None, PASS, "exit: gross n/a")
+    eq = c["equity"]
+    if not eq or eq <= 0:
+        return _res("R9", False, None, "equity>0", HOLD, "missing equity")
+    overnight = bool(proposal.get("hold_overnight", False)) or c["session"] == "afterhours" \
+        or proposal.get("sleeve") in ("C", "core_beta")
+    cap = cfg["gross_overnight_max_pct"] if overnight else cfg["gross_intraday_max_pct"]
+    projected = (c["gross_usd"] + c["notional"]) / eq * 100.0
+    if overnight and projected > 100.0 and not cfg.get("margin_overnight_allowed", False):
+        return _res("R9", False, round(projected, 3), 100.0, VETO, "no margin overnight")
+    if projected > cap:
+        return _res("R9", False, round(projected, 3), cap, DOWNSIZE, "gross exposure over cap")
+    return _res("R9", True, round(projected, 3), cap, PASS, "within gross cap")
+
+
+def r10_daily_loss(proposal, state, policy, c):
+    cfg = policy["risk"]["R10"]
+    pnl = _f(state.get("daily_pnl_pct"), 0.0)
+    if pnl <= cfg["daily_loss_flatten_pct"]:
+        if c["is_entry"]:
+            return _res("R10", False, pnl, cfg["daily_loss_flatten_pct"], VETO,
+                        "daily loss <= -1.5%: flatten + LOCKDOWN, no entries")
+        return _res("R10", True, pnl, cfg["daily_loss_flatten_pct"], PASS, "flatten exit allowed")
+    if pnl <= cfg["daily_loss_halt_pct"]:
+        if c["is_entry"]:
+            return _res("R10", False, pnl, cfg["daily_loss_halt_pct"], VETO,
+                        "daily loss <= -1.0%: halt new entries")
+        return _res("R10", True, pnl, cfg["daily_loss_halt_pct"], PASS, "exit allowed")
+    return _res("R10", True, pnl, cfg["daily_loss_halt_pct"], PASS, "within daily loss limit")
+
+
+def r11_drawdown(proposal, state, policy, c):
+    cfg = policy["risk"]["R11"]
+    if not c["is_entry"]:
+        return _res("R11", True, None, None, PASS, "exit: drawdown sizing n/a")
+    eq = c["equity"]
+    peak = _f(state.get("peak_equity"), eq)
+    dd = _f(state.get("current_drawdown_pct"))
+    if dd is None and eq and peak and peak > 0:
+        dd = (eq - peak) / peak * 100.0
+    dd = _f(dd, 0.0)
+    if dd <= cfg["drawdown_cash_pct"]:
+        return _res("R11", False, round(dd, 3), cfg["drawdown_cash_pct"], VETO,
+                    "drawdown <= -5%: CASH + human review")
+    if dd <= cfg["drawdown_halve_pct"]:
+        return _res("R11", False, round(dd, 3), cfg["drawdown_halve_pct"], DOWNSIZE,
+                    "drawdown <= -3%: halve all sizes")
+    return _res("R11", True, round(dd, 3), cfg["drawdown_halve_pct"], PASS, "within drawdown limit")
+
+
+def r12_streak(proposal, state, policy, c):
+    cfg = policy["risk"]["R12"]
+    if not c["is_entry"]:
+        return _res("R12", True, None, None, PASS, "exit: streak sizing n/a")
+    streak = _i(state.get("losing_streak"), 0)
+    winners = _i(state.get("winners_since_streak"), 0)
+    if streak >= cfg["losing_streak_trigger"] and winners < cfg["halve_size_until_winners"]:
+        return _res("R12", False, streak, cfg["losing_streak_trigger"], DOWNSIZE,
+                    "3 consecutive losers: halve size until 2 winners")
+    return _res("R12", True, streak, cfg["losing_streak_trigger"], PASS, "no active loser streak")
+
+
+def r13_session(proposal, state, policy, c):
+    cfg = policy["risk"]["R13"]
+    sess = c["session"]
+    otype = str(proposal.get("order_type", "limit")).lower()
+    if sess in ("premarket", "afterhours"):
+        if c["is_entry"] and cfg.get("extended_hours_exits_only", True):
+            return _res("R13", False, sess, "exits only", VETO, "extended hours: exits only")
+        if otype != "limit" and cfg.get("extended_hours_limit_only", True):
+            return _res("R13", False, otype, "limit", VETO, "extended hours: limit orders only")
+        return _res("R13", True, sess, "limit/exit", PASS, "extended-hours exit ok")
+    if sess == "closed":
+        return _res("R13", False, sess, "open session", VETO, "market closed")
+    if c["is_entry"]:
+        now = hhmm_to_min(c["now_et"])
+        op = hhmm_to_min(c["rth_open"])
+        cl = hhmm_to_min(c["rth_close"])
+        if now is not None and op is not None and cl is not None:
+            if now < op + cfg["no_new_entries_first_minutes_rth"]:
+                return _res("R13", False, c["now_et"], f">= {c['rth_open']}+5min", VETO,
+                            "no new entries in first 5 min of RTH")
+            if now >= cl - cfg["no_new_entries_last_minutes_rth"]:
+                return _res("R13", False, c["now_et"], f"< {c['rth_close']}-10min", VETO,
+                            "no new entries in last 10 min of RTH")
+    return _res("R13", True, sess, "RTH entry window", PASS, "session ok")
+
+
+def r14_calendar(proposal, state, policy, c):
+    if state.get("is_holiday"):
+        return _res("R14", False, "holiday", "no runs", VETO, "Thanksgiving/holiday: market closed")
+    if state.get("outside_window"):
+        return _res("R14", False, "outside", "within competition window", VETO, "outside competition window")
+    if c["is_entry"]:
+        if state.get("in_event_blackout"):
+            return _res("R14", False, "blackout", "no entries", VETO, "event blackout: no new entries")
+        if state.get("after_no_entry_et"):
+            return _res("R14", False, "late", "before no-entry cutoff", VETO, "after no-new-entry cutoff")
+        if state.get("after_flat_by_et"):
+            return _res("R14", False, "late", "before flat-by", VETO, "after flat-by time: no entries")
+    return _res("R14", True, "ok", "calendar clear", PASS, "calendar ok")
+
+
+def r15_freshness(proposal, state, policy, c):
+    cfg = policy["risk"]["R15"]
+    if not c["is_entry"]:
+        return _res("R15", True, None, None, PASS, "exit: freshness advisory only")
+    now, qts = c["now_ts"], c["quote_ts"]
+    if now is None or qts is None:
+        return _res("R15", False, [now, qts], "timestamps required", HOLD, "missing quote/now timestamp")
+    age = now - qts
+    if age > cfg["quote_max_age_seconds"]:
+        return _res("R15", False, round(age, 1), cfg["quote_max_age_seconds"], HOLD, "quote stale > 60s")
+    for field in ("price", "stop_price"):
+        if proposal.get(field) is None:
+            return _res("R15", False, field, "present", HOLD, f"missing required field {field}")
+    if c["equity"] is None:
+        return _res("R15", False, "equity", "present", HOLD, "missing equity")
+    return _res("R15", True, round(age, 1), cfg["quote_max_age_seconds"], PASS, "quote fresh")
+
+
+def r16_stop(proposal, state, policy, c):
+    cfg = policy["risk"]["R16"]
+    if not c["is_entry"]:
+        return _res("R16", True, None, None, PASS, "exit: stop n/a")
+    if not cfg.get("every_entry_has_stop", True):
+        return _res("R16", True, None, None, PASS, "stop requirement disabled")
+    stop, price = c["stop"], c["price"]
+    if stop is None or stop <= 0 or price is None:
+        return _res("R16", False, stop, "valid stop", VETO, "entry has no stop")
+    if c["side"] == "BUY" and stop >= price:
+        return _res("R16", False, stop, f"< {price}", VETO, "long stop must be below entry")
+    if c["side"] == "SELL" and stop <= price:
+        return _res("R16", False, stop, f"> {price}", VETO, "short stop must be above entry")
+    return _res("R16", True, stop, "valid side", PASS,
+                "soft stop registered (resting unsupported)" if not policy.get("stop_orders_supported") else "stop ok")
+
+
+def r17_no_avg_down(proposal, state, policy, c):
+    cfg = policy["risk"]["R17"]
+    if not c["is_entry"]:
+        return _res("R17", True, None, None, PASS, "exit: n/a")
+    if cfg.get("no_same_day_reentry_after_stop", True):
+        if c["code"] in (state.get("stopped_out_today", []) or []):
+            return _res("R17", False, c["code"], "not stopped today", VETO, "same-day re-entry after stop")
+    if cfg.get("no_averaging_down", True):
+        for p in c["positions"]:
+            if split_symbol(p.get("symbol"))[1] == c["code"]:
+                cost = _f(p.get("cost_price"))
+                if cost is not None and c["price"] is not None and c["side"] == "BUY" and c["price"] < cost:
+                    return _res("R17", False, c["price"], f">= {cost}", VETO, "averaging down forbidden")
+    return _res("R17", True, None, None, PASS, "no averaging down / re-entry")
+
+
+def r18_leveraged(proposal, state, policy, c):
+    cfg = policy["risk"]["R18"]
+    lev = proposal.get("leveraged_inverse") or c["code"] in cfg.get("leveraged_inverse_symbols", [])
+    if not lev:
+        return _res("R18", True, None, None, PASS, "not leveraged/inverse")
+    if not c["is_entry"]:
+        return _res("R18", True, None, None, PASS, "exit: leveraged n/a")
+    if cfg.get("leveraged_inverse_intraday_only", True):
+        if proposal.get("hold_overnight") or proposal.get("sleeve") in ("C", "core_beta") \
+                or c["session"] == "afterhours":
+            return _res("R18", False, "overnight", "intraday only", VETO, "leveraged/inverse overnight forbidden")
+    eq = c["equity"]
+    if not eq or eq <= 0:
+        return _res("R18", False, None, "equity>0", HOLD, "missing equity")
+    pct = c["notional"] / eq * 100.0
+    cap = cfg["leveraged_inverse_max_notional_pct"]
+    if pct > cap:
+        return _res("R18", False, round(pct, 3), cap, DOWNSIZE, "leveraged/inverse over 10% notional")
+    return _res("R18", True, round(pct, 3), cap, PASS, "within leveraged cap")
+
+
+def r19_friction(proposal, state, policy, c):
+    cfg = policy["risk"]["R19"]
+    if not c["is_entry"]:
+        return _res("R19", True, None, None, PASS, "exit: edge check n/a")
+    edge = _f(proposal.get("expected_edge_usd"))
+    if edge is None:
+        return _res("R19", False, None, "expected_edge_usd", SKIP, "missing expected edge -> SKIP")
+    fr = policy.get("friction", {})
+    notional = c["notional"]
+    slip = notional * (_f(fr.get("slippage_bps_per_side"), 2) / 10000.0) * 2
+    activity = min(c["qty"] * _f(fr.get("activity_fee_per_share_sold"), 0.000166),
+                   _f(fr.get("activity_fee_cap_per_trade"), 8.30))
+    cost = _f(fr.get("round_trip_fee_base"), 1.98) + slip + activity
+    need = cfg["edge_multiple_of_round_trip_cost"] * cost
+    if edge <= need:
+        return _res("R19", False, round(edge, 4), round(need, 4), SKIP,
+                    "expected edge <= 3x round-trip cost -> SKIP")
+    return _res("R19", True, round(edge, 4), round(need, 4), PASS, "edge exceeds 3x cost")
+
+
+def r20_fill_verification(proposal, state, policy, c):
+    cfg = policy["risk"]["R20"]
+    if proposal.get("submitted_is_filled", False):
+        return _res("R20", False, True, False, VETO, "submitted != filled: cannot assume fill on order ID")
+    method = proposal.get("fill_verification")
+    allowed = cfg.get("verify_fill_via", ["deals", "history"])
+    if method is not None and method not in allowed:
+        return _res("R20", False, method, allowed, VETO, "fill must be verified via deals/history")
+    for p in c["positions"]:
+        if p.get("submitted_unverified", False):
+            return _res("R20", False, p.get("symbol"), "verified fills only", HOLD,
+                        "open position counted before fill verification")
+    return _res("R20", True, method or "pending", allowed, PASS, "fill verification discipline ok")
+
+
+RULE_FUNCS = [
+    r1_account, r2_eligibility, r3_notional, r4_tickers, r5_orders, r6_positions,
+    r7_risk_per_trade, r8_heat, r9_gross, r10_daily_loss, r11_drawdown, r12_streak,
+    r13_session, r14_calendar, r15_freshness, r16_stop, r17_no_avg_down, r18_leveraged,
+    r19_friction, r20_fill_verification,
+]
+
+
+def _downsize_targets(proposal, state, policy, c):
+    """Compute the binding max qty from each DOWNSIZE-capable rule. Returns (max_qty, reasons)."""
+    eq, price, rps = c["equity"], c["price"], c["risk_per_share"]
+    targets = []
+    if not eq or eq <= 0 or not price or price <= 0:
+        return None, []
+    cfg = policy["risk"]
+    # R7
+    sleeve = proposal.get("sleeve", "A")
+    base = _f(cfg["R7"]["risk_per_trade_pct"].get(sleeve))
+    if base is not None and rps and rps > 0:
+        targets.append(math.floor(eq * (base / 100.0) * c["mult"] / rps))
+    # R8
+    if rps and rps > 0 and not c["heat_missing_stop"]:
+        remaining = eq * (cfg["R8"]["portfolio_heat_max_pct"] / 100.0) * c["mult"] - c["open_heat"]
+        targets.append(math.floor(max(0.0, remaining) / rps))
+    # R3
+    cap3 = min(cfg["R3"]["single_notional_internal_pct"], cfg["R3"]["single_notional_absolute_pct"],
+               cfg["R3"]["single_notional_competition_cap_pct"])
+    avail3 = eq * cap3 / 100.0 - c["symbol_notional"]
+    targets.append(math.floor(max(0.0, avail3) / price))
+    # R9
+    overnight = bool(proposal.get("hold_overnight", False)) or c["session"] == "afterhours" \
+        or proposal.get("sleeve") in ("C", "core_beta")
+    cap9 = cfg["R9"]["gross_overnight_max_pct"] if overnight else cfg["R9"]["gross_intraday_max_pct"]
+    avail9 = eq * cap9 / 100.0 - c["gross_usd"]
+    targets.append(math.floor(max(0.0, avail9) / price))
+    # R18
+    lev = proposal.get("leveraged_inverse") or c["code"] in cfg["R18"].get("leveraged_inverse_symbols", [])
+    if lev:
+        targets.append(math.floor(eq * cfg["R18"]["leveraged_inverse_max_notional_pct"] / 100.0 / price))
+    # R11 halve / R12 halve
+    dd = _f(state.get("current_drawdown_pct"))
+    if dd is None and eq and _f(state.get("peak_equity"), eq) > 0:
+        dd = (eq - _f(state.get("peak_equity"), eq)) / _f(state.get("peak_equity"), eq) * 100.0
+    if _f(dd, 0.0) <= cfg["R11"]["drawdown_halve_pct"]:
+        targets.append(math.floor(c["qty"] * 0.5))
+    if _i(state.get("losing_streak"), 0) >= cfg["R12"]["losing_streak_trigger"] \
+            and _i(state.get("winners_since_streak"), 0) < cfg["R12"]["halve_size_until_winners"]:
+        targets.append(math.floor(c["qty"] * 0.5))
+    return (min(targets) if targets else c["qty"]), targets
+
+
+def evaluate(proposal, state, policy):
+    """Pure function. Returns verdict dict. No I/O."""
+    c = build_context(proposal, state, policy)
+    results = [fn(proposal, state, policy, c) for fn in RULE_FUNCS]
+    by = {r["rule"]: r for r in results}
+
+    actions = [r["action"] for r in results]
+    dominant = PASS
+    if VETO in actions:
+        verdict, dominant = VETO, VETO
+    elif HOLD in actions:
+        verdict, dominant = VETO, HOLD
+    elif SKIP in actions:
+        verdict, dominant = VETO, SKIP
+    elif DOWNSIZE in actions:
+        verdict, dominant = DOWNSIZE, DOWNSIZE
+    else:
+        verdict, dominant = "APPROVE", PASS
+
+    adjusted_qty = c["qty"]
+    if verdict == "DOWNSIZE":
+        mq, _ = _downsize_targets(proposal, state, policy, c)
+        if mq is None or mq < 1:
+            verdict, dominant = VETO, VETO
+            adjusted_qty = 0
+        else:
+            adjusted_qty = min(c["qty"], mq)
+            if adjusted_qty >= c["qty"]:
+                verdict, dominant = "APPROVE", PASS
+            if adjusted_qty < 1:
+                verdict, dominant = VETO, VETO
+                adjusted_qty = 0
+
+    acc = policy.get("accounts", {})
+    pinned = acc.get("competition_id")
+    account_pinned = bool(pinned and pinned != "PENDING_DISCOVERY"
+                          and proposal.get("account_id") == pinned)
+    trading_enabled = bool(policy.get("trading_enabled", False))
+    may_send = (verdict in ("APPROVE", "DOWNSIZE")) and trading_enabled and account_pinned
+    no_send_reason = None
+    if not may_send:
+        if verdict not in ("APPROVE", "DOWNSIZE"):
+            no_send_reason = f"verdict={verdict} ({dominant})"
+        elif not trading_enabled:
+            no_send_reason = "trading_enabled=false (kill switch)"
+        elif not account_pinned:
+            no_send_reason = "account not pinned / mismatch"
+
+    return {
+        "proposal_id": proposal.get("proposal_id"),
+        "symbol": f"{c['market']}.{c['code']}",
+        "side": c["side"],
+        "verdict": verdict,
+        "dominant_action": dominant,
+        "original_qty": c["qty"],
+        "adjusted_qty": adjusted_qty,
+        "may_send": may_send,
+        "no_send_reason": no_send_reason,
+        "policy_version": policy.get("version"),
+        "trading_enabled": trading_enabled,
+        "account_pinned": account_pinned,
+        "regime": c["regime"],
+        "regime_multiplier": c["mult"],
+        "equity": c["equity"],
+        "notional": round(c["notional"], 2),
+        "risk_usd": round(c["qty"] * c["risk_per_share"], 2) if c["risk_per_share"] else None,
+        "rules": results,
+    }
+
+
+def print_config(policy):
+    acc = policy.get("accounts", {})
+    return {
+        "policy_version": policy.get("version"),
+        "trading_enabled": policy.get("trading_enabled"),
+        "stop_orders_supported": policy.get("stop_orders_supported"),
+        "competition_id": acc.get("competition_id"),
+        "practice_id": acc.get("practice_id"),
+        "market": acc.get("market"),
+        "autonomy_stage": policy.get("autonomy_stage"),
+        "rules": RULE_IDS,
+    }
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description="VETO deterministic risk gate (R1-R20)")
+    ap.add_argument("--proposal", help="path to proposal JSON")
+    ap.add_argument("--account-state", help="path to account_state JSON")
+    ap.add_argument("--policy", default=str(DEFAULT_POLICY_PATH))
+    ap.add_argument("--print-config", action="store_true")
+    args = ap.parse_args(argv)
+    policy = load_policy(args.policy)
+    if args.print_config:
+        print(json.dumps(print_config(policy), separators=(",", ":")))
+        return 0
+    if not args.proposal or not args.account_state:
+        print(json.dumps({"error": "need --proposal and --account-state (or --print-config)"}))
+        return 2
+    proposal = json.loads(Path(args.proposal).read_text())
+    state = json.loads(Path(args.account_state).read_text())
+    verdict = evaluate(proposal, state, policy)
+    print(json.dumps(verdict, separators=(",", ":")))
+    return 0 if verdict["may_send"] else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
