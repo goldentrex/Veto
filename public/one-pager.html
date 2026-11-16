@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VETO — one-pager</title>
+<style>
+  body { font: 14px/1.5 -apple-system, "Segoe UI", Inter, sans-serif; color: #111827; background: #f6f7f9; margin: 0; }
+  .badge { background: #fbbf24; color: #451a03; text-align: center; font-weight: 700; letter-spacing: .12em; font-size: 11px; padding: 4px; }
+  main { max-width: 860px; margin: 0 auto; padding: 24px; }
+  h1 { margin: 0 0 4px; font-size: 26px; } h2 { font-size: 15px; margin: 22px 0 6px; }
+  .sub { color: #6b7280; font-size: 12px; margin: 0 0 16px; }
+  .card { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 16px 20px; }
+  table { border-collapse: collapse; width: 100%; font-size: 12px; } th, td { text-align: left; padding: 4px 6px; border-bottom: 1px solid #f1f2f4; }
+  td.n { text-align: right; font-family: ui-monospace, Menlo, monospace; }
+  code { background: #f1f2f4; padding: 0 4px; border-radius: 4px; font-size: 12px; }
+  .warn { color: #92400e; }
+  ol, ul { padding-left: 20px; margin: 6px 0; }
+  .foot { color: #9ca3af; font-size: 11px; margin-top: 18px; }
+</style>
+</head>
+<body>
+<div class="badge">PAPER TRADING · SIMULATED FUNDS · NOT INVESTMENT ADVICE</div>
+<main>
+  <h1>VETO</h1>
+  <p class="sub">A paper-trading desk where every trade must survive an adversarial review and a deterministic risk gate. Qoder AI Trading Agent Challenge · trading Nov 17–27, 2026 · Moomoo MCP · paper.</p>
+
+  <div class="card">
+    <h2 style="margin-top:0">How a trade happens</h2>
+    <ol>
+      <li><b>Signal engine</b> (deterministic Python) proposes from real 5-minute and daily bars.</li>
+      <li><b>Analyst</b> agent writes the thesis; <b>Red Team</b> agent, on a different model family, tries to kill it.</li>
+      <li><b>Risk gate</b> <code>scripts/risk_gate.py</code> checks rules R1–R20 (account pin, notional, heat, daily loss, session, freshness, stop, friction, fill verification). Its verdict cannot be overridden by any agent.</li>
+      <li><b>Guard</b> is the only agent with paper order tools, and every order call requires confirmation.</li>
+      <li>Fills are verified against broker order history, then broker positions are reconciled against the ledger every cycle.</li>
+    </ol>
+
+    <h2>What the backtest said (real data, out-of-sample last 20 sessions, Oct 19 – Nov 13, 2026)</h2>
+    <table>
+      <tr><th>Sleeve</th><th>Setup</th><th>Trades</th><th>Expectancy (R)</th><th>Weight v1.1</th></tr>
+      <tr><td>A</td><td>Opening-range breakout</td><td class="n">2</td><td class="n">+2.90</td><td class="n">1.0</td></tr>
+      <tr><td>B</td><td>QQQ/SPY noise-band momentum</td><td class="n">16</td><td class="n">−0.47</td><td class="n">0.0</td></tr>
+      <tr><td>C</td><td>Trend swing</td><td class="n">5</td><td class="n">−0.68</td><td class="n">0.0</td></tr>
+    </table>
+    <p class="warn">Sleeve A's figure rests on 2 trades and is not evidence of edge. Sleeves B and C were switched off because their real out-of-sample expectancy was negative. SPY buy-and-hold over the same window: −1.58 %.</p>
+
+    <h2>Status as of Nov 16, 2026 (ET)</h2>
+    <ul>
+      <li>Trading is <b>disabled</b> (<code>trading_enabled: false</code>). Every cloud schedule is <b>manual</b>.</li>
+      <li>The competition account is not yet visible to the connector (<code>PENDING_DISCOVERY</code>), so rule R1 fails closed.</li>
+      <li>A 1-share rehearsal (short 1 SPY) runs on the separate practice account; it is flattened at 15:50 ET.</li>
+      <li>Moomoo paper accounts do not support resting stop orders; stops are polled every 5 minutes (soft stops).</li>
+    </ul>
+
+    <h2>Where to look</h2>
+    <ul>
+      <li><a href="/">Cockpit</a>: live guardrails, decision log with rule IDs, VETO vs SPY vs shadow book, reconciliation.</li>
+      <li><a href="/playbook">Playbook</a>: the risk policy and setups, rendered from the repository.</li>
+      <li><a href="/sandbox">Sandbox</a>: run a hypothetical trade through the real risk gate.</li>
+    </ul>
+  </div>
+  <p class="foot">Every figure on this page comes from docs/backtest-report.md or config/policy.yaml. No live result is claimed.</p>
+</main>
+</body>
+</html>

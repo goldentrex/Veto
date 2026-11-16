@@ -15,3 +15,5 @@
 {"ts":"2026-11-16T18:46:09Z","phase":"stops","action":"NO_ACTION","rule_ids":[],"reason":"no proposals this cycle","regime":"CAUTIOUS","session":"regular","synthetic_data":false,"now_ts":1794854768.670325}
 {"ts":"2026-11-16T18:48:19Z","phase":"stops","action":"NO_ACTION","rule_ids":[],"reason":"no proposals this cycle","regime":"CAUTIOUS","session":"regular","synthetic_data":false,"now_ts":1794854898.430049}
 {"ts":"2026-11-16T18:53:02Z","phase":"stops","action":"NO_ACTION","rule_ids":[],"reason":"no proposals this cycle","regime":"CAUTIOUS","session":"regular","synthetic_data":false,"now_ts":1794855181.685487}
+{"ts":"2026-11-16T18:57:29Z","phase":"stops","action":"NO_ACTION","rule_ids":[],"reason":"no proposals this cycle","regime":"CAUTIOUS","session":"regular","synthetic_data":false,"now_ts":1794855448.851302}
+{"ts":"2026-11-16T19:00:59Z","phase":"monitor","action":"NO_ACTION","rule_ids":[],"reason":"no proposals this cycle","regime":"DEFENSE","session":"regular","synthetic_data":false,"now_ts":1794855655.510916}

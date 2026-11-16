@@ -15,9 +15,9 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "VETO — Adversarial AI Trading Desk",
+  title: "VETO — paper-trading risk desk",
   description:
-    "Multi-agent investment committee and risk-first execution terminal powered by Qoder Cloud Agents and Moomoo OpenAPI MCP.",
+    "Paper trading only. Multi-agent desk on Qoder Cloud Agents with a deterministic risk gate, Moomoo MCP · paper, competition Nov 17–27, 2026.",
 };
 
 export default function RootLayout({
