@@ -211,3 +211,16 @@ Committed 07cacdb; pushed (success).
   Generated QCA drafts and six local custom archives pass synchronization checks; deployable=false.
 - trading_enabled=false, both account IDs PENDING_DISCOVERY, stop_orders_supported=false; src/
   unchanged. No cloud resources, extra cloud sessions or broker orders. Billed credits unknown.
+- Committed eb1ab74 and pushed to origin/main successfully; denied M8 files excluded.
+
+### FINISH — Morning handoff (COMPLETE; release remains BLOCKED)
+- MORNING_REPORT.md records delivered/partial/blocked milestones, 219 local versus 205 publishable
+  core tests, all-phase offline evidence, synthetic backtest results, supported-order-type scope,
+  unknown billed credits, exact human setup/acceptance sequence and top five connected-session risks.
+- Official skill download/custom publication denials are preserved. Six custom packages, their
+  generator and 14 tests remain local/untracked; no alternate integration/publication attempted.
+- No connected/live-data dry run, practice round trip, cloud resources or live Jev request claimed.
+  trading_enabled=false; competition/practice IDs unpinned; src/ unchanged and dashboard still mock.
+- Final decision: do not deploy trading. Human-reviewed read-only OAuth/account/tool discovery and
+  complete execution/protection acceptance checks are required. No further cloud sessions launched.
+- Credits: actual billed total unknown, not inferred from historical estimates. Work stopped at handoff.
