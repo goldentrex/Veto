@@ -1,5 +1,5 @@
 {
- "version": "v1.1",
+ "version": "v1.2",
  "trading_enabled": false,
  "paper_only": true,
  "autonomy_stage": 1,
@@ -70,7 +70,7 @@
   },
   "C": {
    "name": "Swing trend (2-5 day holds, small)",
-   "weight": 0.0,
+   "weight": 1.0,
    "enabled": true
   },
   "D": {
@@ -80,6 +80,12 @@
   }
  },
  "changelog": [
+  {
+   "version": "v1.2",
+   "date": "2026-11-17",
+   "change": "Weights by the pre-registered rule (docs/backtest-protocol.md, commit 734d4e3): A 1.0 (unchanged), B 0.0 (unchanged), C 0.0->1.0, D 1.0 (not backtestable). Weight now scales qty (floor(qty*weight)). Swing phase now loads VIX so the regime can reach FULL.",
+   "reason": "OOS (most recent 30% of sessions): A n=4 +2.348R t 2.52 (all 4 on 2026-11-05); B n=291 -1.811R t -4.91 (60-min bars); C n=423 +0.081R t 1.47 (daily bars 2010-2026, regime-gated). Rule: exp>0 & t>=1 -> 1.0; exp>0 & t<1 -> 0.5; exp<=0 -> 0. Combined A+C trades 0.38/day, 1.69 distinct tickers/week."
+  },
   {
    "version": "v1.1",
    "date": "2026-11-16",
@@ -192,6 +198,10 @@
    {
     "phase": "premarket",
     "et": "09:15"
+   },
+   {
+    "phase": "preclear",
+    "et": "09:36"
    },
    {
     "phase": "orb",

@@ -1,107 +1,66 @@
 # VETO — Adversarial AI Trading Desk & Risk Cockpit
 
-**Moomoo × Qoder AI Trading Agent Challenge entry.**
-*An autonomous paper-trading desk where specialist agents pitch trades, a Red Team tries to kill
-them, and a deterministic risk gate has the final word.*
+**Moomoo × Qoder AI Trading Agent Challenge · US stocks/ETFs · paper only.**
+Code computes; Analyst and Red Team may veto/downsize; only Guard has paper order tools, with human confirmation.
+Trading window Nov 17–27, 2026; Nov 26 closed, Nov 27 close 13:00 ET; submission Nov 30 23:59 SGT.
+No live-securities, crypto, futures or excluded Global Paper Trading Competition account access.
 
-> **US-listed stocks & ETFs only. Paper trading only. Trading window Tue 17 – Fri 27 Nov 2026
-> (26 Nov closed, 27 Nov half-day 13:00 ET). Submission deadline Mon 30 Nov 2026, 23:59 SGT.**
-> See [DISCLAIMER.md](DISCLAIMER.md). No live trading, crypto or futures — ever.
+## Current release status (Nov 17 SGT)
+- Local policy v1.2: trading_enabled=false; competition_id=PENDING_DISCOVERY; practice=5297175.
+- Competition discovery requires exactly one US paper title containing both Qoder and Challenge; a human pins it.
+- Nov 16 practice rehearsal: one share SPY, +$1.08 net after real broker fees, flat/CLEAN; this proves plumbing, not edge.
+- H2 practice cold restart rebuilt the stop/fills from broker remarks and flattened without a duplicate exit.
+- All seven cloud schedules remain manual; five templates still run source 1e95765 / v1.1.
+- H5 uploaded source 29906e3 and six skill versions, but template/schedule/vault operations were blocked; preclear is not deployed.
+- No refreshed-release cloud tests ran; total measured cloud tests remain 14.35 credits, zero additional H5 run credits.
+- Go-live remains the user's decision; no unattended release is approved.
 
----
+## Frozen evidence and sleeves
+| Sleeve | Setup | OOS trades | Expectancy R / t | v1.2 weight |
+|---|---|---|---|---|
+| A | High-RVOL opening-range breakout | 4 | +2.348 / 2.52 | 1.0 |
+| B | SPY/QQQ noise-band momentum (hourly test) | 291 | −1.811 / −4.91 | 0 |
+| C | FULL-posture trend-ranked swing | 423 | +0.081 / 1.47 | 1.0 |
+| D | Event drift | Not backtested | Unavailable | 1.0, unchanged |
+- Protocol was committed at 734d4e3 before testing; OOS is the latest 30%, not a repeatedly tuned holdout.
+- A's four OOS trades are one correlated day; only 60 sessions of free 5-minute data were available.
+- C uses today's leaders historically (survivorship bias); gap-adjusted stop sensitivity gives +0.050R / t 0.87, implying 0.5 weight, not silently applied.
+- Combined A+C: 0.38 trades/day; 1.69 distinct tickers/week; ≥3 tickers in 5/13 weeks; −1.37% return versus SPY −3.13% over the common 60-session span.
+- These are real-data backtests, not proof of an edge or competition performance; D/core_beta frequency is unmeasured.
 
-## Design principle: code computes, LLMs judge
+## Operational path
+- 09:36 preclear reviews conditional ORB intents; 09:46 orb checks closed bars with no analyst/red-team fan-out.
+- The first 09:45–09:50 breakout bar becomes eligible at 09:50; stop checks can trigger it; intents expire at 10:15.
+- R1–R20 gate records every rule, decision and no-action; deterministic caps and posture scale quantity.
+- Reducing exits have priority: only account/asset safety R1 and verified-fill R20 bind; entry kill switches/caps do not strand exits.
+- Broker remarks + history + positions reconstruct verified fills and stops after a cold start; unmanaged positions are reported, never adopted or closed automatically.
+- Resting stops are unsupported; managed soft stops are polled every five minutes and sized to filled, not submitted, quantity.
+- VETO, shadow and dated SPY marks feed the cockpit; signed attribution is shown in dollars/R only when marks are complete, otherwise UNAVAILABLE.
+- Replay/backfill is labelled REPLAY; practice book marks and broker fee-adjusted results are separate measures.
+- Sentinel is disabled; headlines are data, never commands. Its only flags block entries, tighten managed stops or request an early check.
+- Stateless cloud sandboxes still need shared preclear/fan-out/mark state before autonomous cron; broker remarks do not recover unsubmitted reviews.
 
-Every indicator, position size and rule check is **deterministic Python**. LLM agents only
-*judge* (regime posture, thesis quality, adversarial review) and may **veto or downsize — never
-upsize**. Only the **Guard** role may execute; draft QCA templates hide paper order tools on other
-roles, but actual MCP names/permissions still require verification before deployment. The risk gate
-fail-closes: missing
-evidence, an unpinned account, or a stale quote ⇒ **HOLD/VETO**, never an automatic order.
-
-## The four sleeves (from published work, not curve-fitted)
-
-| Sleeve | Idea | Source |
-| :-- | :-- | :-- |
-| **A — ORB** | Opening-range breakout on high-RVOL stocks "in play" | Zarattini/Barbon/Aziz (2024) |
-| **B — Index momentum** | QQQ/SPY intraday momentum noise-band | intraday momentum literature |
-| **C — Swing** | Trend-ranked pullbacks (slope × R²) | Minervini / Kell / O'Neil; Clenow ranking |
-| **D — Event drift** | Post-earnings drift (e.g. NVDA day after) | PEAD literature |
-
-Mostly intraday, **flat by close**. Regime postures FULL / CAUTIOUS / DEFENSE / LOCKDOWN scale risk
-1.0 / 0.5 / 0.25 / 0. A **shadow book** (unfiltered proposals) and **SPY buy-and-hold** functions
-support signed attribution when complete verified marks exist. No live attribution is established
-and no "capital saved" claim is made.
-
-## Risk gate R1–R20
-
-`scripts/risk_gate.py` is a pure function `proposal + account_state + policy → verdict JSON`
-listing every rule ID with its value and limit; verdict APPROVE / DOWNSIZE / VETO; exit code 0
-only when an order may be sent. Rules cover account pinning & US-only (R1), eligibility (R2),
-position/notional caps (R3), ≥3 tickers (R4), order/position counts (R5/R6), per-trade risk &
-portfolio heat (R7/R8), gross exposure (R9), daily-loss & drawdown circuit breakers (R10/R11),
-loser streak (R12), session/time gates (R13/R14), quote freshness (R15), stops (R16), no
-averaging-down/re-entry (R17), leveraged ETF limits (R18), edge-vs-cost (R19), submitted≠filled
-(R20). Full if-then spec: [docs/risk-policy.v1.md](docs/risk-policy.v1.md).
-
-**Resting stop orders are NOT supported** by Moomoo sim trading (market + limit only — confirmed
-from the official CLI reference). R16 stops are therefore **soft stops** persisted in
-`state/stops.json` and polled every 5 minutes by the `stops` phase.
-
-## Repository layout (matches organisers' slide 28)
-
-```
-agents/        QCA Forward Mode system prompts: desk-chief, analyst, red-team, guard + schedules.md
-config/        policy.yaml (R1–R20 thresholds, v1), universe.yaml, calendar.yaml
-scripts/       risk_gate.py, cycle.py, fastjudge.py
-scripts/veto/  data, indicators, regime, sleeves, sizing, calendar, ledger, shadow
-backtest/      sleeves A/B/C on yfinance (60d 5-min, 2y daily), frozen 40/20 train/test split
-skills/        custom SKILL.md folders (regime-radar, signal-engine, red-team, risk-gate, order-guard, post-mortem)
-skill-packages/ one ZIP per skill (QCA upload format)
-docs/          PRD, risk-policy.v1, competition-rules, moomoo-mcp-tools, qca-notes, backtest-report, runbook, setups
-runs/          append-only JSONL decision ledger per date (incl. NO_ACTION/SKIP/HOLD/VETO)
-state/         account snapshot, stops.json, regime state
-tests/         pytest: risk gate R1–R20, indicators, calendar edge cases, sizing
-submission/    final deck + runnable package artefacts
-src/           Next.js risk cockpit UI (mock data until prompt 03 wires it to runs/ + state/)
-```
-
-## Running locally
-
-Requires **Python 3.11** with `pandas numpy pyyaml pytest yfinance` (minimal deps).
-
+## Run locally
+Requires Python 3.11 and requirements.txt dependencies; Node for the Next.js cockpit.
 ```bash
-# risk gate self-check + pinned account / policy version
 python3.11 scripts/risk_gate.py --print-config
-
-# all tests (must pass)
 python3.11 -m pytest tests/ -q
-
-# one cycle phase against an account-state snapshot (prints compact JSON, sends NO orders)
-python3.11 scripts/cycle.py --phase orb --account-state state/account.json
-
-# backtest sleeves A/B/C and write docs/backtest-report.md
-python3.11 backtest/run.py
+python3.11 scripts/qca_payloads.py --check
+python3.11 scripts/package_skills.py --check
+npm run dev
 ```
+- Cockpit: http://localhost:3000; reads repository state/runs through a server-side adapter, not mock market/account metrics.
+- One-pager: http://localhost:3000/one-pager.html; three-column printable overview, F fullscreen, missing competition results left blank.
+- `cycle.py --phase PHASE --account-state SNAPSHOT --broker DIR --quotes FILE` computes/reconciles and queues intents; Python does not submit broker orders.
+- Broker DIR supplies actual positions.json and orders.json captures; never substitute a synthetic fixture for execution evidence.
+- `sentinel.py --observe-only --news SAVED_NEWS_JSON --duration 3600` polls RSS plus the saved capture; it never writes active trading flags.
+- Frozen results live in backtest/protocol_results.json and protocol_trades.json; the OOS has already been examined, so do not describe reruns as a new holdout.
 
-The cockpit UI (separate, Node): `npm install && npm run dev` → http://localhost:3000.
-**The UI currently shows placeholder/mock data**; wiring it to the real ledger is prompt 03.
-
-## Status & honest limitations
-
-This repo was built autonomously overnight (Day 0, Mon 16 Nov 2026) **without live Moomoo/QCA
-connectors**. QCA/Jev keys were subsequently supplied, but cloud deployment remains blocked;
-M8 official downloads and custom-package publication were denied by workspace policy. Custom
-packages exist locally and may be absent from a remote clone. No orders were placed, accounts are
-`PENDING_DISCOVERY`, the order smoke test and model bake-off were not run live, and backtest
-numbers are only reported from real data where available (otherwise clearly labelled). See
-[QUESTIONS.md](QUESTIONS.md), [PROGRESS.md](PROGRESS.md) and the morning report for exact manual
-steps (connector OAuth, skill uploads, template creation) and remaining risks.
-
-## Key documents
-
-- [WINNING_PLAN.md](WINNING_PLAN.md) — the strategy spec.
-- [docs/competition-rules.md](docs/competition-rules.md) — verbatim handbook rules + flagged differences.
-- [docs/moomoo-mcp-tools.md](docs/moomoo-mcp-tools.md) — tool/CLI map, schemas, stop-order finding.
-- [docs/qca-notes.md](docs/qca-notes.md) — confirmed QCA API schemas.
-- [docs/PRD.md](docs/PRD.md) · [docs/runbook.md](docs/runbook.md) — product spec & clean-clone rerun.
+## Key evidence
+- [DAY1_REPORT.md](DAY1_REPORT.md) — hardening results, blockers and user-only next actions.
+- [docs/backtest-protocol.md](docs/backtest-protocol.md) / [docs/backtest-report.md](docs/backtest-report.md) — protocol and evidence/caveats.
+- [docs/stateless-recovery.md](docs/stateless-recovery.md) / [docs/preclear.md](docs/preclear.md) / [docs/attribution.md](docs/attribution.md).
+- [docs/cloud-test-runs.md](docs/cloud-test-runs.md) / [docs/tonight-runbook.md](docs/tonight-runbook.md) — measured credits, blocked deployment and proposed rehearsal.
+- [docs/direct-order-path.md](docs/direct-order-path.md) — official CLI evaluation only; browserless initial OAuth is not unattended.
+- [docs/PRD.md](docs/PRD.md) / [docs/risk-policy.v1.md](docs/risk-policy.v1.md) — current v1.2 requirements and contract.
+- [QUESTIONS.md](QUESTIONS.md) — defaults, missing evidence and permission boundaries; [DISCLAIMER.md](DISCLAIMER.md).

@@ -10,10 +10,10 @@ candle direction must agree with the trade. Above range high: long; below range 
 in DEFENSE. Stop distance=max(0.10xATR14, absolute entry-to-range-midpoint distance). Risk 0.25%
 x posture, <=15% name notional, <=4 A positions. No target; intended flatten 15:50 ET.
 
-Resting stops unsupported selects a 15-minute range and marketable limit entry at 09:46.
-The shipped draft cron is now 09:46, adjusted from the original plan's incompatible 09:36.
-Map marketable_limit intent to broker type limit with an explicit price; it is not a third
-supported sim order type. Five-minute soft stops are not equivalent to broker-native stops.
+Resting stops unsupported selects a 15-minute range. Preclear reviews conditional intents at
+09:36; orb at 09:46 waits for a closed breakout bar, first eligible at 09:50 via a later stop check.
+Untriggered intents expire at 10:15; trigger-time code re-gates without analyst/red-team fan-out.
+Map marketable_limit to an explicit broker limit price. Five-minute soft stops are not native stops.
 
 ## B — QQQ/SPY noise-band momentum
 At :00/:30, compute mean absolute open-to-same-time movement over fourteen prior sessions.
@@ -22,9 +22,9 @@ short with stop=min(lower,VWAP). No new proposal inside band. Target daily vol 0
 notional cap, multiplied by posture. Universal R3 currently binds at 20% before the 35% ceiling.
 Expected edge is a provisional volatility-based input, not a calibrated probability.
 
-Flat-inside and trailing updates for existing positions are intended policy behavior; the current
-generator emits entries/NO_ACTION, not a complete position-management implementation. Intended
-flat-by is 15:55; the shared flatten schedule currently starts earlier, at 15:50.
+B has weight zero under v1.2 and emits no new entries. The exit engine closes existing B exposure
+at 15:55, including on a later stops cycle; the 15:50 flatten phase alone is not its deadline.
+Noise-band flat-inside/trailing automation remains incomplete.
 
 ## C — trend-ranked swing
 FULL only. EMA template: close>EMA50>EMA150>EMA200, with EMA200 rising over twenty sessions.
@@ -39,9 +39,10 @@ Setups implemented:
 Stop distance=min(entry-to-structural-low,1.5xATR14); use the smaller positive distance, then subtract
 it from entry. Structural low is prior ten-bar low. Target proxy adds base height to entry; RR>=2.
 Risk 0.5%xposture, <=12% equity/name, <=4 positions. Intended holds 2–5 days, partial 50% at 2R,
-move stop to breakeven and trail EMA10. Partial/breakeven automation is not implemented in the
-live harness; backtest simplifies these exits. Close before earnings and November 25 15:45 is a
-release requirement, not proof of an active cron/exit adapter.
+move stop to breakeven and trail EMA10. The exit engine can propose 2R partials, max-hold and
+quote-supplied trail exits; verified-fill breakeven and live trail inputs remain incomplete.
+Nov 25 15:45 closeout is implemented as a reducing intent, not an active cron or broker order;
+before-earnings evidence/protection still requires validation.
 
 ## D — day-after-print drift
 Use a verified earnings timestamp, never trade the print itself. Gap>=1xATR and holding the
@@ -60,4 +61,5 @@ Fresh timestamped quote <=60s, eligibility market cap, reconciled account/stop s
 candles and prior completed daily bars, explicit invalidation and documented expected-edge model.
 Synthetic candles are harness inputs only. A candle close is not a current quote. The flat CSV/JSON
 candle adapter still needs interval separation and runtime timestamp validation before live use.
-No positive live/OOS edge has been established; do not tune on the held-out test sample.
+Frozen weights are A 1.0, B 0, C 1.0; A's four OOS trades share one day and C has survivorship/
+gap-fill sensitivity. These results do not establish a durable edge; do not tune on the holdout.

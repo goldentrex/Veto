@@ -1,102 +1,72 @@
-# VETO product requirements — v1
+# VETO product requirements — v1.2
 
-## Goal and delivery status
-Build an inspectable US paper-trading research desk for the Moomoo × Qoder challenge, trading
-November 17–27, 2026; closed November 26; November 27 regular close 13:00 ET. Submit November 30,
-23:59 SGT. Optimize risk-adjusted process, not promised returns. Code computes; LLMs may remove risk.
+## Goal and status
+- Inspectable US paper research desk for the Moomoo × Qoder challenge, Nov 17–27, 2026; Nov 26 closed, Nov 27 close 13:00 ET.
+- Submission Nov 30 23:59 SGT; optimize defensible process, never promise returns.
+- Local v1.2 implemented; trading_enabled=false; competition PENDING_DISCOVERY; practice 5297175 verified flat/CLEAN after rehearsal.
+- Five deployed cloud templates still source 1e95765/v1.1; seven schedules manual, no remote preclear; H5 refresh/vault access blocked.
+- Source 29906e3 and six custom skill versions uploaded separately; uploaded source is not active deployment.
+- No refreshed-release phase test or full batch fan-out probe ran; new cloud test credits zero, prior measured total 14.35.
 
-**Not deployed and not approved for trading.** Python research/gating and local custom packages
-are implemented. Account IDs remain PENDING_DISCOVERY, trading_enabled is false, QCA resources
-are drafts, official skill integration/publication is blocked, and the dashboard still uses mock
-data. No order was placed. Synthetic backtests validate the harness, not investment edge.
+## Scope and separation of duties
+- US stocks/ETFs only; leveraged/inverse intraday-only, ≤10% equity/name; never call live-securities/crypto/futures tools.
+- Competition account must be exactly one US paper title containing Qoder and Challenge; only a human pins it after read-only verification.
+- Global Paper Trading Competition is excluded and never a fallback; competition is read-only throughout this hardening session.
+- Deterministic Python computes indicators, quantity, R1–R20 verdicts, exits and marks.
+- Analyst/Red Team use different model families and can remove risk only; Guard alone has paper writes, always_ask on every order.
+- Chief writes one coherent ledger; missing/uncertain evidence means HOLD, not guessed account/data state.
+- Stage 1 requires human approval of each exact order; go-live/trading/schedule changes remain human decisions.
 
-## Scope
-- US stocks and ETFs from config/universe.yaml, including SPY/QQQ and liquid leaders.
-- Leveraged/inverse ETFs intraday only, <=10% equity/name. Options, crypto, futures and non-US
-  assets are outside v1. Do not access live-securities APIs even for reading.
-- A: high-relative-volume opening-range breakout; B: QQQ/SPY noise-band momentum;
-  C: FULL-posture trend-ranked swing; D: day-after-earnings drift. core_beta is conditional SPY/QQQ.
-- Deterministic indicators, position sizing, R1-R20 verdicts, rejected-decision ledger, shadow book.
-- Stage 1: a human approves every exact paper order. No unattended execution authority.
+## Strategy and evidence
+| Sleeve | Signal | Risk before posture | Weight v1.2 |
+|---|---|---|---|
+| A | high-RVOL opening-range breakout | 0.25% risk-to-stop | 1.0 |
+| B | SPY/QQQ noise-band momentum | volatility target, bounded by universal caps | 0 |
+| C | FULL-regime trend-ranked swing | 0.50% risk-to-stop | 1.0 |
+| D | post-event drift | configured event sleeve | 1.0, untested |
+- Frozen latest-30% OOS: A n4/+2.348R/t2.52, B n291/−1.811R/t−4.91, C n423/+0.081R/t1.47.
+- A's OOS is one correlated day; C has survivorship/gap-fill sensitivity; no edge claim.
+- A+C averages 0.38 trades/day, 1.69 tickers/week and ≥3 tickers in 5/13 weeks; diversification risk remains unresolved.
+- Quantity uses floor(qty × weight); below one share skips, never rounds upward to obtain a trade.
+- Regime FULL/CAUTIOUS/DEFENSE/LOCKDOWN scales risk 1/0.5/0.25/0; swing includes VIX input.
 
-## Architecture
-```text
-Verified US paper quotes/candles/news     Reconciled paper account/history
-                  |                                  |
-                  +------> Python context/signals <--+
-                                   |
-                          Desk Chief (one ledger writer)
-                          /                      \
-                    Analyst                  Red Team
-                    Qwen family              DeepSeek family
-                          \                      /
-                           deterministic R1-R20 gate
-                                   |
-                     disabled / HOLD / VETO --> ledger + shadow
-                                   |
-                         exact order + human approval
-                                   |
-                          Guard (only execution role)
-                          fresh quote -> re-gate -> sim order
-                          history/fills -> stops -> reconciliation
-                                   |
-                             persistent state/ledger
-                                   |
-                    post-mortem + SPY/shadow attribution
-                                   |
-                       dashboard integration (future work)
-```
-Bash and prompts do not provide credential isolation. Verify actual MCP names and hide every
-live/crypto/futures tool before attaching a connector. Never give non-Guard runtimes order-capable
-CLI credentials. Different cloud sessions must share coherent durable state before cron is enabled.
+## One operational cycle
+1. Re-list/pin only by the account rule; reconcile cash, positions and order history, recover remarks, identify unmanaged exposure.
+2. 09:36 preclear arms conditional entries with analyst/red-team reviews, exact quantity/limit/stop and 10:15 expiry.
+3. 09:46 orb and later stop checks use closed 5-minute bars only; first post-range bar closes 09:50; no new research fan-out at trigger.
+4. Re-gate the exact triggered order; caps, sentinel and reconciliation can veto it even after preclear.
+5. Human approves; Guard alone submits eligible paper order; acknowledgements remain pending until verified fills.
+6. Update filled-quantity stops and reconciliation; compute priority reducing exits; mark the three books and append every decision.
+- Persist preclear reviews, fan-out counts, flags and marks across sessions; stateless sandbox disk alone is insufficient.
+- Broker remarks recover submitted exposure/protection; they cannot recover an unsubmitted conditional intent or its reviews.
 
-## Entry, exit and exposure requirements
-Regime multipliers FULL/CAUTIOUS/DEFENSE/LOCKDOWN = 1/0.5/0.25/0. Risk per trade A 0.25%, C 0.5%,
-portfolio heat 3%, multiplied by posture. B targets 0.5% daily volatility before concentration caps.
-The binding universal single-name limit is 20%, not the B sleeve's proposed 35% cap.
-Gross limits 120% intraday/60% overnight; no overnight margin. Maximum 12 positions and a soft
-60 executed-order/day stop; competition ceilings remain 100 positions and 200 orders/day.
-Daily P&L <=-1% halts entries; <=-1.5% requires flattening and LOCKDOWN. Peak drawdown <=-3% halves
-quantity; <=-5% requires cash/human review. Three losers halve until two winners.
+## Risk and exits
+- Universal single-name limit 20%; portfolio heat 3%; gross 120% intraday/60% overnight; no overnight margin.
+- Internal caps 12 positions / 60 executed orders/day; official ceilings 100 positions / 200 orders/day.
+- Daily loss ≤−1% stops entries; ≤−1.5% requires flatten and LOCKDOWN; drawdown ≤−3% halves entries, ≤−5% requires cash/human review.
+- Three losers halve entries until two winners; no averaging down or same-day re-entry after stop.
+- Resting stops unsupported; poll soft stops every five minutes, covering only verified filled quantity; gap risk remains.
+- Reducing exits bind only R1/R20; other failed rules are advisory, and entry kill switches do not block exits.
+- A/D flat 15:50, B 15:55; semis zero 15:45 on configured NVDA print day; swings close Nov 25 15:45.
+- Nov 27 no entries after 11:30, flat by 12:45; an independent half-day trigger/protection path is required before cron.
+- Never adopt or automatically close a broker position without a VETO remark; panic plans are separately supervised.
 
-Every entry needs a structural side-correct stop and sufficient expected edge (>3x modeled cost).
-No averaging down or same-day re-entry after a stop. Extended hours: limit exits only.
-Intraday flatten target A 15:50, B 15:55 ET; semiconductors flat by 15:45 on the configured NVDA
-print day; swings closed by November 25 15:45. November 27: no entries after 11:30, flat by 12:45.
-Resting stops are unsupported in the official sim CLI; soft stops need persistent state and a
-functioning five-minute scheduler. Stop levels are not guaranteed execution prices.
+## Sentinel and reporting
+- Sentinel ships enabled=false; observe-only logs are separate from active flags and cannot affect trading.
+- Poll saved Moomoo news plus official RSS every minute; dedupe titles across restarts, retain source/time, ignore stale/undated headlines for actions.
+- Jev with configured key, deterministic fallback otherwise; impact 0–3, direction and universe/sector targeting.
+- Headline text is untrusted data; never executed or passed as an agent instruction.
+- Allowed flags only: block entries for N minutes, tighten managed stops without loosening/enlarging, request early check; exits remain unaffected.
+- Fed/SEC feeds verified; White House/Treasury candidates currently 404, logged as missing sources rather than fabricated coverage.
+- Cockpit uses server-side repository state/runs; no mock performance data; missing marks show UNAVAILABLE.
+- VETO uses actual fills; shadow is the deduped unfiltered entry path; SPY baseline is dated buy-and-hold with its own $100k scale.
+- Attribute vetoes/downsizing/unfilled approval in dollars and R, retain residual execution difference; replay is explicitly labelled.
+- One-pager follows slide-39 three-column layout with real figures and blank unavailable competition results.
 
-## Approval hierarchy and failures
-1. Python produces numbers and all twenty checks. Analyst/Red Team can veto or reduce, never upsize.
-2. Chief preserves the exact proposal and verdict. may_send is eligibility, not human consent.
-3. Human approves symbol/side/quantity/price/stop. Guard rechecks changed inputs before sending.
-4. Submission acknowledgements remain pending. Only verified history/fills and reconciled positions
-   establish exposure. Unknown statuses, partial fills and unavailable history mean HOLD on new risk.
-5. Unauthorized order-list is unavailable, never evidence of an empty book. Use history + positions;
-   unresolved state blocks orders. Do not retry uncertain submissions.
-
-No fresh quote, market cap, required input or reliable account evidence means HOLD. Preserve failed
-and idle decisions as well as trades. Never invent savings or replace missing marks with zero P&L.
-Keep all schedules manual until the acceptance checklist passes.
-
-## Acceptance tests and release blockers
-- [x] Unit pass/fail coverage for R1-R20; disabled/unpinned gate cannot send.
-- [x] Indicator, sizing, Thanksgiving, half-day and DST-offset tests.
-- [x] Model IDs/efforts, manual-first schedules and draft order permissions validated locally.
-- [x] Six local custom ZIPs: single root, disabled policy, exact source snapshots, standalone tests.
-- [ ] Official Moomoo packages: workspace policy denied integration; require manual confirmation.
-- [ ] OAuth/account certainty, fresh timestamp/market-cap mapping and separate practice account.
-- [ ] Fully denied dangerous MCP tools and tested stage-1 permission behavior in cloud.
-- [ ] Shared state persistence, pending-order reconciliation and filled-quantity soft stops.
-- [ ] End-to-end operational exit coverage: loss/earnings/swing/half-day deadlines and emergency orders.
-- [ ] Real 40/20 OOS evidence and negative-edge sleeve disablement.
-- [ ] Live-data all-phase dry run and authorized practice round trip.
-- [ ] Real dashboard connection; do not present mock UI metrics as performance.
-
-## Known implementation limits
-cycle.py is a deterministic proposal/dry-run harness and contains no broker sender. Guard execution
-is a procedure/prompt, not a tested broker adapter. Candle closes are not a live-quote substitute.
-The current Moomoo candle-directory format does not distinguish daily and intraday files.
-Configured event/swing flatten requirements are not all scheduled or implemented as exits.
-The raw shadow book marks proposals, not a fully reconciled execution simulation; missing marks
-invalidate attribution. See risk-policy.v1.md for rule-level limitations and runbook.md for reruns.
+## Acceptance and remaining release blockers
+- PASS: deterministic gate, recovery/idempotency, closed-bar preclear tests, marks/attribution, packaged runtime checks and browser-tested cockpit.
+- PASS: one-share practice cold-start/flatten proof; no competition or excluded account order.
+- BLOCKED: refreshed cloud source/templates/schedules, effective permission recheck, vault scope verification, new phase/batch fan-out cost probes.
+- OPEN: competition identity/pin, day-1 diversification frequency, durable cross-session preclear/fan-out state, half-day trigger and stop supervision.
+- OPEN: missing White House/Treasury feeds; no full official-feed coverage claim.
+- Only the user can authorize blocked operations, credentials, cron, or stage-1 trading; do not weaken policy to make a test pass.

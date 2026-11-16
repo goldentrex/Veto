@@ -202,3 +202,9 @@ on all other templates; the CLI is the local alternative. Neither is installed t
   Default: log source failures, never substitute third-party headlines as official; sentinel stays disabled.
 - H7 Moomoo: saved ten actual news_search titles/timestamps (English request returned mixed languages).
   Default: poll this fixed capture, not an unattended credential-bearing CLI; disclose that it is not live refresh.
+- H8 archive removal: git rm -r archive/mock-ui was host-blocked before execution. Default: preserve it,
+  do not retry deletion through another tool; active cockpit/one-pager use no archived mock data.
+- H8 browser: mixed dev/build cache caused React prefetch failures; isolated dev cache validates navigation.
+  Default: retain existing servers; fullscreen unavailable in the in-app browser, graceful fallback verified.
+- H8 snapshot: cold-start proof restored the older dashboard policy snapshot. Default: regenerated it from
+  local v1.2 config without fetching market/account data; deployed cloud remains v1.1.
