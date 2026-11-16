@@ -1,12 +1,12 @@
 {
- "identity_id": "<IDENTITY_ID>",
- "template_id": "<TEMPLATE_ID:veto-desk-chief-lite>",
+ "identity_id": "idn_64deb1b25f2db2d259417839",
+ "template_id": "tmpl_a9ff9261855646915f620c82",
  "name": "veto-stops",
  "description": "VETO stops phase (every 5min 09:00-16:55 ET, Mon-Fri)",
  "initial_events": [
   {
    "type": "user.message",
-   "content": "VETO scheduled phase: stops. Follow your system prompt. Start with: cd /data/workspace/veto && python3 scripts/cycle.py --phase stops --account-state state/account.json. The script refuses on holidays and outside the competition window; if it prints NO_ACTION, stop there. Print compact JSON only."
+   "content": "VETO scheduled phase: stops. Follow your system prompt. Start with: [ -f /data/workspace/veto/scripts/cycle.py ] || (mkdir -p /data/workspace/veto && base64 -d /data/workspace/veto-src-1e95765.b64.txt | tar xz -C /data/workspace/veto) && cd /data/workspace/veto && python3 scripts/cycle.py --phase stops --account-state state/account.json. The script refuses on holidays and outside the competition window; if it prints NO_ACTION, stop there. Print compact JSON only."
   }
  ],
  "trigger_policy": {
@@ -18,7 +18,7 @@
   "max_attempts": 1,
   "timeout_ms": 120000
  },
- "environment_id": "<ENV_ID>",
+ "environment_id": "env_00vp043td53408zps5c8",
  "metadata": {
   "project": "veto",
   "phase": "stops",

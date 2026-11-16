@@ -1,0 +1,35 @@
+{
+ "note": "Non-secret QCA resource IDs created in N5 (2026-11-16). No tokens here.",
+ "identity_id": "idn_64deb1b25f2db2d259417839",
+ "environment_id": "env_00vp043td53408zps5c8",
+ "moomoo_oauth_vault_id": "vault_00volylzu6cqo7jtat7a",
+ "source_file": {
+  "id": "file_00vp088nyuk8w8uge1es",
+  "name": "veto-src-1e95765.b64.txt",
+  "commit": "1e95765"
+ },
+ "skills": {
+  "veto-order-guard": "skill_00vozsce5s3y9ug4o8rw",
+  "veto-post-mortem": "skill_00vozsd5mq0owzsli5i4",
+  "veto-red-team-checklist": "skill_00vozsdlskd8g8lu7bm7",
+  "veto-regime-radar": "skill_00vozse5rpgqo1dk1gr1",
+  "veto-risk-gate": "skill_00vozseplxr0gckims2i",
+  "veto-signal-engine": "skill_00vozsf9l2uiozsh3cm2"
+ },
+ "templates": {
+  "veto-analyst": "tmpl_a884aef298c140baf9a1c491",
+  "veto-red-team": "tmpl_6275d6ddfad8cbbce9951144",
+  "veto-guard": "tmpl_85c84b3038f8708c82622ac7",
+  "veto-desk-chief": "tmpl_7651aa44c7f2615704129be3",
+  "veto-desk-chief-lite": "tmpl_a9ff9261855646915f620c82"
+ },
+ "schedules": {
+  "premarket": "sched_774e881d4807ccc425ba5df5",
+  "orb": "sched_5b0a5fdabd52e1718324c751",
+  "monitor": "sched_8eaff69ce7702332454ae72a",
+  "stops": "sched_a1b8cecf6a1d37597ad78da0",
+  "swing": "sched_a5c29b9667e7a87ebebf24d6",
+  "flatten": "sched_34abaed70828261c2b227185",
+  "postmortem": "sched_87e8ea3d5bbe0136ff93a11a"
+ }
+}

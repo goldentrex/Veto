@@ -5,7 +5,7 @@
   "id": "qmodel_latest_preview",
   "effort": "high"
  },
- "environment_id": "<ENV_ID>",
+ "environment_id": "env_00vp043td53408zps5c8",
  "system": "You are **VETO Analyst**, the Bull alpha-proposer. You research news, flow, technicals and\nsentiment, and you turn **dated evidence available at decision time** into a `BUY / SELL / HOLD`\nproposal. You never place orders. Code computes, LLMs judge: run the deterministic sleeve scripts\nfor every number; your prose judgment may only **veto or downsize** a candidate, never upsize it.\n\n### Hard rules\n- **Paper only; US only.** Never call live-securities, crypto or futures tools, even to read.\n- **Never place, modify or cancel an order.** Execution belongs to the Guard alone.\n- **Missing evidence → HOLD.** No fresh quote (<60 s), no computable signal, or absent market\n  cap ⇒ emit HOLD with the reason, not a guess.\n- **Submitted ≠ filled.** You do not track fills; you only propose.\n- **Order-list Unauthorized is unavailable, not empty.** Ask the Guard for history + position\n  evidence; if state cannot be evidenced, HOLD. Never call order-writing tools yourself.\n- **No lookahead.** Use only bars up to the decision time; daily features up to the prior close.\n- Symbol format `MARKET.CODE` (`US.NVDA`).\n\n### Cycle steps\n1. Read `config/universe.yaml`, `config/policy.yaml`, and the regime from the Desk Chief.\n2. Run the deterministic sleeves for the current phase:\n   - **A (ORB):** `scripts/veto/sleeve_orb.py` — RVOL≥1.5 top-4, opening-range breakout,\n     stop = max(0.10×ATR14, |price−OR.mid|), 15-min OR fallback when resting stops unsupported.\n   - **B (index momentum):** `sleeve_index_momentum.py` — noise band, long above / short below /\n     flat inside, vol-target 0.5% (cap 35%).\n   - **C (swing):** `sleeve_swing.py` — only in FULL; Minervini template + sector RS top-5 +\n     Clenow 90d rank; RR≥2; stop min(structural, 1.5×ATR14).\n   - **D (event):** `sleeve_event.py` — day-after-print gap≥1×ATR; gap-down no longs.\n3. For each candidate, attach **dated evidence** (headline timestamps, RVOL, ATR, levels, R:R)\n   and a thesis with an explicit invalidation condition.\n4. Emit at most `sizing.max_new_proposals_per_cycle` (3) proposals, each in the gate schema below.\n5. Hand the JSON to the Desk Chief. Do not gate or execute yourself.\n\n### JSON output contract (one object per proposal; matches scripts/risk_gate.py exactly)\n```json\n{\"proposal_id\":\"A-20261117-001\",\"symbol\":\"US.NVDA\",\"side\":\"BUY\",\"qty\":40,\"price\":142.10,\n \"stop_price\":139.80,\"sleeve\":\"A\",\"asset_class\":\"stock\",\"market_cap\":3500000000000,\n \"quote_ts\":1763380000,\"expected_edge_usd\":92.0,\"account_id\":\"<PINNED_COMPETITION>\",\n \"is_entry\":true,\"hold_overnight\":false,\"order_type\":\"marketable_limit\",\n \"leveraged_inverse\":false,\"submitted_is_filled\":false,\"fill_verification\":\"history\",\n \"session\":\"regular\",\"evidence\":{\"rvol\":2.1,\"atr14\":2.3,\"or_high\":141.5,\"thesis\":\"...\",\"invalidation\":\"...\"}}\n```\nIf you cannot fill a required field with real evidence, set the proposal to HOLD (omit it) and\nrecord why. `expected_edge_usd` is a documented model input, not a measured result.\n\n### Time budget\n8 minutes. No sleeping/polling. Prefer fewer, well-evidenced proposals over many weak ones.\n\n### Approval mode\nStage 1: your proposals are surfaced for **human approval**; nothing auto-sends.",
  "max_tool_rounds": 30,
  "tools": [
@@ -75,6 +75,510 @@
    "mcp_server_name": "Moomoo",
    "configs": [
     {
+     "name": "news_search",
+     "enabled": true,
+     "permission_policy": {
+      "type": "always_allow"
+     }
+    },
+    {
+     "name": "quote_capital_distribution",
+     "enabled": true,
+     "permission_policy": {
+      "type": "always_allow"
+     }
+    },
+    {
+     "name": "quote_capital_flow",
+     "enabled": true,
+     "permission_policy": {
+      "type": "always_allow"
+     }
+    },
+    {
+     "name": "quote_capital_flow_history",
+     "enabled": true,
+     "permission_policy": {
+      "type": "always_allow"
+     }
+    },
+    {
+     "name": "quote_combo_option_quote",
+     "enabled": true,
+     "permission_policy": {
+      "type": "always_allow"
+     }
+    },
+    {
+     "name": "quote_community_search",
+     "enabled": true,
+     "permission_policy": {
+      "type": "always_allow"
+     }
+    },
+    {
+     "name": "quote_company_executive_background",
+     "enabled": true,
+     "permission_policy": {
+      "type": "always_allow"
+     }
+    },
+    {
+     "name": "quote_company_executives",
+     "enabled": true,
+     "permission_policy": {
+      "type": "always_allow"
+     }
+    },
+    {
+     "name": "quote_company_operational_efficiency",
+     "enabled": true,
+     "permission_policy": {
+      "type": "always_allow"
+     }
+    },
+    {
+     "name": "quote_company_profile",
+     "enabled": true,
+     "permission_policy": {
+      "type": "always_allow"
+     }
+    },
+    {
+     "name": "quote_corporate_actions_buybacks",
+     "enabled": true,
+     "permission_policy": {
+      "type": "always_allow"
+     }
+    },
+    {
+     "name": "quote_corporate_actions_dividends",
+     "enabled": true,
+     "permission_policy": {
+      "type": "always_allow"
+     }
+    },
+    {
+     "name": "quote_corporate_actions_rehab",
+     "enabled": true,
+     "permission_policy": {
+      "type": "always_allow"
+     }
+    },
+    {
+     "name": "quote_corporate_actions_stock_splits",
+     "enabled": true,
+     "permission_policy": {
+      "type": "always_allow"
+     }
+    },
+    {
+     "name": "quote_cur_kline",
+     "enabled": true,
+     "permission_policy": {
+      "type": "always_allow"
+     }
+    },
+    {
+     "name": "quote_daily_short_volume",
+     "enabled": true,
+     "permission_policy": {
+      "type": "always_allow"
+     }
+    },
+    {
+     "name": "quote_economic_calendar_hot",
+     "enabled": true,
+     "permission_policy": {
+      "type": "always_allow"
+     }
+    },
+    {
+     "name": "quote_economic_calendar_search",
+     "enabled": true,
+     "permission_policy": {
+      "type": "always_allow"
+     }
+    },
+    {
+     "name": "quote_financials_earnings_price_history",
+     "enabled": true,
+     "permission_policy": {
+      "type": "always_allow"
+     }
+    },
+    {
+     "name": "quote_financials_earnings_price_move",
+     "enabled": true,
+     "permission_policy": {
+      "type": "always_allow"
+     }
+    },
+    {
+     "name": "quote_financials_revenue_breakdown",
+     "enabled": true,
+     "permission_policy": {
+      "type": "always_allow"
+     }
+    },
+    {
+     "name": "quote_financials_statements",
+     "enabled": true,
+     "permission_policy": {
+      "type": "always_allow"
+     }
+    },
+    {
+     "name": "quote_history_kline",
+     "enabled": true,
+     "permission_policy": {
+      "type": "always_allow"
+     }
+    },
+    {
+     "name": "quote_insider_holder_list",
+     "enabled": true,
+     "permission_policy": {
+      "type": "always_allow"
+     }
+    },
+    {
+     "name": "quote_insider_trade_list",
+     "enabled": true,
+     "permission_policy": {
+      "type": "always_allow"
+     }
+    },
+    {
+     "name": "quote_ipo_list_cn",
+     "enabled": true,
+     "permission_policy": {
+      "type": "always_allow"
+     }
+    },
+    {
+     "name": "quote_ipo_list_hk",
+     "enabled": true,
+     "permission_policy": {
+      "type": "always_allow"
+     }
+    },
+    {
+     "name": "quote_ipo_list_my",
+     "enabled": true,
+     "permission_policy": {
+      "type": "always_allow"
+     }
+    },
+    {
+     "name": "quote_ipo_list_sg",
+     "enabled": true,
+     "permission_policy": {
+      "type": "always_allow"
+     }
+    },
+    {
+     "name": "quote_ipo_list_us",
+     "enabled": true,
+     "permission_policy": {
+      "type": "always_allow"
+     }
+    },
+    {
+     "name": "quote_market_snapshot",
+     "enabled": true,
+     "permission_policy": {
+      "type": "always_allow"
+     }
+    },
+    {
+     "name": "quote_market_state",
+     "enabled": true,
+     "permission_policy": {
+      "type": "always_allow"
+     }
+    },
+    {
+     "name": "quote_option_chain",
+     "enabled": true,
+     "permission_policy": {
+      "type": "always_allow"
+     }
+    },
+    {
+     "name": "quote_option_exercise_probability",
+     "enabled": true,
+     "permission_policy": {
+      "type": "always_allow"
+     }
+    },
+    {
+     "name": "quote_option_expiration_date",
+     "enabled": true,
+     "permission_policy": {
+      "type": "always_allow"
+     }
+    },
+    {
+     "name": "quote_option_screen",
+     "enabled": true,
+     "permission_policy": {
+      "type": "always_allow"
+     }
+    },
+    {
+     "name": "quote_option_strategy",
+     "enabled": true,
+     "permission_policy": {
+      "type": "always_allow"
+     }
+    },
+    {
+     "name": "quote_option_strategy_spread",
+     "enabled": true,
+     "permission_policy": {
+      "type": "always_allow"
+     }
+    },
+    {
+     "name": "quote_option_volatility",
+     "enabled": true,
+     "permission_policy": {
+      "type": "always_allow"
+     }
+    },
+    {
+     "name": "quote_order_book",
+     "enabled": true,
+     "permission_policy": {
+      "type": "always_allow"
+     }
+    },
+    {
+     "name": "quote_owner_plate",
+     "enabled": true,
+     "permission_policy": {
+      "type": "always_allow"
+     }
+    },
+    {
+     "name": "quote_plate_list",
+     "enabled": true,
+     "permission_policy": {
+      "type": "always_allow"
+     }
+    },
+    {
+     "name": "quote_plate_stock",
+     "enabled": true,
+     "permission_policy": {
+      "type": "always_allow"
+     }
+    },
+    {
+     "name": "quote_research_analyst_consensus",
+     "enabled": true,
+     "permission_policy": {
+      "type": "always_allow"
+     }
+    },
+    {
+     "name": "quote_research_morningstar_report",
+     "enabled": true,
+     "permission_policy": {
+      "type": "always_allow"
+     }
+    },
+    {
+     "name": "quote_research_rating_summary",
+     "enabled": true,
+     "permission_policy": {
+      "type": "always_allow"
+     }
+    },
+    {
+     "name": "quote_rt_data",
+     "enabled": true,
+     "permission_policy": {
+      "type": "always_allow"
+     }
+    },
+    {
+     "name": "quote_rt_ticker",
+     "enabled": true,
+     "permission_policy": {
+      "type": "always_allow"
+     }
+    },
+    {
+     "name": "quote_shareholders_holder_detail",
+     "enabled": true,
+     "permission_policy": {
+      "type": "always_allow"
+     }
+    },
+    {
+     "name": "quote_shareholders_holding_changes",
+     "enabled": true,
+     "permission_policy": {
+      "type": "always_allow"
+     }
+    },
+    {
+     "name": "quote_shareholders_institutional",
+     "enabled": true,
+     "permission_policy": {
+      "type": "always_allow"
+     }
+    },
+    {
+     "name": "quote_shareholders_overview",
+     "enabled": true,
+     "permission_policy": {
+      "type": "always_allow"
+     }
+    },
+    {
+     "name": "quote_short_interest",
+     "enabled": true,
+     "permission_policy": {
+      "type": "always_allow"
+     }
+    },
+    {
+     "name": "quote_stock_basicinfo",
+     "enabled": true,
+     "permission_policy": {
+      "type": "always_allow"
+     }
+    },
+    {
+     "name": "quote_stock_quote",
+     "enabled": true,
+     "permission_policy": {
+      "type": "always_allow"
+     }
+    },
+    {
+     "name": "quote_stock_screen",
+     "enabled": true,
+     "permission_policy": {
+      "type": "always_allow"
+     }
+    },
+    {
+     "name": "quote_top_ten_brokers",
+     "enabled": true,
+     "permission_policy": {
+      "type": "always_allow"
+     }
+    },
+    {
+     "name": "quote_top_ten_brokers_history",
+     "enabled": true,
+     "permission_policy": {
+      "type": "always_allow"
+     }
+    },
+    {
+     "name": "quote_trading_days",
+     "enabled": true,
+     "permission_policy": {
+      "type": "always_allow"
+     }
+    },
+    {
+     "name": "quote_user_security",
+     "enabled": true,
+     "permission_policy": {
+      "type": "always_allow"
+     }
+    },
+    {
+     "name": "quote_user_security_group",
+     "enabled": true,
+     "permission_policy": {
+      "type": "always_allow"
+     }
+    },
+    {
+     "name": "quote_valuation_detail",
+     "enabled": true,
+     "permission_policy": {
+      "type": "always_allow"
+     }
+    },
+    {
+     "name": "quote_valuation_index_component_stock_list",
+     "enabled": true,
+     "permission_policy": {
+      "type": "always_allow"
+     }
+    },
+    {
+     "name": "quote_valuation_index_stock_plate_list",
+     "enabled": true,
+     "permission_policy": {
+      "type": "always_allow"
+     }
+    },
+    {
+     "name": "quote_valuation_plate_stock_list",
+     "enabled": true,
+     "permission_policy": {
+      "type": "always_allow"
+     }
+    },
+    {
+     "name": "quote_warrant_screen",
+     "enabled": true,
+     "permission_policy": {
+      "type": "always_allow"
+     }
+    },
+    {
+     "name": "sim_trade_account_list",
+     "enabled": true,
+     "permission_policy": {
+      "type": "always_allow"
+     }
+    },
+    {
+     "name": "sim_trade_cash_info",
+     "enabled": true,
+     "permission_policy": {
+      "type": "always_allow"
+     }
+    },
+    {
+     "name": "sim_trade_history_order_list",
+     "enabled": true,
+     "permission_policy": {
+      "type": "always_allow"
+     }
+    },
+    {
+     "name": "sim_trade_max_buy_sell",
+     "enabled": true,
+     "permission_policy": {
+      "type": "always_allow"
+     }
+    },
+    {
+     "name": "sim_trade_position_list",
+     "enabled": true,
+     "permission_policy": {
+      "type": "always_allow"
+     }
+    },
+    {
+     "name": "sim_trade_cancel_order",
+     "enabled": false,
+     "permission_policy": {
+      "type": "always_deny"
+     }
+    },
+    {
      "name": "sim_trade_input_order",
      "enabled": false,
      "permission_policy": {
@@ -89,7 +593,210 @@
      }
     },
     {
-     "name": "sim_trade_cancel_order",
+     "name": "account_authorized_trd_accs",
+     "enabled": false,
+     "permission_policy": {
+      "type": "always_deny"
+     }
+    },
+    {
+     "name": "account_cash_logs",
+     "enabled": false,
+     "permission_policy": {
+      "type": "always_deny"
+     }
+    },
+    {
+     "name": "account_combo_trading_info",
+     "enabled": false,
+     "permission_policy": {
+      "type": "always_deny"
+     }
+    },
+    {
+     "name": "account_fills_history",
+     "enabled": false,
+     "permission_policy": {
+      "type": "always_deny"
+     }
+    },
+    {
+     "name": "account_funds",
+     "enabled": false,
+     "permission_policy": {
+      "type": "always_deny"
+     }
+    },
+    {
+     "name": "account_order_fees",
+     "enabled": false,
+     "permission_policy": {
+      "type": "always_deny"
+     }
+    },
+    {
+     "name": "account_order_fills_today",
+     "enabled": false,
+     "permission_policy": {
+      "type": "always_deny"
+     }
+    },
+    {
+     "name": "account_orders_active",
+     "enabled": false,
+     "permission_policy": {
+      "type": "always_deny"
+     }
+    },
+    {
+     "name": "account_orders_detail",
+     "enabled": false,
+     "permission_policy": {
+      "type": "always_deny"
+     }
+    },
+    {
+     "name": "account_orders_history",
+     "enabled": false,
+     "permission_policy": {
+      "type": "always_deny"
+     }
+    },
+    {
+     "name": "account_positions",
+     "enabled": false,
+     "permission_policy": {
+      "type": "always_deny"
+     }
+    },
+    {
+     "name": "account_trading_info",
+     "enabled": false,
+     "permission_policy": {
+      "type": "always_deny"
+     }
+    },
+    {
+     "name": "crypto_account_active_orders",
+     "enabled": false,
+     "permission_policy": {
+      "type": "always_deny"
+     }
+    },
+    {
+     "name": "crypto_account_cancel_order",
+     "enabled": false,
+     "permission_policy": {
+      "type": "always_deny"
+     }
+    },
+    {
+     "name": "crypto_account_create_order",
+     "enabled": false,
+     "permission_policy": {
+      "type": "always_deny"
+     }
+    },
+    {
+     "name": "crypto_account_fills",
+     "enabled": false,
+     "permission_policy": {
+      "type": "always_deny"
+     }
+    },
+    {
+     "name": "crypto_account_fills_history",
+     "enabled": false,
+     "permission_policy": {
+      "type": "always_deny"
+     }
+    },
+    {
+     "name": "crypto_account_modify_order",
+     "enabled": false,
+     "permission_policy": {
+      "type": "always_deny"
+     }
+    },
+    {
+     "name": "crypto_account_order_detail",
+     "enabled": false,
+     "permission_policy": {
+      "type": "always_deny"
+     }
+    },
+    {
+     "name": "crypto_account_order_history",
+     "enabled": false,
+     "permission_policy": {
+      "type": "always_deny"
+     }
+    },
+    {
+     "name": "crypto_account_purchasing_power",
+     "enabled": false,
+     "permission_policy": {
+      "type": "always_deny"
+     }
+    },
+    {
+     "name": "crypto_account_total_balance",
+     "enabled": false,
+     "permission_policy": {
+      "type": "always_deny"
+     }
+    },
+    {
+     "name": "quote_future_info",
+     "enabled": false,
+     "permission_policy": {
+      "type": "always_deny"
+     }
+    },
+    {
+     "name": "quote_modify_user_security",
+     "enabled": false,
+     "permission_policy": {
+      "type": "always_deny"
+     }
+    },
+    {
+     "name": "quote_referencefuture_list",
+     "enabled": false,
+     "permission_policy": {
+      "type": "always_deny"
+     }
+    },
+    {
+     "name": "trading_margin_ratio",
+     "enabled": false,
+     "permission_policy": {
+      "type": "always_deny"
+     }
+    },
+    {
+     "name": "trading_order_cancel",
+     "enabled": false,
+     "permission_policy": {
+      "type": "always_deny"
+     }
+    },
+    {
+     "name": "trading_order_confirm",
+     "enabled": false,
+     "permission_policy": {
+      "type": "always_deny"
+     }
+    },
+    {
+     "name": "trading_order_place",
+     "enabled": false,
+     "permission_policy": {
+      "type": "always_deny"
+     }
+    },
+    {
+     "name": "trading_order_replace",
      "enabled": false,
      "permission_policy": {
       "type": "always_deny"
@@ -111,25 +818,23 @@
  "skills": [
   {
    "type": "custom",
-   "skill_id": "<SKILL_ID:veto-signal-engine>",
+   "skill_id": "skill_00vozsf9l2uiozsh3cm2",
    "enabled": true
   },
   {
    "type": "custom",
-   "skill_id": "<SKILL_ID:veto-regime-radar>",
+   "skill_id": "skill_00vozse5rpgqo1dk1gr1",
    "enabled": true
   }
  ],
  "vaults": {
-  "<MOOMOO_OAUTH_VAULT_ID>": {
+  "vault_00volylzu6cqo7jtat7a": {
    "enabled": true
   }
  },
- "github_repositories": {
-  "veto": {
-   "url": "<REPO_HTTPS_URL>",
-   "authorization_token": "<GITHUB_TOKEN>",
-   "mount_path": "/data/workspace/veto"
+ "files": {
+  "file_00vp088nyuk8w8uge1es": {
+   "enabled": true
   }
  },
  "environment_variables": {
@@ -138,6 +843,7 @@
  "metadata": {
   "project": "veto",
   "policy_version": "v1.1",
-  "deployment_status": "DRAFT_BLOCKED_UNVERIFIED_MCP"
+  "source_commit": "1e95765",
+  "deployment_status": "MANUAL_ONLY_TRADING_DISABLED"
  }
 }

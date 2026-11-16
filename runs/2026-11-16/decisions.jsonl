@@ -7,3 +7,7 @@
 {"ts":"2026-11-16T18:07:26Z","phase":"stops","action":"NO_ACTION","rule_ids":[],"reason":"no proposals this cycle","regime":"CAUTIOUS","session":"regular","synthetic_data":false,"now_ts":1794852445.826013}
 {"ts":"2026-11-16T18:11:02Z","phase":"stops","action":"NO_ACTION","rule_ids":[],"reason":"no proposals this cycle","regime":"CAUTIOUS","session":"regular","synthetic_data":false,"now_ts":1794852661.992834}
 {"ts":"2026-11-16T18:16:58Z","phase":"stops","action":"NO_ACTION","rule_ids":[],"reason":"no proposals this cycle","regime":"CAUTIOUS","session":"regular","synthetic_data":false,"now_ts":1794853017.789245}
+{"ts":"2026-11-16T18:25:24Z","phase":"monitor","action":"NO_ACTION","rule_ids":[],"reason":"no proposals this cycle","regime":"DEFENSE","session":"regular","synthetic_data":false,"now_ts":1794853520.445504}
+{"ts":"2026-11-16T18:30:12Z","phase":"monitor","action":"NO_ACTION","rule_ids":[],"reason":"no proposals this cycle","regime":"DEFENSE","session":"regular","synthetic_data":false,"now_ts":1794853808.29927}
+{"ts":"2026-11-16T18:32:43Z","phase":"stops","action":"NO_ACTION","rule_ids":[],"reason":"no proposals this cycle","regime":"CAUTIOUS","session":"regular","synthetic_data":false,"now_ts":1794853962.914552}
+{"ts":"2026-11-16T18:37:51Z","phase":"stops","action":"NO_ACTION","rule_ids":[],"reason":"no proposals this cycle","regime":"CAUTIOUS","session":"regular","synthetic_data":false,"now_ts":1794854270.497554}

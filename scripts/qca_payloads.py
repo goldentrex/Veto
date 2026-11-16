@@ -8,7 +8,7 @@ the API has no "create paused" field) and switched to cron at go-live via
 POST /api/v1/forward/schedules/{id} with the matching *.go-live.json body.
 
 This script only writes JSON files. It never calls the QCA API.
-Placeholders like <ENV_ID> are substituted by the human at deploy time (MORNING_REPORT steps).
+Real resource IDs come from agents/qca-ids.json; missing template IDs stay as <TEMPLATES_ID:name> until created.
 """
 from __future__ import annotations
 import argparse
@@ -22,18 +22,22 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "agents" / "payloads"
 
 MOOMOO = {"type": "http", "name": "Moomoo", "url": "https://mcp.moomoo.com/mcp"}
-# Order-writing sim tools (BFF IDs from docs/moomoo-mcp-tools.md). Bare names in configs[].name;
-# whether the connector expects bare or mcp__Moomoo__-prefixed names is UNCONFIRMED -> verify with
-# GET /api/v1/forward/identities/{identity_id}/templates/{template_id}/effective after creation.
-ORDER_TOOLS = ["sim_trade_input_order", "sim_trade_modify_order", "sim_trade_cancel_order"]
+# Per docs, mcp_toolset configs[].name is the server's own tool name (bare, no mcp__ prefix).
+PERMS = yaml.safe_load((ROOT / "config" / "tool_permissions.yaml").read_text())
+_bare = lambda n: n.split("__")[-1]  # noqa: E731
+READ_TOOLS = [_bare(t) for t in PERMS["read"]]
+ORDER_TOOLS = [_bare(t) for t in PERMS["paper_write"]]
+DENY_TOOLS = [_bare(t) for t in PERMS["deny"]]
 BUILTIN = ["Bash", "Read", "Write", "Edit", "Glob", "Grep", "WebFetch", "WebSearch"]
+IDS = json.loads((ROOT / "agents" / "qca-ids.json").read_text())
 
+# Cheapest capable model for chief and guard; analyst (Qwen) and red team (DeepSeek) differ in family.
 AGENTS = {
-    "veto-desk-chief": {"model": {"id": "ultimate", "effort": "high"}, "rounds": 40,
+    "veto-desk-chief": {"model": {"id": "qfmodel", "effort": "medium"}, "rounds": 40,
                         "builtin_off": [], "coordinator": True,
                         "skills": ["veto-regime-radar", "veto-risk-gate", "veto-post-mortem"],
                         "description": "VETO coordinator: runs cycle.py, fans out to analyst/red-team, gates, delegates execution to guard."},
-    "veto-desk-chief-lite": {"model": {"id": "qfmodel", "effort": "medium"}, "rounds": 20,
+    "veto-desk-chief-lite": {"model": {"id": "qfmodel", "effort": "low"}, "rounds": 20,
                              "builtin_off": ["WebFetch", "WebSearch"], "coordinator": True,
                              "prompt_from": "veto-desk-chief",
                              "skills": ["veto-risk-gate", "veto-post-mortem"],
@@ -41,16 +45,23 @@ AGENTS = {
     "veto-analyst": {"model": {"id": "qmodel_latest_preview", "effort": "high"}, "rounds": 30,
                      "builtin_off": ["Write", "Edit"], "skills": ["veto-signal-engine", "veto-regime-radar"],
                      "description": "VETO Bull analyst: dated-evidence proposals in risk-gate schema. Never trades."},
-    "veto-red-team": {"model": {"id": "dmodel", "effort": "high"}, "rounds": 20,
+    "veto-red-team": {"model": {"id": "dfmodel", "effort": "high"}, "rounds": 20,
                       "builtin_off": ["Write", "Edit"], "skills": ["veto-red-team-checklist"],
                       "description": "VETO Red Team: kill or keep each idea; veto/downsize only. Different model family from analyst."},
-    "veto-guard": {"model": {"id": "qmodel_38max", "effort": "medium"}, "rounds": 30,
+    "veto-guard": {"model": {"id": "qfmodel", "effort": "medium"}, "rounds": 30,
                    "builtin_off": ["WebFetch", "WebSearch"], "guard": True,
                    "skills": ["veto-risk-gate", "veto-order-guard"],
                    "description": "VETO Guard: sole execution path; never originates trades; human approves every order (stage 1)."},
 }
 ROSTER = ["veto-analyst", "veto-red-team", "veto-guard"]
 TIER_TEMPLATE = {"strong": "veto-desk-chief", "cheap": "veto-desk-chief-lite", "cheapest": "veto-desk-chief-lite"}
+SRC = IDS["source_file"]
+BOOTSTRAP = (f"[ -f /data/workspace/veto/scripts/cycle.py ] || (mkdir -p /data/workspace/veto && "
+             f"base64 -d /data/workspace/{SRC['name']} | tar xz -C /data/workspace/veto)")
+
+
+def _id(kind: str, key: str) -> str:
+    return IDS.get(kind, {}).get(key) or f"<{kind.upper()}_ID:{key}>"
 
 
 def system_prompt(name: str) -> str:
@@ -61,43 +72,48 @@ def system_prompt(name: str) -> str:
     return text.split(marker, 1)[1].strip()
 
 
+def mcp_configs(guard: bool) -> list:
+    allow = {"enabled": True, "permission_policy": {"type": "always_allow"}}
+    deny = {"enabled": False, "permission_policy": {"type": "always_deny"}}
+    ask = {"enabled": True, "permission_policy": {"type": "always_ask"}}
+    out = [{"name": t, **allow} for t in READ_TOOLS]
+    out += [{"name": t, **(ask if guard else deny)} for t in ORDER_TOOLS]
+    out += [{"name": t, **deny} for t in DENY_TOOLS]
+    return out
+
+
 def template(name: str) -> dict:
     spec = AGENTS[name]
     builtin = [{"name": t, "enabled": t not in spec["builtin_off"],
                 "permission_policy": {"type": "always_allow" if t not in spec["builtin_off"] else "always_deny"}}
                for t in BUILTIN]
-    if spec.get("guard"):
-        mcp = [{"name": t, "enabled": True, "permission_policy": {"type": "always_ask"}} for t in ORDER_TOOLS]
-    else:
-        mcp = [{"name": t, "enabled": False, "permission_policy": {"type": "always_deny"}} for t in ORDER_TOOLS]
     body = {
         "name": name,
         "description": spec["description"],
         "model": spec["model"],
-        "environment_id": "<ENV_ID>",
+        "environment_id": IDS["environment_id"],
         "system": system_prompt(spec.get("prompt_from", name)),
         "max_tool_rounds": spec["rounds"],
         "tools": [{"type": "agent_toolset_20260401", "configs": builtin},
-                  {"type": "mcp_toolset", "mcp_server_name": "Moomoo", "configs": mcp}],
+                  {"type": "mcp_toolset", "mcp_server_name": "Moomoo", "configs": mcp_configs(bool(spec.get("guard")))}],
         "managed_tool_config": {"enabled_tools": []},
         "mcp_servers": [MOOMOO],
-        "skills": [{"type": "custom", "skill_id": f"<SKILL_ID:{s}>", "enabled": True} for s in spec["skills"]],
-        "vaults": {"<MOOMOO_OAUTH_VAULT_ID>": {"enabled": True}},
-        "github_repositories": {"veto": {"url": "<REPO_HTTPS_URL>", "authorization_token": "<GITHUB_TOKEN>",
-                                         "mount_path": "/data/workspace/veto"}},
+        "skills": [{"type": "custom", "skill_id": _id("skills", s), "enabled": True} for s in spec["skills"]],
+        "vaults": {IDS["moomoo_oauth_vault_id"]: {"enabled": True}},
+        "files": {SRC["id"]: {"enabled": True}},
         "environment_variables": {"VETO_TRADING_ENABLED": "false"},
-        "metadata": {"project": "veto", "policy_version": "v1.1",
-                     "deployment_status": "DRAFT_BLOCKED_UNVERIFIED_MCP"},
+        "metadata": {"project": "veto", "policy_version": "v1.1", "source_commit": SRC["commit"],
+                     "deployment_status": "MANUAL_ONLY_TRADING_DISABLED"},
     }
     if spec.get("coordinator"):
         body["multiagent"] = {"type": "coordinator", "agents": [
-            {"type": "agent", "template_id": f"<TEMPLATE_ID:{r}>", "name": r} for r in ROSTER]}
+            {"type": "agent", "template_id": _id("templates", r), "name": r} for r in ROSTER]}
     return body
 
 
 def phase_prompt(phase: str) -> str:
     return (f"VETO scheduled phase: {phase}. Follow your system prompt. Start with: "
-            f"cd /data/workspace/veto && python3 scripts/cycle.py --phase {phase} "
+            f"{BOOTSTRAP} && cd /data/workspace/veto && python3 scripts/cycle.py --phase {phase} "
             f"--account-state state/account.json. The script refuses on holidays and outside the "
             f"competition window; if it prints NO_ACTION, stop there. Print compact JSON only.")
 
@@ -110,15 +126,15 @@ def schedules(cal: dict) -> dict:
         tmpl = TIER_TEMPLATE[p["model_tier"]]
         cron = {"type": "cron", "expression": p["cron"], "timezone": sch["timezone"]}
         create = {
-            "identity_id": "<IDENTITY_ID>",
-            "template_id": f"<TEMPLATE_ID:{tmpl}>",
+            "identity_id": IDS["identity_id"],
+            "template_id": _id("templates", tmpl),
             "name": f"veto-{phase}",
             "description": f"VETO {phase} phase ({p['et']} ET, Mon-Fri)",
             "initial_events": [{"type": "user.message", "content": phase_prompt(phase)}],
             "trigger_policy": {"type": "manual"},
             "execution": {"session_mode": "new_session", "max_concurrent_runs": 1,
                           "max_attempts": 1, "timeout_ms": p["timeout_ms"]},
-            "environment_id": "<ENV_ID>",
+            "environment_id": IDS["environment_id"],
             "metadata": {"project": "veto", "phase": phase, "model_tier": p["model_tier"],
                          "live_cron": p["cron"], "delete_after": sch["delete_schedules_after"]},
         }
@@ -136,7 +152,12 @@ def validate(templates: dict, catalog: dict) -> list:
         elif m.get("effort") and m["effort"] not in (models[m["id"]].get("efforts") or []):
             errs.append(f"{name}: effort {m['effort']} unsupported by {m['id']}")
         mcp = next(x for x in t["tools"] if x["type"] == "mcp_toolset")["configs"]
+        names = [c["name"] for c in mcp]
+        if len(names) != len(set(names)) or len(names) != PERMS["inventory_count"]:
+            errs.append(f"{name}: MCP configs must list each of the {PERMS['inventory_count']} tools once")
         for c in mcp:
+            if c["name"] in DENY_TOOLS and (c["enabled"] or c["permission_policy"]["type"] != "always_deny"):
+                errs.append(f"{name}: {c['name']} must be hidden+denied")
             if c["name"] in ORDER_TOOLS:
                 if name == "veto-guard" and c["permission_policy"]["type"] != "always_ask":
                     errs.append(f"guard: {c['name']} must be always_ask in stage 1")

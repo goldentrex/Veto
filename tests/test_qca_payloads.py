@@ -64,7 +64,7 @@ def test_system_prompts_present_and_bounded(built):
 
 def test_no_secrets_only_placeholders(built):
     blob = json.dumps(built[0]) + json.dumps({k: v["create"] for k, v in built[1].items()})
-    assert "<GITHUB_TOKEN>" in blob and "<ENV_ID>" in blob
+    assert "github_repositories" not in blob and "authorization_token" not in blob
     assert not re.search(r"(ghp_[A-Za-z0-9]{20}|github_pat_|\bsk-[A-Za-z0-9]{16}|Bearer [A-Za-z0-9])", blob)
 
 
@@ -100,3 +100,16 @@ def test_written_files_match_build(built):
     for name, t in built[0].items():
         on_disk = json.loads((qp.OUT / f"{name}.template.json").read_text())
         assert on_disk == t, f"{name}: regenerate with python scripts/qca_payloads.py"
+
+def test_deny_list_on_every_template(built):
+    for name, t in built[0].items():
+        cfg = {c["name"]: c for c in next(x for x in t["tools"] if x["type"] == "mcp_toolset")["configs"]}
+        assert len(cfg) == qp.PERMS["inventory_count"], name
+        for tool in qp.DENY_TOOLS:
+            assert not cfg[tool]["enabled"] and cfg[tool]["permission_policy"]["type"] == "always_deny", (name, tool)
+        assert not any(n.startswith("mcp__") for n in cfg), name
+
+
+def test_cheapest_capable_for_chief_and_guard(built):
+    for name in ("veto-desk-chief", "veto-guard"):
+        assert built[0][name]["model"]["id"] == "qfmodel"
