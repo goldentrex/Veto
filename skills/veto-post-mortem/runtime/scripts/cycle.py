@@ -214,11 +214,26 @@ def probe_proposal(market, state, code="SPY"):
                           meta={"setup": "PROBE", "probe": True})
 
 
+def _fanouts_used(date):
+    return sum(1 for r in ledger.read(date=date)
+               if r.get("may_send") and not r.get("synthetic_data")
+               and (r.get("risk_verdict") or {}).get("is_entry"))
+
+
 def gate_all(proposals, state, policy, phase, date, dry_run):
     verdicts, decisions = [], []
+    cap = (policy.get("fanout") or {}).get("max_per_day")
+    used = _fanouts_used(date) if cap is not None else 0
     for p in proposals:
         v = risk_gate.evaluate(p, state, policy)
         failed = [r["rule"] for r in v["rules"] if not r["passed"]]
+        if cap is not None and v.get("is_entry") and v["may_send"] and not p.get("synthetic_data"):
+            if used >= cap:
+                v = {**v, "verdict": "VETO", "dominant_action": "HOLD", "may_send": False,
+                     "no_send_reason": "fanout_cap"}
+                failed.append("fanout_cap")
+            else:
+                used += 1
         verdicts.append({"proposal_id": v["proposal_id"], "symbol": v["symbol"], "side": v["side"],
                          "verdict": v["verdict"], "dominant_action": v["dominant_action"],
                          "original_qty": v["original_qty"], "adjusted_qty": v["adjusted_qty"],

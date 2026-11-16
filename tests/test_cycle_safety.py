@@ -161,3 +161,21 @@ def test_shadow_complete_marks_produce_signed_attribution(monkeypatch):
     assert result["attribution_status"] == "AVAILABLE"
     assert result["gate_vs_shadow"] == pytest.approx(9900)
     assert result["real_vs_spy"] == pytest.approx(0)
+
+
+def test_fanout_cap_holds_entries_beyond_daily_limit(tmp_path, monkeypatch):
+    monkeypatch.setattr(ledger, "ROOT", tmp_path)
+    monkeypatch.setattr(cycle.shadow, "shadow_append", lambda *a, **k: None)
+    monkeypatch.setattr(risk_gate, "evaluate", lambda p, s, pol: {
+        "proposal_id": p["proposal_id"], "symbol": "SPY", "side": "BUY", "verdict": "APPROVE",
+        "dominant_action": None, "original_qty": 1, "adjusted_qty": 1, "may_send": True,
+        "no_send_reason": None, "rules": [], "is_entry": p.get("is_entry", True)})
+    policy = {"fanout": {"max_per_day": 2}}
+    props = [{"proposal_id": f"P{i}", "symbol": "SPY", "side": "BUY", "qty": 1, "price": 1} for i in range(2)]
+    cycle.gate_all(props, {}, policy, "monitor", "2026-11-17", True)
+    more = [{"proposal_id": "P2", "symbol": "SPY", "side": "BUY", "qty": 1, "price": 1},
+            {"proposal_id": "X", "symbol": "SPY", "side": "SELL", "qty": 1, "price": 1, "is_entry": False}]
+    verdicts, _ = cycle.gate_all(more, {}, policy, "monitor", "2026-11-17", True)
+    assert verdicts[0]["may_send"] is False and verdicts[0]["no_send_reason"] == "fanout_cap"
+    assert "fanout_cap" in verdicts[0]["failed_rules"]
+    assert verdicts[1]["may_send"] is True

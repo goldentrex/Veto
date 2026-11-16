@@ -313,6 +313,9 @@ baselines:
 # ---------------------------------------------------------------------------
 # Jev / fastjudge (WINNING_PLAN 6). Thresholds live here; veto/downsize only.
 # ---------------------------------------------------------------------------
+fanout:
+  max_per_day: 6   # analyst/red-team fan-outs per trading day; excess entries HOLD (docs/cloud-test-runs.md)
+
 fastjudge:
   timeout_seconds: 2
   backend_order: ["deterministic", "cheap_llm", "jev"]

@@ -50,4 +50,4 @@ Cut applied (keeps the R16 5-minute soft-stop poll during RTH; cron `*/5 9-15 * 
 | cut, high | 84 × 1.15 = 96.6 | (17 − 6 fanned out) = 11 × 1.15 = 12.7 | 6 × 8.42 = 50.5 | **159.8** |
 
 Cut high case = 71 % of the 225/day budget. Over the 8 trading days (Nov 17–20, 23–25, 27 half day) the high case is about 1,278 credits.
-The fan-out cap is a deployment rule for the chief prompt; it is not yet enforced in `scripts/cycle.py` (open item).
+The fan-out cap is enforced in `scripts/cycle.py:gate_all` (`fanout.max_per_day: 6` in config/policy.yaml): the 7th sendable real entry of the day is downgraded to HOLD with rule `fanout_cap` (tests/test_cycle_safety.py).
