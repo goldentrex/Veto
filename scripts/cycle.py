@@ -30,8 +30,9 @@ from veto import data, indicators, regime, ledger, shadow, sleeve_util as U  # n
 from veto import sleeve_orb, sleeve_index_momentum, sleeve_swing, sleeve_event  # noqa: E402
 from veto.proposals import exit_proposal, build_proposal  # noqa: E402
 from veto import execution, exits as vexits         # noqa: E402
+from veto import preclear as vpre                   # noqa: E402
 
-PHASES = ["premarket", "orb", "monitor", "swing", "flatten", "postmortem", "stops"]
+PHASES = ["premarket", "preclear", "orb", "monitor", "swing", "flatten", "postmortem", "stops"]
 ALLOW_NETWORK = True   # set False by --offline for a reproducible synthetic dry run
 
 
@@ -245,7 +246,7 @@ def probe_proposal(market, state, code="SPY"):
 
 def _fanouts_used(date):
     return sum(1 for r in ledger.read(date=date)
-               if r.get("may_send") and not r.get("synthetic_data")
+               if r.get("may_send") and not r.get("synthetic_data") and not r.get("precleared")
                and (r.get("risk_verdict") or {}).get("is_entry"))
 
 
@@ -273,7 +274,8 @@ def gate_all(proposals, state, policy, phase, date, dry_run):
     for p in proposals:
         v = risk_gate.evaluate(p, state, policy)
         failed = [r["rule"] for r in v["rules"] if not r["passed"]]
-        if cap is not None and v.get("is_entry") and v["may_send"] and not p.get("synthetic_data"):
+        if cap is not None and v.get("is_entry") and v["may_send"] and not p.get("synthetic_data") \
+                and not p.get("precleared"):
             if used >= cap:
                 v = {**v, "verdict": "VETO", "dominant_action": "HOLD", "may_send": False,
                      "no_send_reason": "fanout_cap"}
@@ -288,7 +290,9 @@ def gate_all(proposals, state, policy, phase, date, dry_run):
                          "is_entry": v.get("is_entry"), "sleeve": p.get("sleeve"),
                          "setup": (p.get("meta") or {}).get("setup"), "price": p.get("price"),
                          "stop_price": p.get("stop_price"), "exit_reason": p.get("reason") or (p.get("meta") or {}).get("exit_reason"),
-                         "parent_key": p.get("parent_key")})
+                         "parent_key": p.get("parent_key"), "precleared": bool(p.get("precleared")),
+                         "conditional": bool((p.get("meta") or {}).get("conditional")),
+                         "preclear_id": (p.get("meta") or {}).get("preclear_id")})
         action = v["dominant_action"] if v["verdict"] == "VETO" else v["verdict"]
         decisions.append(ledger.decision(phase, action, proposal_id=v["proposal_id"], symbol=v["symbol"],
                                          side=v["side"], qty=v["adjusted_qty"], rule_ids=failed,
@@ -296,8 +300,12 @@ def gate_all(proposals, state, policy, phase, date, dry_run):
                                          reason=v["no_send_reason"], extra={"sleeve": p.get("sleeve"),
                                                                           "may_send": v["may_send"],
                                                                           "synthetic_data": p.get("synthetic_data", False),
+                                                                          "precleared": bool(p.get("precleared")),
+                                                                          "conditional": bool((p.get("meta") or {}).get("conditional")),
                                                                           "now_ts": state.get("now_ts"),
                                                                           "risk_verdict": v}))
+        if (p.get("meta") or {}).get("conditional"):
+            continue                          # not a trade yet: shadowed when it triggers (or would have)
         shadow.shadow_append({"proposal_id": p["proposal_id"], "symbol": p["symbol"], "side": p["side"],
                               "qty": p["qty"], "entry_price": p["price"], "stop": p.get("stop_price"),
                               "sleeve": p.get("sleeve"), "unfiltered": True,
@@ -351,6 +359,10 @@ def run_phase(args):
             state["reconcile_hold"] = True
     umeta = U.universe_meta(universe)
     phase = args.phase
+    pc_path = Path(getattr(args, "preclear_file", None) or vpre.path_for(ledger.ROOT, et_date))
+    pc_doc = vpre.load(pc_path) if phase not in ("premarket", "preclear") else None
+    pc_watch = [i["symbol"] for i in (pc_doc or {}).get("intents", []) if i["status"] in (vpre.ARMED, vpre.VETOED)
+                and i.get("would_trigger") is None]
     proposals, extra = [], {}
     preflight = accounts_preflight(getattr(args, "accounts", None), policy, date) if phase == "premarket" else None
 
@@ -367,6 +379,18 @@ def run_phase(args):
         baselines = {c: U.avg_first5_volume(market["intraday"].get(c), 14) for c in U.stock_codes(universe)}
         extra = {"watchlist": universe.get("watchlist_name"), "rvol_baselines_computed": len([v for v in baselines.values() if v]),
                  "regime_inputs_note": "VIX source UNCONFIRMED live; synthetic/offline labelled"}
+    elif phase == "preclear":
+        syms = list(dict.fromkeys(U.stock_codes(universe) + ["SPY", "QQQ", "VIX"]))
+        market = load_market(syms, policy, want_intraday=True, want_daily=True, moomoo_dir=args.moomoo_dir, now=dt)
+        market.update({"universe": universe, "universe_meta": umeta, "state": state})
+        state["regime"] = compute_regime(market["daily"], umeta, policy, state)
+        market["state"] = state
+        market["orb_candidates"] = U.stock_codes(universe)
+        proposals += vpre.candidates(market, policy)
+        reporting = args.reporting.split(",") if args.reporting else []
+        if reporting:
+            market["event_candidates"] = event_candidates(market, policy, reporting)
+            proposals += sleeve_event.generate(market, policy)
     elif phase in ("orb", "monitor"):
         syms = U.stock_codes(universe) + policy["sleeves"]["B"]["symbols"] + ["QQQ", "VIX"]
         syms = list(dict.fromkeys(syms))
@@ -374,14 +398,7 @@ def run_phase(args):
         market.update({"universe": universe, "universe_meta": umeta, "state": state})
         state["regime"] = compute_regime(market["daily"], umeta, policy, state)
         market["state"] = state
-        if phase == "orb":
-            market["orb_candidates"] = U.stock_codes(universe)
-            proposals += sleeve_orb.generate(market, policy)
-            reporting = args.reporting.split(",") if args.reporting else []
-            if reporting:
-                market["event_candidates"] = event_candidates(market, policy, reporting)
-                proposals += sleeve_event.generate(market, policy)
-        else:
+        if phase == "monitor":
             proposals += sleeve_index_momentum.generate(market, policy)
     elif phase == "swing":
         syms = U.stock_codes(universe) + ["SPY", "QQQ", "VIX"] + universe.get("groups", {}).get("spdr_sectors", [])
@@ -411,7 +428,8 @@ def run_phase(args):
                                                reason="flat_by_close", session=state["session"]))
         extra = {"flatten_deadline_et": vcal.flatten_deadline_et(dt, cal, "A")}
     elif phase == "stops" and book.intents:
-        codes = [risk_gate.split_symbol(p.get("symbol"))[1] for p in state["positions"]] or ["SPY"]
+        codes = list(dict.fromkeys([risk_gate.split_symbol(p.get("symbol"))[1] for p in state["positions"]]
+                                   + pc_watch)) or ["SPY"]
         market = load_market(codes, policy, want_intraday=True, want_daily=False, moomoo_dir=args.moomoo_dir, now=dt)
         market["universe_meta"] = umeta
         extra = {"stops_checked": len(book.soft_stops(acct)), "soft_stops": book.soft_stops(acct),
@@ -419,7 +437,7 @@ def run_phase(args):
     elif phase == "stops":
         stops_file = ROOT / "state" / "stops.json"
         stops = json.loads(stops_file.read_text()) if stops_file.exists() else []
-        codes = [risk_gate.split_symbol(s.get("symbol"))[1] for s in stops] or ["SPY"]
+        codes = list(dict.fromkeys([risk_gate.split_symbol(s.get("symbol"))[1] for s in stops] + pc_watch)) or ["SPY"]
         market = load_market(codes, policy, want_intraday=True, want_daily=False, moomoo_dir=args.moomoo_dir, now=dt)
         market["universe_meta"] = umeta
         triggered = []
@@ -449,6 +467,22 @@ def run_phase(args):
     if getattr(args, "quotes", None) and not skip_reason:
         market.setdefault("quotes", {}).update(moomoo_quotes(args.quotes, state["session"]))
     synthetic_data = market.get("sources", {}).get("synthetic", 0) > 0
+    pc_events = []
+    if pc_doc and not skip_reason:
+        market.setdefault("state", state)
+        pc_props, pc_events = vpre.step(pc_doc, market, policy, dt, state)
+        proposals += pc_props
+        for e in pc_events:
+            if e["event"] == "preclear_would_trigger":
+                shadow.shadow_append({"proposal_id": f"preclear:{e['id']}", "symbol": f"US.{e['symbol']}",
+                                      "side": e["side"], "qty": e["qty"], "entry_price": e["price"],
+                                      "stop": e["stop"], "sleeve": e["sleeve"], "unfiltered": True,
+                                      "vetoed_at_preclear": e["reason"], "label": pc_doc.get("label"),
+                                      "synthetic_data": synthetic_data}, date=date)
+            ledger.append(ledger.decision(phase, e["event"].upper(), reason=e.get("reason"),
+                                          extra={**e, "label": pc_doc.get("label")}), date=date)
+        vpre.save(pc_path, pc_doc)
+        extra["preclear"] = vpre.summary(pc_doc)
     if rehearsal and getattr(args, "probe", None) and phase in ("orb", "monitor") and not skip_reason \
             and not any(p.get("is_entry", True) for p in proposals):
         pp = probe_proposal(market, state, args.probe)
@@ -488,15 +522,29 @@ def run_phase(args):
                 v["no_send_reason"] = "reconcile mismatch -> HOLD new entries"
         n_may_send = sum(1 for v in verdicts if v["may_send"])
     new_intents = []
+    if phase == "preclear" and not skip_reason:
+        cond = [p for p in proposals if (p.get("meta") or {}).get("conditional")]
+        prior = vpre.load(pc_path)
+        if prior and prior.get("intents"):
+            extra["preclear"] = {**vpre.summary(prior), "note": "already armed today; not re-armed"}
+        else:
+            pc_doc = {"et_date": et_date, "armed_now_et": state["now_et"], "label": getattr(args, "label", None),
+                      "regime": state["regime"], "synthetic_data": synthetic_data,
+                      "intents": vpre.arm(cond, verdicts, et_date, dt, policy, synthetic_data,
+                                          getattr(args, "label", None))}
+            vpre.save(pc_path, pc_doc)
+            extra["preclear"] = vpre.summary(pc_doc)
+        extra["preclear_path"] = str(pc_path)
     if rehearsal:
         slot = vcal.to_et(dt).strftime("%H") + ("00" if vcal.to_et(dt).minute < 30 else "30")
         force = int(policy["rehearsal"]["force_qty"])
         for v in verdicts:
-            if not v["may_send"]:
+            if not v["may_send"] or v.get("conditional"):
                 continue
             if v.get("is_entry"):
                 code = risk_gate.split_symbol(v["symbol"])[1]
-                key = execution.make_key(et_date, phase, code, slot, "p" if v.get("setup") == "PROBE" else "")
+                key = (execution.make_key(et_date, "orb", code, "1") if v.get("precleared") else
+                       execution.make_key(et_date, phase, code, slot, "p" if v.get("setup") == "PROBE" else ""))
                 px = round(float(v["price"]) * (1.001 if v["side"] == "BUY" else 0.999), 2)
                 it, new = book.create_entry(key=key, account_id=acct, symbol=code, side=v["side"],
                                             qty=min(force, v["adjusted_qty"]), price=px,
@@ -515,6 +563,8 @@ def run_phase(args):
         book.save()
     if not proposals:
         action = "NO_ACTION"
+    elif phase == "preclear" and all((p.get("meta") or {}).get("conditional") for p in proposals):
+        action = "PRECLEARED"
     elif rehearsal and book.outbox():
         action = "OUTBOX_READY"               # rehearsal: practice account, 1 share
     elif n_may_send:
@@ -577,6 +627,8 @@ def main(argv=None):
     ap.add_argument("--broker", help="dir with raw sim_trade_position_list (positions.json) and "
                                      "sim_trade_history_order_list (orders.json): rebuild state from the broker")
     ap.add_argument("--quotes", help="raw quote_stock_quote JSON; overrides bar-close quotes")
+    ap.add_argument("--label", help="label stored on preclear intents (e.g. REPLAY)")
+    ap.add_argument("--preclear-file", help="preclear intents doc (default state/preclear/<et_date>.json)")
     args = ap.parse_args(argv)
     import time
     t0 = time.time()

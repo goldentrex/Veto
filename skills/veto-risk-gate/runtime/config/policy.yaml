@@ -329,8 +329,15 @@ baselines:
 # ---------------------------------------------------------------------------
 # Jev / fastjudge (WINNING_PLAN 6). Thresholds live here; veto/downsize only.
 # ---------------------------------------------------------------------------
+preclear:
+  # 09:36 conditional ORB intents (scripts/veto/preclear.py); 09:46 orb + stops runs check closed bars only.
+  expiry_et: "10:15"          # ARMED intents not triggered by then are logged EXPIRED
+  require_review: true        # analyst + red_team verdicts must be recorded before a trigger is handed on
+  trigger_mode: "first_bar"   # backtest-faithful: only the first 5-min bar after the 15-min range counts
+  max_armed: 10               # sleeve A top_n applies among actual breakouts, so more names are armed
+
 fanout:
-  max_per_day: 6   # analyst/red-team fan-outs per trading day; excess entries HOLD (docs/cloud-test-runs.md)
+  max_per_day: 6   # analyst/red-team fan-outs per trading day; excess entries HOLD; precleared triggers do not count
 
 fastjudge:
   timeout_seconds: 2

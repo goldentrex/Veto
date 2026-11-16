@@ -177,3 +177,10 @@ on all other templates; the CLI is the local alternative. Neither is installed t
 - H1 frequency: A+C backtests to 0.38 trades/day and 1.69 tickers/week (3+ tickers in 5 of 13 weeks).
   Default: no parameter changed; R4/day-1 check stays the guard. Question: add a core_beta SPY/QQQ leg on day 1
   to satisfy >=3 tickers, or accept the risk?
+- H3 trigger timing: with soft stops the OR is 15 min, so the first breakout bar (09:45) is only closed at 09:50,
+  after the 09:46 orb run. Default: backtest-faithful first post-OR bar; orb at 09:46 logs "waiting", the
+  09:50/09:51 stops run triggers or expires. Question: move orb to 09:51 so the trigger lands in the orb run?
+- H3 top_n: the backtest takes the top 4 by RVOL among names that broke out, so preclear arms up to 10 names
+  (max_armed) and cuts at trigger time. Default: reviewers see up to 10 intents in one fan-out.
+- H3 replay: Nov 16 armed 0 intents (max RVOL 1.39 AAPL < 1.5, regime DEFENSE). Default: also replayed Nov 13
+  and Nov 4 to exercise the path; reviews skipped in the gate_pinned variant (no LLM in a replay).

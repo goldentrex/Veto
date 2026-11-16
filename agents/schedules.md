@@ -16,7 +16,8 @@ credentials. Keep the competition account read-only and all schedules manual unt
 | Phase | Cron (go-live) | ET | Template | Model (price ×) | timeout_ms | Runs/day |
 | :-- | :-- | :-- | :-- | :-- | --: | --: |
 | premarket | `15 9 * * 1-5` | 09:15 | veto-desk-chief | ultimate/high (0.4) | 600000 | 1 |
-| orb | `46 9 * * 1-5` | 09:46 | veto-desk-chief | ultimate/high (0.4) | 600000 | 1 |
+| preclear | `36 9 * * 1-5` | 09:36 | veto-desk-chief | ultimate/high (0.4) | 600000 | 1 |
+| orb | `46 9 * * 1-5` | 09:46 | veto-desk-chief-lite | qfmodel/medium (0.04) | 300000 | 1 |
 | monitor | `0,30 10-15 * * 1-5` | :00/:30 | veto-desk-chief-lite | qfmodel/medium (0.04) | 300000 | 12 |
 | swing | `30 15 * * 1-5` | 15:30 | veto-desk-chief | ultimate/high (0.4) | 600000 | 1 |
 | flatten | `50 15 * * 1-5` | 15:50 | veto-desk-chief-lite | qfmodel/medium (0.04) | 300000 | 1 |
@@ -35,8 +36,11 @@ after `2026-11-27T13:15-05:00`.
 session, even though `cycle.py` exits without needing judgment unless a soft stop is hit. Keep it
 **manual (or paused)** unless `state/stops.json` holds an open position.
 
-ORB differs from the original 09:36 plan: unsupported resting stops require a completed 15-minute
-opening range, so the shipped draft runs at 09:46. No live schedule was changed.
+ORB is split (H3). `preclear` at 09:36 arms conditional intents (trigger, limit, size, stop, expiry
+10:15) and is the only ORB fan-out; analyst and red team record verdicts with `scripts/preclear.py review`.
+`orb` at 09:46 and the 5-min `stops` runs check closed bars only: the trigger is the first 5-min bar after
+the 15-minute range (09:45 bar, closed 09:50), the backtest rule. Only TRIGGERED intents go to the Guard;
+the rest are logged EXPIRED with a reason. No live schedule was changed.
 
 ## Why "create manual, then patch to cron"
 The schedules API has **no create-paused field**, so a new schedule is `active` at once. Creating

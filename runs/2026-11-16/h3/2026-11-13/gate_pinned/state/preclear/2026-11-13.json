@@ -1,0 +1,60 @@
+{
+ "et_date": "2026-11-13",
+ "armed_now_et": "09:36",
+ "label": "REPLAY",
+ "regime": "DEFENSE",
+ "synthetic_data": false,
+ "intents": [
+  {
+   "id": "1113-orb-NVDA",
+   "symbol": "NVDA",
+   "side": "SELL",
+   "sleeve": "A",
+   "trigger": 165.38,
+   "limit": 165.21,
+   "qty": 13,
+   "preclear_qty": 13,
+   "stop": 167.69,
+   "expiry_et": "10:15",
+   "or_minutes": 15,
+   "atr14": 9.854979143682591,
+   "rvol": 1.579,
+   "risk_mult": 0.125,
+   "status": "EXPIRED",
+   "reason": "first bar after the opening range (09:45) closed 162.28500366210938 vs level 162.19: no breakout",
+   "gate": {
+    "verdict": "APPROVE",
+    "failed_rules": [],
+    "may_send": false,
+    "no_send_reason": "trading_enabled=false (kill switch)"
+   },
+   "review": {
+    "analyst": null,
+    "red_team": null
+   },
+   "proposal_id": "P0002",
+   "armed_ts": 1794580560.0,
+   "synthetic_data": false,
+   "label": "REPLAY",
+   "checks": [
+    {
+     "now_et": "09:46",
+     "result": "waiting",
+     "bars": 3,
+     "or_complete": false
+    },
+    {
+     "now_et": "09:51",
+     "result": "no_break",
+     "bar_et": "09:45",
+     "bar_close": 162.28500366210938,
+     "level": 162.19,
+     "or_high": 170.0,
+     "or_low": 162.19000244140625,
+     "or_mid": 166.09500122070312
+    }
+   ],
+   "would_trigger": null
+  }
+ ]
+}

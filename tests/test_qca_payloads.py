@@ -70,7 +70,7 @@ def test_no_secrets_only_placeholders(built):
 
 def test_schedules_created_manual_then_cron(built):
     sch = built[1]
-    assert set(sch) == {"premarket", "orb", "monitor", "swing", "flatten", "postmortem", "stops"}
+    assert set(sch) == {"premarket", "preclear", "orb", "monitor", "swing", "flatten", "postmortem", "stops"}
     for phase, s in sch.items():
         c = s["create"]
         assert c["trigger_policy"] == {"type": "manual"}, phase
@@ -86,14 +86,21 @@ def test_schedules_created_manual_then_cron(built):
 
 def test_strong_phases_use_strong_template(built):
     sch = built[1]
-    for phase in ("premarket", "orb", "swing"):
+    for phase in ("premarket", "preclear", "swing"):
         assert sch[phase]["template"] == "veto-desk-chief"
-    for phase in ("monitor", "stops", "flatten", "postmortem"):
+    for phase in ("orb", "monitor", "stops", "flatten", "postmortem"):
         assert sch[phase]["template"] == "veto-desk-chief-lite"
 
 
 def test_orb_waits_for_fifteen_minute_range(built):
     assert built[1]["orb"]["go_live"]["trigger_policy"]["expression"] == "46 9 * * 1-5"
+    assert built[1]["preclear"]["go_live"]["trigger_policy"]["expression"] == "36 9 * * 1-5"
+
+
+def test_orb_phase_has_no_fanout_and_preclear_records_reviews(built):
+    orb = built[1]["orb"]["create"]["initial_events"][0]["content"]
+    pre = built[1]["preclear"]["create"]["initial_events"][0]["content"]
+    assert "No analyst or red-team call" in orb and "scripts/preclear.py review" in pre
 
 
 def test_written_files_match_build(built):

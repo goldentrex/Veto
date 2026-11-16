@@ -1,0 +1,285 @@
+"""H3: pre-cleared ORB intents (09:36 preclear -> 09:46+ closed-bar trigger checks, no fan-out)."""
+import argparse
+import copy
+import json
+from datetime import datetime
+
+import pandas as pd
+import pytest
+import yaml
+
+import cycle
+import risk_gate as rg
+from veto import calendar as vcal, ledger, preclear as vp
+from test_risk_gate import base_state
+
+
+def et(s):
+    return datetime.fromisoformat(s).replace(tzinfo=vcal.ET)
+
+
+def frame(today_bars, prior_first_vol=1000.0, date="2026-11-17"):
+    """3 prior sessions (first-bar volume baseline) + today's 5-min bars [(o,h,l,c,v), ...] from 09:30."""
+    rows, idx = [], []
+    for d in ("2026-11-12", "2026-11-13", "2026-11-16"):
+        for k in range(3):
+            idx.append(pd.Timestamp(f"{d} 09:30", tz=vcal.ET) + pd.Timedelta(minutes=5 * k))
+            rows.append((100, 100.5, 99.5, 100, prior_first_vol))
+    for k, b in enumerate(today_bars):
+        idx.append(pd.Timestamp(f"{date} 09:30", tz=vcal.ET) + pd.Timedelta(minutes=5 * k))
+        rows.append(b)
+    return pd.DataFrame(rows, columns=["open", "high", "low", "close", "volume"], index=pd.DatetimeIndex(idx))
+
+
+def daily():
+    idx = pd.date_range("2026-10-20", periods=20, freq="B", tz=vcal.ET)
+    return pd.DataFrame({"open": 100.0, "high": 102.0, "low": 98.0, "close": 100.0, "volume": 1e6}, index=idx)
+
+
+@pytest.fixture
+def policy():
+    p = rg.load_policy()
+    p["accounts"]["competition_id"] = "COMP123"
+    return p
+
+
+def market(df_by_code, now, regime="FULL"):
+    state = {"regime": regime, "total_equity": 100000.0, "account_id": "COMP123", "session": "regular",
+             "now_ts": now.timestamp(), "positions": []}
+    return {"state": state, "intraday": df_by_code, "daily": {c: daily() for c in df_by_code},
+            "quotes": {c: {"price": float(d["close"].iloc[-1]), "quote_ts": now.timestamp(), "market_cap": 3e12}
+                       for c, d in df_by_code.items()},
+            "orb_candidates": list(df_by_code)}
+
+
+BULL_FIRST = (100.0, 101.0, 99.9, 100.9, 3000.0)          # RVOL 3, bullish opening candle
+
+
+def armed_doc(policy, now="2026-11-17T09:36", bars=(BULL_FIRST,), clear=True):
+    m = market({"NVDA": frame(list(bars))}, et(now))
+    props = vp.candidates(m, policy)
+    verdicts = [{"proposal_id": p["proposal_id"], "verdict": "APPROVE", "adjusted_qty": p["qty"],
+                 "failed_rules": [], "may_send": False} for p in props]
+    doc = {"et_date": "2026-11-17", "intents": vp.arm(props, verdicts, "2026-11-17", et(now), policy)}
+    if clear:
+        for it in doc["intents"]:
+            vp.review(doc, it["id"], "analyst", "CLEAR")
+            vp.review(doc, it["id"], "red_team", "CLEAR")
+    return doc, m
+
+
+def test_candidates_are_conditional_at_provisional_or_high(policy):
+    doc, _ = armed_doc(policy)
+    it = doc["intents"][0]
+    assert it["id"] == "1117-orb-NVDA" and it["side"] == "BUY" and it["status"] == vp.ARMED
+    assert it["trigger"] == 101.0 and it["limit"] == round(101.0 * 1.001, 2) and it["stop"] < 101.0
+    assert it["expiry_et"] == "10:15" and it["or_minutes"] == 15 and it["qty"] >= 1
+
+
+def test_low_rvol_or_lockdown_gives_no_candidate(policy):
+    m = market({"NVDA": frame([(100, 101, 99.9, 100.9, 1200.0)])}, et("2026-11-17T09:36"))
+    assert vp.candidates(m, policy) == []
+    m = market({"NVDA": frame([BULL_FIRST])}, et("2026-11-17T09:36"), regime="LOCKDOWN")
+    assert vp.candidates(m, policy) == []
+
+
+def test_gate_veto_arms_as_vetoed(policy):
+    m = market({"NVDA": frame([BULL_FIRST])}, et("2026-11-17T09:36"))
+    props = vp.candidates(m, policy)
+    v = [{"proposal_id": props[0]["proposal_id"], "verdict": "VETO", "adjusted_qty": 0, "failed_rules": ["R1"]}]
+    it = vp.arm(props, v, "2026-11-17", et("2026-11-17T09:36"), policy)[0]
+    assert it["status"] == vp.VETOED and "R1" in it["reason"]
+
+
+def test_waits_until_first_post_range_bar_has_closed(policy):
+    bars = [BULL_FIRST, (100.9, 101.2, 100.5, 101.1, 900), (101.1, 101.3, 100.8, 101.2, 800),
+            (101.2, 102.0, 101.1, 101.9, 900)]
+    doc, _ = armed_doc(policy, bars=bars[:1])
+    m = market({"NVDA": frame(bars)}, et("2026-11-17T09:46"))
+    props, ev = vp.step(doc, m, policy, et("2026-11-17T09:46"), m["state"])
+    assert props == [] and ev == [] and doc["intents"][0]["status"] == vp.ARMED
+    assert doc["intents"][0]["checks"][-1]["result"] == "waiting"
+
+
+def test_triggered_on_closed_bar_hands_precleared_proposal(policy):
+    bars = [BULL_FIRST, (100.9, 101.2, 100.5, 101.1, 900), (101.1, 101.3, 100.8, 101.2, 800),
+            (101.2, 102.0, 101.1, 101.9, 900)]
+    doc, _ = armed_doc(policy, bars=bars[:1])
+    m = market({"NVDA": frame(bars)}, et("2026-11-17T09:51"))
+    props, ev = vp.step(doc, m, policy, et("2026-11-17T09:51"), m["state"])
+    it = doc["intents"][0]
+    assert it["status"] == vp.TRIGGERED and it["handed"] and ev[0]["level"] == 101.3
+    assert len(props) == 1 and props[0]["precleared"] and props[0]["price"] == 101.9
+    assert props[0]["qty"] <= it["qty"] and props[0]["stop_price"] >= it["stop"]
+    assert props[0]["meta"]["limit"] == round(101.9 * 1.001, 2)
+    again, _ = vp.step(doc, m, policy, et("2026-11-17T09:56"), m["state"])
+    assert again == []                                  # one hand-off per intent
+
+
+def test_no_break_on_first_bar_expires_with_reason(policy):
+    bars = [BULL_FIRST, (100.9, 101.2, 100.5, 101.1, 900), (101.1, 101.3, 100.8, 101.2, 800),
+            (101.2, 101.3, 100.9, 101.0, 900), (101.0, 103.0, 101.0, 102.9, 900)]
+    doc, _ = armed_doc(policy, bars=bars[:1])
+    m = market({"NVDA": frame(bars)}, et("2026-11-17T09:56"))
+    props, ev = vp.step(doc, m, policy, et("2026-11-17T09:56"), m["state"])
+    it = doc["intents"][0]
+    assert props == [] and it["status"] == vp.EXPIRED and "09:45" in it["reason"] and "no breakout" in it["reason"]
+    assert ev[0]["event"] == "preclear_expired"
+
+
+def test_unreached_intent_expires_at_1015(policy):
+    doc, _ = armed_doc(policy)
+    m = market({"NVDA": frame([BULL_FIRST])}, et("2026-11-17T10:15"))
+    props, ev = vp.step(doc, m, policy, et("2026-11-17T10:15"), m["state"])
+    assert props == [] and doc["intents"][0]["status"] == vp.EXPIRED
+    assert doc["intents"][0]["reason"] == "not triggered by 10:15 ET expiry"
+
+
+def test_missing_review_blocks_hand_off(policy):
+    bars = [BULL_FIRST, (100.9, 101.2, 100.5, 101.1, 900), (101.1, 101.3, 100.8, 101.2, 800),
+            (101.2, 102.0, 101.1, 101.9, 900)]
+    doc, _ = armed_doc(policy, bars=bars[:1], clear=False)
+    vp.review(doc, "1117-orb-NVDA", "analyst", "CLEAR")
+    m = market({"NVDA": frame(bars)}, et("2026-11-17T09:51"))
+    props, _ = vp.step(doc, m, policy, et("2026-11-17T09:51"), m["state"])
+    assert props == [] and doc["intents"][0]["reason"] == "review missing: red_team"
+
+
+def test_reviews_only_veto_or_downsize(policy):
+    doc, _ = armed_doc(policy, clear=False)
+    q0 = doc["intents"][0]["qty"]
+    vp.review(doc, "1117-orb-NVDA", "analyst", "DOWNSIZE", qty=q0 + 50)
+    assert doc["intents"][0]["qty"] == q0
+    vp.review(doc, "1117-orb-NVDA", "analyst", "DOWNSIZE", qty=1)
+    assert doc["intents"][0]["qty"] == 1
+    vp.review(doc, "1117-orb-NVDA", "red_team", "VETO", note="earnings tonight")
+    assert doc["intents"][0]["status"] == vp.VETOED and "red_team VETO" in doc["intents"][0]["reason"]
+    with pytest.raises(ValueError):
+        vp.review(doc, "1117-orb-NVDA", "guard", "CLEAR")
+
+
+def test_vetoed_intent_records_would_trigger_for_shadow(policy):
+    bars = [BULL_FIRST, (100.9, 101.2, 100.5, 101.1, 900), (101.1, 101.3, 100.8, 101.2, 800),
+            (101.2, 102.0, 101.1, 101.9, 900)]
+    doc, _ = armed_doc(policy, bars=bars[:1], clear=False)
+    vp.review(doc, "1117-orb-NVDA", "red_team", "VETO", note="x")
+    m = market({"NVDA": frame(bars)}, et("2026-11-17T09:51"))
+    props, ev = vp.step(doc, m, policy, et("2026-11-17T09:51"), m["state"])
+    assert props == [] and doc["intents"][0]["would_trigger"] is True
+    assert ev[0]["event"] == "preclear_would_trigger" and ev[0]["price"] == 101.9
+
+
+def test_short_side_only_in_defense(policy):
+    bear = (100.0, 100.1, 99.0, 99.1, 3000.0)
+    m = market({"NVDA": frame([bear])}, et("2026-11-17T09:36"))
+    assert vp.candidates(m, policy) == []                         # FULL: longs only
+    m = market({"NVDA": frame([bear])}, et("2026-11-17T09:36"), regime="DEFENSE")
+    props = vp.candidates(m, policy)
+    if props:                                                    # policy may disable A shorts in DEFENSE
+        assert props[0]["side"] == "SELL" and props[0]["stop_price"] > props[0]["price"]
+
+
+# --- cycle wiring ------------------------------------------------------------
+
+def args_for(phase, now, tmp_path, label=None, pinned=False):
+    pol, acct = cycle.ROOT / "config" / "policy.yaml", cycle.ROOT / "state" / "account.json"
+    if pinned:
+        pol, acct = tmp_path / "policy.yaml", tmp_path / "account.json"
+        p = rg.load_policy()
+        p["accounts"]["competition_id"] = "COMP123"
+        pol.write_text(yaml.safe_dump(p))
+        acct.write_text(json.dumps(base_state()))
+    return argparse.Namespace(phase=phase, now=now, offline=True, dry_run=True,
+                              account_state=str(acct), policy=str(pol), moomoo_dir=None,
+                              reporting=None, day1_end=False, orders=str(tmp_path / "orders.json"),
+                              label=label)
+
+
+def test_orb_phase_without_doc_proposes_nothing_and_never_calls_sleeve(tmp_path, monkeypatch):
+    monkeypatch.setattr(ledger, "ROOT", tmp_path)
+    monkeypatch.setattr(cycle.sleeve_orb, "generate", lambda *a: pytest.fail("orb must not originate"))
+    r = cycle.run_phase(args_for("orb", "2026-11-17T09:46:00-05:00", tmp_path, pinned=True))
+    assert r["n_proposals"] == 0 and r["phase"] == "orb"
+
+
+def test_preclear_then_orb_through_cycle(tmp_path, monkeypatch, policy):
+    monkeypatch.setattr(ledger, "ROOT", tmp_path)
+    bars = [BULL_FIRST, (100.9, 101.2, 100.5, 101.1, 900), (101.1, 101.3, 100.8, 101.2, 800),
+            (101.2, 102.0, 101.1, 101.9, 900)]
+
+    def fake_market(syms, pol, now=None, **kw):
+        n = sum(1 for k in range(len(bars)) if et(f"2026-11-17T09:{30 + 5 * k:02d}") + pd.Timedelta(minutes=5)
+                <= vcal.to_et(now))
+        df = frame(bars[:max(n, 1)])
+        return {"daily": {"NVDA": daily()}, "intraday": {"NVDA": df},
+                "quotes": {"NVDA": {"price": float(df["close"].iloc[-1]), "quote_ts": now.timestamp(),
+                                    "market_cap": 3e12}}, "sources": {"real": 1, "synthetic": 0}}
+    monkeypatch.setattr(cycle, "load_market", fake_market)
+    monkeypatch.setattr(cycle, "compute_regime", lambda *a: "FULL")
+    monkeypatch.setattr(cycle.U, "stock_codes", lambda u: ["NVDA"])
+    r = cycle.run_phase(args_for("preclear", "2026-11-17T09:36:00-05:00", tmp_path, label="TEST", pinned=True))
+    assert r["action"] in ("PRECLEARED", "BLOCKED_BY_GATE") and r["preclear"]["intents"][0]["id"] == "1117-orb-NVDA"
+    path = vp.path_for(tmp_path, "2026-11-17")
+    doc = vp.load(path)
+    for by in vp.REVIEWERS:
+        vp.review(doc, "1117-orb-NVDA", by, "CLEAR")
+    vp.save(path, doc)
+    r2 = cycle.run_phase(args_for("orb", "2026-11-17T09:46:00-05:00", tmp_path, pinned=True))
+    assert r2["n_proposals"] == 0 and r2["preclear"]["counts"] == {vp.ARMED: 1}
+    r3 = cycle.run_phase(args_for("stops", "2026-11-17T09:51:00-05:00", tmp_path, pinned=True))
+    assert r3["n_proposals"] == 1 and r3["preclear"]["counts"] == {vp.TRIGGERED: 1}
+    rows = ledger.read(date="2026-11-17")
+    assert any(x["action"] == "PRECLEAR_TRIGGERED" for x in rows)
+    assert cycle._fanouts_used("2026-11-17") == 0           # dry-run / disabled: nothing sendable, nothing counted
+
+
+def test_preclear_with_unpinned_account_arms_vetoed_and_shadows_would_trigger(tmp_path, monkeypatch):
+    monkeypatch.setattr(ledger, "ROOT", tmp_path)
+    shadows = []
+    monkeypatch.setattr(cycle.shadow, "shadow_append", lambda rec, **k: shadows.append(rec))
+    bars = [BULL_FIRST, (100.9, 101.2, 100.5, 101.1, 900), (101.1, 101.3, 100.8, 101.2, 800),
+            (101.2, 102.0, 101.1, 101.9, 900)]
+    monkeypatch.setattr(cycle, "load_market", lambda syms, pol, now=None, **kw: {
+        "daily": {"NVDA": daily()}, "intraday": {"NVDA": frame(bars if now.minute > 50 else bars[:1])},
+        "quotes": {}, "sources": {"real": 1, "synthetic": 0}})
+    monkeypatch.setattr(cycle, "compute_regime", lambda *a: "FULL")
+    monkeypatch.setattr(cycle.U, "stock_codes", lambda u: ["NVDA"])
+    cycle.run_phase(args_for("preclear", "2026-11-17T09:36:00-05:00", tmp_path))
+    r = cycle.run_phase(args_for("stops", "2026-11-17T09:51:00-05:00", tmp_path))
+    it = vp.load(vp.path_for(tmp_path, "2026-11-17"))["intents"][0]
+    assert it["status"] == vp.VETOED and "R1" in it["reason"] and it["would_trigger"] is True
+    assert r["n_proposals"] == 0 and shadows[-1]["proposal_id"] == "preclear:1117-orb-NVDA"
+
+
+def test_top_n_applies_among_breakouts_not_at_arming(policy):
+    pol = copy.deepcopy(policy)
+    pol["sleeves"]["A"]["top_n"] = 1
+    pol["preclear"] = {"require_review": False}
+    bars_hi = [BULL_FIRST, (100.9, 101.2, 100.5, 101.1, 900), (101.1, 101.3, 100.8, 101.2, 800),
+               (101.2, 101.3, 100.9, 101.0, 900)]                      # highest RVOL, no breakout
+    bars_lo = [(100.0, 101.0, 99.9, 100.9, 2000.0)] + bars_hi[1:3] + [(101.2, 102.0, 101.1, 101.9, 900)]
+    m36 = market({"NVDA": frame(bars_hi[:1]), "AMD": frame(bars_lo[:1])}, et("2026-11-17T09:36"))
+    props = vp.candidates(m36, pol)
+    assert [p["symbol"] for p in props] == ["US.NVDA", "US.AMD"]       # both armed despite top_n 1
+    v = [{"proposal_id": p["proposal_id"], "verdict": "APPROVE", "adjusted_qty": p["qty"]} for p in props]
+    doc = {"intents": vp.arm(props, v, "2026-11-17", et("2026-11-17T09:36"), pol)}
+    m51 = market({"NVDA": frame(bars_hi), "AMD": frame(bars_lo)}, et("2026-11-17T09:51"))
+    got, _ = vp.step(doc, m51, pol, et("2026-11-17T09:51"), m51["state"])
+    assert [p["symbol"] for p in got] == ["US.AMD"]
+
+
+def test_top_n_cut_among_simultaneous_breakouts(policy):
+    pol = copy.deepcopy(policy)
+    pol["sleeves"]["A"]["top_n"] = 1
+    pol["preclear"] = {"require_review": False}
+    up = [(100.9, 101.2, 100.5, 101.1, 900), (101.1, 101.3, 100.8, 101.2, 800), (101.2, 102.0, 101.1, 101.9, 900)]
+    a, b = [BULL_FIRST] + up, [(100.0, 101.0, 99.9, 100.9, 2000.0)] + up
+    m36 = market({"NVDA": frame(a[:1]), "AMD": frame(b[:1])}, et("2026-11-17T09:36"))
+    props = vp.candidates(m36, pol)
+    v = [{"proposal_id": p["proposal_id"], "verdict": "APPROVE", "adjusted_qty": p["qty"]} for p in props]
+    doc = {"intents": vp.arm(props, v, "2026-11-17", et("2026-11-17T09:36"), pol)}
+    m51 = market({"NVDA": frame(a), "AMD": frame(b)}, et("2026-11-17T09:51"))
+    got, ev = vp.step(doc, m51, pol, et("2026-11-17T09:51"), m51["state"])
+    assert [p["symbol"] for p in got] == ["US.NVDA"]
+    amd = next(i for i in doc["intents"] if i["symbol"] == "AMD")
+    assert amd["handed"] is False and amd["reason"].startswith("top_n")

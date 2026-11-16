@@ -118,6 +118,13 @@ def phase_prompt(phase: str) -> str:
         pre = ("First call mcp__Moomoo__sim_trade_account_list and write its raw JSON result to "
                "/tmp/accounts.json (accounts preflight; never pin or trade an account from it). ")
         acct = " --accounts /tmp/accounts.json"
+    if phase == "preclear":
+        pre = ("This is the only ORB fan-out: after the script arms intents, have veto-analyst and veto-red-team "
+               "review each ARMED intent and record each verdict with python3 scripts/preclear.py review "
+               "--id <ID> --by analyst|red_team --verdict CLEAR|DOWNSIZE|VETO [--qty N] --note '...'. ")
+    elif phase == "orb":
+        pre = ("No analyst or red-team call in this phase: the script checks pre-cleared intents on closed bars; "
+               "hand only TRIGGERED intents with may_send to veto-guard. ")
     return (f"VETO scheduled phase: {phase}. Follow your system prompt. {pre}Start with: "
             f"{BOOTSTRAP} && cd /data/workspace/veto && python3 scripts/cycle.py --phase {phase} "
             f"--account-state state/account.json{acct}. The script refuses on holidays and outside the "

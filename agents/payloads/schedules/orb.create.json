@@ -1,12 +1,12 @@
 {
  "identity_id": "idn_64deb1b25f2db2d259417839",
- "template_id": "tmpl_7651aa44c7f2615704129be3",
+ "template_id": "tmpl_a9ff9261855646915f620c82",
  "name": "veto-orb",
  "description": "VETO orb phase (09:46 ET, Mon-Fri)",
  "initial_events": [
   {
    "type": "user.message",
-   "content": "VETO scheduled phase: orb. Follow your system prompt. Start with: [ -f /data/workspace/veto/scripts/cycle.py ] || (mkdir -p /data/workspace/veto && base64 -d /data/workspace/veto-src-1e95765.b64.txt | tar xz -C /data/workspace/veto) && cd /data/workspace/veto && python3 scripts/cycle.py --phase orb --account-state state/account.json. The script refuses on holidays and outside the competition window; if it prints NO_ACTION, stop there, but always report accounts_preflight when present. Print compact JSON only."
+   "content": "VETO scheduled phase: orb. Follow your system prompt. No analyst or red-team call in this phase: the script checks pre-cleared intents on closed bars; hand only TRIGGERED intents with may_send to veto-guard. Start with: [ -f /data/workspace/veto/scripts/cycle.py ] || (mkdir -p /data/workspace/veto && base64 -d /data/workspace/veto-src-1e95765.b64.txt | tar xz -C /data/workspace/veto) && cd /data/workspace/veto && python3 scripts/cycle.py --phase orb --account-state state/account.json. The script refuses on holidays and outside the competition window; if it prints NO_ACTION, stop there, but always report accounts_preflight when present. Print compact JSON only."
   }
  ],
  "trigger_policy": {
@@ -16,13 +16,13 @@
   "session_mode": "new_session",
   "max_concurrent_runs": 1,
   "max_attempts": 1,
-  "timeout_ms": 600000
+  "timeout_ms": 300000
  },
  "environment_id": "env_00vp043td53408zps5c8",
  "metadata": {
   "project": "veto",
   "phase": "orb",
-  "model_tier": "strong",
+  "model_tier": "cheap",
   "live_cron": "46 9 * * 1-5",
   "delete_after": "2026-11-27T13:15:00-05:00"
  }

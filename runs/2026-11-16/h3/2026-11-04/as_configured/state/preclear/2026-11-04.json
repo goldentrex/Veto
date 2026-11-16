@@ -1,0 +1,221 @@
+{
+ "et_date": "2026-11-04",
+ "armed_now_et": "09:36",
+ "label": "REPLAY",
+ "regime": "DEFENSE",
+ "synthetic_data": false,
+ "intents": [
+  {
+   "id": "1104-orb-AMD",
+   "symbol": "AMD",
+   "side": "SELL",
+   "sleeve": "A",
+   "trigger": 476.5,
+   "limit": 476.02,
+   "qty": 0,
+   "preclear_qty": 3,
+   "stop": 485.24,
+   "expiry_et": "10:15",
+   "or_minutes": 15,
+   "atr14": 30.66824581561596,
+   "rvol": 4.846,
+   "risk_mult": 0.125,
+   "status": "VETOED",
+   "reason": "gate VETO: R1",
+   "gate": {
+    "verdict": "VETO",
+    "failed_rules": [
+     "R1"
+    ],
+    "may_send": false,
+    "no_send_reason": "verdict=VETO (VETO)"
+   },
+   "review": {
+    "analyst": null,
+    "red_team": null
+   },
+   "proposal_id": "P0002",
+   "armed_ts": 1793802960.0,
+   "synthetic_data": false,
+   "label": "REPLAY",
+   "checks": [
+    {
+     "now_et": "09:46",
+     "result": "waiting",
+     "bars": 3,
+     "or_complete": false
+    },
+    {
+     "now_et": "09:51",
+     "result": "no_break",
+     "bar_et": "09:45",
+     "bar_close": 510.1549987792969,
+     "level": 476.5,
+     "or_high": 508.0799865722656,
+     "or_low": 476.5,
+     "or_mid": 492.2899932861328
+    }
+   ],
+   "would_trigger": false
+  },
+  {
+   "id": "1104-orb-TSLA",
+   "symbol": "TSLA",
+   "side": "SELL",
+   "sleeve": "A",
+   "trigger": 375.5,
+   "limit": 375.12,
+   "qty": 0,
+   "preclear_qty": 8,
+   "stop": 379.29,
+   "expiry_et": "10:15",
+   "or_minutes": 15,
+   "atr14": 13.403083804870242,
+   "rvol": 2.095,
+   "risk_mult": 0.125,
+   "status": "VETOED",
+   "reason": "gate VETO: R1",
+   "gate": {
+    "verdict": "VETO",
+    "failed_rules": [
+     "R1"
+    ],
+    "may_send": false,
+    "no_send_reason": "verdict=VETO (VETO)"
+   },
+   "review": {
+    "analyst": null,
+    "red_team": null
+   },
+   "proposal_id": "P0004",
+   "armed_ts": 1793802960.0,
+   "synthetic_data": false,
+   "label": "REPLAY",
+   "checks": [
+    {
+     "now_et": "09:46",
+     "result": "waiting",
+     "bars": 3,
+     "or_complete": false
+    },
+    {
+     "now_et": "09:51",
+     "result": "no_break",
+     "bar_et": "09:45",
+     "bar_close": 382.2500915527344,
+     "level": 375.5,
+     "or_high": 383.07000732421875,
+     "or_low": 375.5000915527344,
+     "or_mid": 379.28504943847656
+    }
+   ],
+   "would_trigger": false
+  },
+  {
+   "id": "1104-orb-NVDA",
+   "symbol": "NVDA",
+   "side": "SELL",
+   "sleeve": "A",
+   "trigger": 200.94,
+   "limit": 200.74,
+   "qty": 0,
+   "preclear_qty": 16,
+   "stop": 202.87,
+   "expiry_et": "10:15",
+   "or_minutes": 15,
+   "atr14": 6.422435578860145,
+   "rvol": 1.945,
+   "risk_mult": 0.125,
+   "status": "VETOED",
+   "reason": "gate VETO: R1",
+   "gate": {
+    "verdict": "VETO",
+    "failed_rules": [
+     "R1"
+    ],
+    "may_send": false,
+    "no_send_reason": "verdict=VETO (VETO)"
+   },
+   "review": {
+    "analyst": null,
+    "red_team": null
+   },
+   "proposal_id": "P0001",
+   "armed_ts": 1793802960.0,
+   "synthetic_data": false,
+   "label": "REPLAY",
+   "checks": [
+    {
+     "now_et": "09:46",
+     "result": "waiting",
+     "bars": 3,
+     "or_complete": false
+    },
+    {
+     "now_et": "09:51",
+     "result": "no_break",
+     "bar_et": "09:45",
+     "bar_close": 205.36990356445312,
+     "level": 200.94,
+     "or_high": 206.60000610351562,
+     "or_low": 200.94000244140625,
+     "or_mid": 203.77000427246094
+    }
+   ],
+   "would_trigger": false
+  },
+  {
+   "id": "1104-orb-META",
+   "symbol": "META",
+   "side": "SELL",
+   "sleeve": "A",
+   "trigger": 629.98,
+   "limit": 629.35,
+   "qty": 0,
+   "preclear_qty": 4,
+   "stop": 636.54,
+   "expiry_et": "10:15",
+   "or_minutes": 15,
+   "atr14": 22.389769482737112,
+   "rvol": 1.688,
+   "risk_mult": 0.125,
+   "status": "VETOED",
+   "reason": "gate VETO: R1",
+   "gate": {
+    "verdict": "VETO",
+    "failed_rules": [
+     "R1"
+    ],
+    "may_send": false,
+    "no_send_reason": "verdict=VETO (VETO)"
+   },
+   "review": {
+    "analyst": null,
+    "red_team": null
+   },
+   "proposal_id": "P0003",
+   "armed_ts": 1793802960.0,
+   "synthetic_data": false,
+   "label": "REPLAY",
+   "checks": [
+    {
+     "now_et": "09:46",
+     "result": "waiting",
+     "bars": 3,
+     "or_complete": false
+    },
+    {
+     "now_et": "09:51",
+     "result": "no_break",
+     "bar_et": "09:45",
+     "bar_close": 631.1849975585938,
+     "level": 629.0,
+     "or_high": 643.0900268554688,
+     "or_low": 629.0,
+     "or_mid": 636.0450134277344
+    }
+   ],
+   "would_trigger": false
+  }
+ ]
+}

@@ -1,0 +1,29 @@
+{
+ "identity_id": "idn_64deb1b25f2db2d259417839",
+ "template_id": "tmpl_7651aa44c7f2615704129be3",
+ "name": "veto-preclear",
+ "description": "VETO preclear phase (09:36 ET, Mon-Fri)",
+ "initial_events": [
+  {
+   "type": "user.message",
+   "content": "VETO scheduled phase: preclear. Follow your system prompt. This is the only ORB fan-out: after the script arms intents, have veto-analyst and veto-red-team review each ARMED intent and record each verdict with python3 scripts/preclear.py review --id <ID> --by analyst|red_team --verdict CLEAR|DOWNSIZE|VETO [--qty N] --note '...'. Start with: [ -f /data/workspace/veto/scripts/cycle.py ] || (mkdir -p /data/workspace/veto && base64 -d /data/workspace/veto-src-1e95765.b64.txt | tar xz -C /data/workspace/veto) && cd /data/workspace/veto && python3 scripts/cycle.py --phase preclear --account-state state/account.json. The script refuses on holidays and outside the competition window; if it prints NO_ACTION, stop there, but always report accounts_preflight when present. Print compact JSON only."
+  }
+ ],
+ "trigger_policy": {
+  "type": "manual"
+ },
+ "execution": {
+  "session_mode": "new_session",
+  "max_concurrent_runs": 1,
+  "max_attempts": 1,
+  "timeout_ms": 600000
+ },
+ "environment_id": "env_00vp043td53408zps5c8",
+ "metadata": {
+  "project": "veto",
+  "phase": "preclear",
+  "model_tier": "strong",
+  "live_cron": "36 9 * * 1-5",
+  "delete_after": "2026-11-27T13:15:00-05:00"
+ }
+}

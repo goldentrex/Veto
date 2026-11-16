@@ -111,8 +111,8 @@ def test_synthetic_cycle_blocks_even_with_active_policy_and_fresh_proposal(tmp_p
         "daily": {}, "intraday": {}, "quotes": {}, "sources": {"real": 0, "synthetic": 1}})
     proposal = base_proposal()
     proposal["quote_ts"] = datetime.fromisoformat("2026-11-17T09:46:00-05:00").timestamp()
-    monkeypatch.setattr(cycle.sleeve_orb, "generate", lambda *args: [proposal])
-    result = cycle.run_phase(args_for("orb", "2026-11-17T09:46:00-05:00", account_file, policy_file))
+    monkeypatch.setattr(cycle.vpre, "candidates", lambda *args: [proposal])
+    result = cycle.run_phase(args_for("preclear", "2026-11-17T09:46:00-05:00", account_file, policy_file))
     assert result["n_proposals"] == 1
     assert result["n_may_send"] == 0
     assert result["action"] == "BLOCKED_BY_GATE"

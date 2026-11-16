@@ -1,0 +1,254 @@
+{
+ "date": "2026-11-16",
+ "label": "REPLAY",
+ "variants": [
+  {
+   "variant": "as_configured",
+   "steps": [
+    {
+     "now_et": "09:36",
+     "phase": "preclear",
+     "action": "NO_ACTION",
+     "synthetic_data": false,
+     "n_proposals": 0,
+     "verdicts": [],
+     "preclear": {
+      "date": "2026-11-16",
+      "label": "REPLAY",
+      "counts": {},
+      "intents": []
+     }
+    },
+    {
+     "now_et": "09:46",
+     "phase": "orb",
+     "action": "NO_ACTION",
+     "synthetic_data": false,
+     "n_proposals": 0,
+     "verdicts": [],
+     "preclear": {
+      "date": "2026-11-16",
+      "label": "REPLAY",
+      "counts": {},
+      "intents": []
+     }
+    },
+    {
+     "now_et": "09:51",
+     "phase": "stops",
+     "action": "NO_ACTION",
+     "synthetic_data": false,
+     "n_proposals": 0,
+     "verdicts": [],
+     "preclear": {
+      "date": "2026-11-16",
+      "label": "REPLAY",
+      "counts": {},
+      "intents": []
+     }
+    },
+    {
+     "now_et": "09:56",
+     "phase": "stops",
+     "action": "NO_ACTION",
+     "synthetic_data": false,
+     "n_proposals": 0,
+     "verdicts": [],
+     "preclear": {
+      "date": "2026-11-16",
+      "label": "REPLAY",
+      "counts": {},
+      "intents": []
+     }
+    },
+    {
+     "now_et": "10:01",
+     "phase": "stops",
+     "action": "NO_ACTION",
+     "synthetic_data": false,
+     "n_proposals": 0,
+     "verdicts": [],
+     "preclear": {
+      "date": "2026-11-16",
+      "label": "REPLAY",
+      "counts": {},
+      "intents": []
+     }
+    },
+    {
+     "now_et": "10:06",
+     "phase": "stops",
+     "action": "NO_ACTION",
+     "synthetic_data": false,
+     "n_proposals": 0,
+     "verdicts": [],
+     "preclear": {
+      "date": "2026-11-16",
+      "label": "REPLAY",
+      "counts": {},
+      "intents": []
+     }
+    },
+    {
+     "now_et": "10:11",
+     "phase": "stops",
+     "action": "NO_ACTION",
+     "synthetic_data": false,
+     "n_proposals": 0,
+     "verdicts": [],
+     "preclear": {
+      "date": "2026-11-16",
+      "label": "REPLAY",
+      "counts": {},
+      "intents": []
+     }
+    },
+    {
+     "now_et": "10:16",
+     "phase": "stops",
+     "action": "NO_ACTION",
+     "synthetic_data": false,
+     "n_proposals": 0,
+     "verdicts": [],
+     "preclear": {
+      "date": "2026-11-16",
+      "label": "REPLAY",
+      "counts": {},
+      "intents": []
+     }
+    }
+   ],
+   "final": {
+    "date": "2026-11-16",
+    "label": "REPLAY",
+    "counts": {},
+    "intents": []
+   },
+   "doc_path": "runs/2026-11-16/h3/2026-11-16/as_configured/state/preclear/2026-11-16.json"
+  },
+  {
+   "variant": "gate_pinned",
+   "steps": [
+    {
+     "now_et": "09:36",
+     "phase": "preclear",
+     "action": "NO_ACTION",
+     "synthetic_data": false,
+     "n_proposals": 0,
+     "verdicts": [],
+     "preclear": {
+      "date": "2026-11-16",
+      "label": "REPLAY",
+      "counts": {},
+      "intents": []
+     }
+    },
+    {
+     "now_et": "09:46",
+     "phase": "orb",
+     "action": "NO_ACTION",
+     "synthetic_data": false,
+     "n_proposals": 0,
+     "verdicts": [],
+     "preclear": {
+      "date": "2026-11-16",
+      "label": "REPLAY",
+      "counts": {},
+      "intents": []
+     }
+    },
+    {
+     "now_et": "09:51",
+     "phase": "stops",
+     "action": "NO_ACTION",
+     "synthetic_data": false,
+     "n_proposals": 0,
+     "verdicts": [],
+     "preclear": {
+      "date": "2026-11-16",
+      "label": "REPLAY",
+      "counts": {},
+      "intents": []
+     }
+    },
+    {
+     "now_et": "09:56",
+     "phase": "stops",
+     "action": "NO_ACTION",
+     "synthetic_data": false,
+     "n_proposals": 0,
+     "verdicts": [],
+     "preclear": {
+      "date": "2026-11-16",
+      "label": "REPLAY",
+      "counts": {},
+      "intents": []
+     }
+    },
+    {
+     "now_et": "10:01",
+     "phase": "stops",
+     "action": "NO_ACTION",
+     "synthetic_data": false,
+     "n_proposals": 0,
+     "verdicts": [],
+     "preclear": {
+      "date": "2026-11-16",
+      "label": "REPLAY",
+      "counts": {},
+      "intents": []
+     }
+    },
+    {
+     "now_et": "10:06",
+     "phase": "stops",
+     "action": "NO_ACTION",
+     "synthetic_data": false,
+     "n_proposals": 0,
+     "verdicts": [],
+     "preclear": {
+      "date": "2026-11-16",
+      "label": "REPLAY",
+      "counts": {},
+      "intents": []
+     }
+    },
+    {
+     "now_et": "10:11",
+     "phase": "stops",
+     "action": "NO_ACTION",
+     "synthetic_data": false,
+     "n_proposals": 0,
+     "verdicts": [],
+     "preclear": {
+      "date": "2026-11-16",
+      "label": "REPLAY",
+      "counts": {},
+      "intents": []
+     }
+    },
+    {
+     "now_et": "10:16",
+     "phase": "stops",
+     "action": "NO_ACTION",
+     "synthetic_data": false,
+     "n_proposals": 0,
+     "verdicts": [],
+     "preclear": {
+      "date": "2026-11-16",
+      "label": "REPLAY",
+      "counts": {},
+      "intents": []
+     }
+    }
+   ],
+   "final": {
+    "date": "2026-11-16",
+    "label": "REPLAY",
+    "counts": {},
+    "intents": []
+   },
+   "doc_path": "runs/2026-11-16/h3/2026-11-16/gate_pinned/state/preclear/2026-11-16.json"
+  }
+ ]
+}

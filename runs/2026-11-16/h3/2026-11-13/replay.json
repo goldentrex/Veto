@@ -1,0 +1,550 @@
+{
+ "date": "2026-11-13",
+ "label": "REPLAY",
+ "variants": [
+  {
+   "variant": "as_configured",
+   "steps": [
+    {
+     "now_et": "09:36",
+     "phase": "preclear",
+     "action": "PRECLEARED",
+     "synthetic_data": false,
+     "n_proposals": 1,
+     "verdicts": [
+      {
+       "symbol": "US.NVDA",
+       "side": "SELL",
+       "verdict": "VETO",
+       "adjusted_qty": 13,
+       "may_send": false,
+       "no_send_reason": "verdict=VETO (VETO)",
+       "failed_rules": [
+        "R1"
+       ],
+       "precleared": false,
+       "conditional": true
+      }
+     ],
+     "preclear": {
+      "date": "2026-11-13",
+      "label": "REPLAY",
+      "counts": {
+       "VETOED": 1
+      },
+      "intents": [
+       {
+        "id": "1113-orb-NVDA",
+        "side": "SELL",
+        "trigger": 165.38,
+        "limit": 165.21,
+        "qty": 0,
+        "stop": 167.69,
+        "status": "VETOED",
+        "reason": "gate VETO: R1",
+        "would_trigger": null,
+        "handed": null
+       }
+      ]
+     }
+    },
+    {
+     "now_et": "09:46",
+     "phase": "orb",
+     "action": "NO_ACTION",
+     "synthetic_data": false,
+     "n_proposals": 0,
+     "verdicts": [],
+     "preclear": {
+      "date": "2026-11-13",
+      "label": "REPLAY",
+      "counts": {
+       "VETOED": 1
+      },
+      "intents": [
+       {
+        "id": "1113-orb-NVDA",
+        "side": "SELL",
+        "trigger": 165.38,
+        "limit": 165.21,
+        "qty": 0,
+        "stop": 167.69,
+        "status": "VETOED",
+        "reason": "gate VETO: R1",
+        "would_trigger": null,
+        "handed": null
+       }
+      ]
+     }
+    },
+    {
+     "now_et": "09:51",
+     "phase": "stops",
+     "action": "NO_ACTION",
+     "synthetic_data": false,
+     "n_proposals": 0,
+     "verdicts": [],
+     "preclear": {
+      "date": "2026-11-13",
+      "label": "REPLAY",
+      "counts": {
+       "VETOED": 1
+      },
+      "intents": [
+       {
+        "id": "1113-orb-NVDA",
+        "side": "SELL",
+        "trigger": 165.38,
+        "limit": 165.21,
+        "qty": 0,
+        "stop": 167.69,
+        "status": "VETOED",
+        "reason": "gate VETO: R1",
+        "would_trigger": false,
+        "handed": null
+       }
+      ]
+     }
+    },
+    {
+     "now_et": "09:56",
+     "phase": "stops",
+     "action": "NO_ACTION",
+     "synthetic_data": false,
+     "n_proposals": 0,
+     "verdicts": [],
+     "preclear": {
+      "date": "2026-11-13",
+      "label": "REPLAY",
+      "counts": {
+       "VETOED": 1
+      },
+      "intents": [
+       {
+        "id": "1113-orb-NVDA",
+        "side": "SELL",
+        "trigger": 165.38,
+        "limit": 165.21,
+        "qty": 0,
+        "stop": 167.69,
+        "status": "VETOED",
+        "reason": "gate VETO: R1",
+        "would_trigger": false,
+        "handed": null
+       }
+      ]
+     }
+    },
+    {
+     "now_et": "10:01",
+     "phase": "stops",
+     "action": "NO_ACTION",
+     "synthetic_data": false,
+     "n_proposals": 0,
+     "verdicts": [],
+     "preclear": {
+      "date": "2026-11-13",
+      "label": "REPLAY",
+      "counts": {
+       "VETOED": 1
+      },
+      "intents": [
+       {
+        "id": "1113-orb-NVDA",
+        "side": "SELL",
+        "trigger": 165.38,
+        "limit": 165.21,
+        "qty": 0,
+        "stop": 167.69,
+        "status": "VETOED",
+        "reason": "gate VETO: R1",
+        "would_trigger": false,
+        "handed": null
+       }
+      ]
+     }
+    },
+    {
+     "now_et": "10:06",
+     "phase": "stops",
+     "action": "NO_ACTION",
+     "synthetic_data": false,
+     "n_proposals": 0,
+     "verdicts": [],
+     "preclear": {
+      "date": "2026-11-13",
+      "label": "REPLAY",
+      "counts": {
+       "VETOED": 1
+      },
+      "intents": [
+       {
+        "id": "1113-orb-NVDA",
+        "side": "SELL",
+        "trigger": 165.38,
+        "limit": 165.21,
+        "qty": 0,
+        "stop": 167.69,
+        "status": "VETOED",
+        "reason": "gate VETO: R1",
+        "would_trigger": false,
+        "handed": null
+       }
+      ]
+     }
+    },
+    {
+     "now_et": "10:11",
+     "phase": "stops",
+     "action": "NO_ACTION",
+     "synthetic_data": false,
+     "n_proposals": 0,
+     "verdicts": [],
+     "preclear": {
+      "date": "2026-11-13",
+      "label": "REPLAY",
+      "counts": {
+       "VETOED": 1
+      },
+      "intents": [
+       {
+        "id": "1113-orb-NVDA",
+        "side": "SELL",
+        "trigger": 165.38,
+        "limit": 165.21,
+        "qty": 0,
+        "stop": 167.69,
+        "status": "VETOED",
+        "reason": "gate VETO: R1",
+        "would_trigger": false,
+        "handed": null
+       }
+      ]
+     }
+    },
+    {
+     "now_et": "10:16",
+     "phase": "stops",
+     "action": "NO_ACTION",
+     "synthetic_data": false,
+     "n_proposals": 0,
+     "verdicts": [],
+     "preclear": {
+      "date": "2026-11-13",
+      "label": "REPLAY",
+      "counts": {
+       "VETOED": 1
+      },
+      "intents": [
+       {
+        "id": "1113-orb-NVDA",
+        "side": "SELL",
+        "trigger": 165.38,
+        "limit": 165.21,
+        "qty": 0,
+        "stop": 167.69,
+        "status": "VETOED",
+        "reason": "gate VETO: R1",
+        "would_trigger": false,
+        "handed": null
+       }
+      ]
+     }
+    }
+   ],
+   "final": {
+    "date": "2026-11-13",
+    "label": "REPLAY",
+    "counts": {
+     "VETOED": 1
+    },
+    "intents": [
+     {
+      "id": "1113-orb-NVDA",
+      "side": "SELL",
+      "trigger": 165.38,
+      "limit": 165.21,
+      "qty": 0,
+      "stop": 167.69,
+      "status": "VETOED",
+      "reason": "gate VETO: R1",
+      "would_trigger": false,
+      "handed": null
+     }
+    ]
+   },
+   "doc_path": "runs/2026-11-16/h3/2026-11-13/as_configured/state/preclear/2026-11-13.json"
+  },
+  {
+   "variant": "gate_pinned",
+   "steps": [
+    {
+     "now_et": "09:36",
+     "phase": "preclear",
+     "action": "PRECLEARED",
+     "synthetic_data": false,
+     "n_proposals": 1,
+     "verdicts": [
+      {
+       "symbol": "US.NVDA",
+       "side": "SELL",
+       "verdict": "APPROVE",
+       "adjusted_qty": 13,
+       "may_send": false,
+       "no_send_reason": "trading_enabled=false (kill switch)",
+       "failed_rules": [],
+       "precleared": false,
+       "conditional": true
+      }
+     ],
+     "preclear": {
+      "date": "2026-11-13",
+      "label": "REPLAY",
+      "counts": {
+       "ARMED": 1
+      },
+      "intents": [
+       {
+        "id": "1113-orb-NVDA",
+        "side": "SELL",
+        "trigger": 165.38,
+        "limit": 165.21,
+        "qty": 13,
+        "stop": 167.69,
+        "status": "ARMED",
+        "reason": null,
+        "would_trigger": null,
+        "handed": null
+       }
+      ]
+     }
+    },
+    {
+     "now_et": "09:46",
+     "phase": "orb",
+     "action": "NO_ACTION",
+     "synthetic_data": false,
+     "n_proposals": 0,
+     "verdicts": [],
+     "preclear": {
+      "date": "2026-11-13",
+      "label": "REPLAY",
+      "counts": {
+       "ARMED": 1
+      },
+      "intents": [
+       {
+        "id": "1113-orb-NVDA",
+        "side": "SELL",
+        "trigger": 165.38,
+        "limit": 165.21,
+        "qty": 13,
+        "stop": 167.69,
+        "status": "ARMED",
+        "reason": null,
+        "would_trigger": null,
+        "handed": null
+       }
+      ]
+     }
+    },
+    {
+     "now_et": "09:51",
+     "phase": "stops",
+     "action": "NO_ACTION",
+     "synthetic_data": false,
+     "n_proposals": 0,
+     "verdicts": [],
+     "preclear": {
+      "date": "2026-11-13",
+      "label": "REPLAY",
+      "counts": {
+       "EXPIRED": 1
+      },
+      "intents": [
+       {
+        "id": "1113-orb-NVDA",
+        "side": "SELL",
+        "trigger": 165.38,
+        "limit": 165.21,
+        "qty": 13,
+        "stop": 167.69,
+        "status": "EXPIRED",
+        "reason": "first bar after the opening range (09:45) closed 162.28500366210938 vs level 162.19: no breakout",
+        "would_trigger": null,
+        "handed": null
+       }
+      ]
+     }
+    },
+    {
+     "now_et": "09:56",
+     "phase": "stops",
+     "action": "NO_ACTION",
+     "synthetic_data": false,
+     "n_proposals": 0,
+     "verdicts": [],
+     "preclear": {
+      "date": "2026-11-13",
+      "label": "REPLAY",
+      "counts": {
+       "EXPIRED": 1
+      },
+      "intents": [
+       {
+        "id": "1113-orb-NVDA",
+        "side": "SELL",
+        "trigger": 165.38,
+        "limit": 165.21,
+        "qty": 13,
+        "stop": 167.69,
+        "status": "EXPIRED",
+        "reason": "first bar after the opening range (09:45) closed 162.28500366210938 vs level 162.19: no breakout",
+        "would_trigger": null,
+        "handed": null
+       }
+      ]
+     }
+    },
+    {
+     "now_et": "10:01",
+     "phase": "stops",
+     "action": "NO_ACTION",
+     "synthetic_data": false,
+     "n_proposals": 0,
+     "verdicts": [],
+     "preclear": {
+      "date": "2026-11-13",
+      "label": "REPLAY",
+      "counts": {
+       "EXPIRED": 1
+      },
+      "intents": [
+       {
+        "id": "1113-orb-NVDA",
+        "side": "SELL",
+        "trigger": 165.38,
+        "limit": 165.21,
+        "qty": 13,
+        "stop": 167.69,
+        "status": "EXPIRED",
+        "reason": "first bar after the opening range (09:45) closed 162.28500366210938 vs level 162.19: no breakout",
+        "would_trigger": null,
+        "handed": null
+       }
+      ]
+     }
+    },
+    {
+     "now_et": "10:06",
+     "phase": "stops",
+     "action": "NO_ACTION",
+     "synthetic_data": false,
+     "n_proposals": 0,
+     "verdicts": [],
+     "preclear": {
+      "date": "2026-11-13",
+      "label": "REPLAY",
+      "counts": {
+       "EXPIRED": 1
+      },
+      "intents": [
+       {
+        "id": "1113-orb-NVDA",
+        "side": "SELL",
+        "trigger": 165.38,
+        "limit": 165.21,
+        "qty": 13,
+        "stop": 167.69,
+        "status": "EXPIRED",
+        "reason": "first bar after the opening range (09:45) closed 162.28500366210938 vs level 162.19: no breakout",
+        "would_trigger": null,
+        "handed": null
+       }
+      ]
+     }
+    },
+    {
+     "now_et": "10:11",
+     "phase": "stops",
+     "action": "NO_ACTION",
+     "synthetic_data": false,
+     "n_proposals": 0,
+     "verdicts": [],
+     "preclear": {
+      "date": "2026-11-13",
+      "label": "REPLAY",
+      "counts": {
+       "EXPIRED": 1
+      },
+      "intents": [
+       {
+        "id": "1113-orb-NVDA",
+        "side": "SELL",
+        "trigger": 165.38,
+        "limit": 165.21,
+        "qty": 13,
+        "stop": 167.69,
+        "status": "EXPIRED",
+        "reason": "first bar after the opening range (09:45) closed 162.28500366210938 vs level 162.19: no breakout",
+        "would_trigger": null,
+        "handed": null
+       }
+      ]
+     }
+    },
+    {
+     "now_et": "10:16",
+     "phase": "stops",
+     "action": "NO_ACTION",
+     "synthetic_data": false,
+     "n_proposals": 0,
+     "verdicts": [],
+     "preclear": {
+      "date": "2026-11-13",
+      "label": "REPLAY",
+      "counts": {
+       "EXPIRED": 1
+      },
+      "intents": [
+       {
+        "id": "1113-orb-NVDA",
+        "side": "SELL",
+        "trigger": 165.38,
+        "limit": 165.21,
+        "qty": 13,
+        "stop": 167.69,
+        "status": "EXPIRED",
+        "reason": "first bar after the opening range (09:45) closed 162.28500366210938 vs level 162.19: no breakout",
+        "would_trigger": null,
+        "handed": null
+       }
+      ]
+     }
+    }
+   ],
+   "final": {
+    "date": "2026-11-13",
+    "label": "REPLAY",
+    "counts": {
+     "EXPIRED": 1
+    },
+    "intents": [
+     {
+      "id": "1113-orb-NVDA",
+      "side": "SELL",
+      "trigger": 165.38,
+      "limit": 165.21,
+      "qty": 13,
+      "stop": 167.69,
+      "status": "EXPIRED",
+      "reason": "first bar after the opening range (09:45) closed 162.28500366210938 vs level 162.19: no breakout",
+      "would_trigger": null,
+      "handed": null
+     }
+    ]
+   },
+   "doc_path": "runs/2026-11-16/h3/2026-11-13/gate_pinned/state/preclear/2026-11-13.json"
+  }
+ ]
+}

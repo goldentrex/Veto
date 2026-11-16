@@ -1,0 +1,453 @@
+{
+ "sessions": 41,
+ "same_entries": 41,
+ "qty_never_larger": true,
+ "entries": 7,
+ "rows": [
+  {
+   "date": "2026-09-21",
+   "regime": "CAUTIOUS",
+   "armed": 2,
+   "same_entries": true,
+   "qty_never_larger": true,
+   "preclear": {},
+   "sleeve_orb": {}
+  },
+  {
+   "date": "2026-09-22",
+   "regime": "FULL",
+   "armed": 1,
+   "same_entries": true,
+   "qty_never_larger": true,
+   "preclear": {},
+   "sleeve_orb": {}
+  },
+  {
+   "date": "2026-09-23",
+   "regime": "FULL",
+   "armed": 0,
+   "same_entries": true,
+   "qty_never_larger": true,
+   "preclear": {},
+   "sleeve_orb": {}
+  },
+  {
+   "date": "2026-09-24",
+   "regime": "CAUTIOUS",
+   "armed": 2,
+   "same_entries": true,
+   "qty_never_larger": true,
+   "preclear": {},
+   "sleeve_orb": {}
+  },
+  {
+   "date": "2026-09-25",
+   "regime": "FULL",
+   "armed": 2,
+   "same_entries": true,
+   "qty_never_larger": true,
+   "preclear": {
+    "US.COST": [
+     "BUY",
+     918.77,
+     13
+    ],
+    "US.MSFT": [
+     "BUY",
+     515.51,
+     25
+    ]
+   },
+   "sleeve_orb": {
+    "US.COST": [
+     "BUY",
+     918.77,
+     13
+    ],
+    "US.MSFT": [
+     "BUY",
+     515.51,
+     25
+    ]
+   }
+  },
+  {
+   "date": "2026-09-28",
+   "regime": "FULL",
+   "armed": 1,
+   "same_entries": true,
+   "qty_never_larger": true,
+   "preclear": {},
+   "sleeve_orb": {}
+  },
+  {
+   "date": "2026-09-29",
+   "regime": "FULL",
+   "armed": 0,
+   "same_entries": true,
+   "qty_never_larger": true,
+   "preclear": {},
+   "sleeve_orb": {}
+  },
+  {
+   "date": "2026-09-30",
+   "regime": "CAUTIOUS",
+   "armed": 0,
+   "same_entries": true,
+   "qty_never_larger": true,
+   "preclear": {},
+   "sleeve_orb": {}
+  },
+  {
+   "date": "2026-10-01",
+   "regime": "CAUTIOUS",
+   "armed": 1,
+   "same_entries": true,
+   "qty_never_larger": true,
+   "preclear": {},
+   "sleeve_orb": {}
+  },
+  {
+   "date": "2026-10-02",
+   "regime": "CAUTIOUS",
+   "armed": 2,
+   "same_entries": true,
+   "qty_never_larger": true,
+   "preclear": {},
+   "sleeve_orb": {}
+  },
+  {
+   "date": "2026-10-05",
+   "regime": "FULL",
+   "armed": 3,
+   "same_entries": true,
+   "qty_never_larger": true,
+   "preclear": {},
+   "sleeve_orb": {}
+  },
+  {
+   "date": "2026-10-06",
+   "regime": "FULL",
+   "armed": 0,
+   "same_entries": true,
+   "qty_never_larger": true,
+   "preclear": {},
+   "sleeve_orb": {}
+  },
+  {
+   "date": "2026-10-07",
+   "regime": "FULL",
+   "armed": 0,
+   "same_entries": true,
+   "qty_never_larger": true,
+   "preclear": {},
+   "sleeve_orb": {}
+  },
+  {
+   "date": "2026-10-08",
+   "regime": "FULL",
+   "armed": 1,
+   "same_entries": true,
+   "qty_never_larger": true,
+   "preclear": {},
+   "sleeve_orb": {}
+  },
+  {
+   "date": "2026-10-09",
+   "regime": "FULL",
+   "armed": 2,
+   "same_entries": true,
+   "qty_never_larger": true,
+   "preclear": {},
+   "sleeve_orb": {}
+  },
+  {
+   "date": "2026-10-12",
+   "regime": "FULL",
+   "armed": 1,
+   "same_entries": true,
+   "qty_never_larger": true,
+   "preclear": {},
+   "sleeve_orb": {}
+  },
+  {
+   "date": "2026-10-13",
+   "regime": "FULL",
+   "armed": 4,
+   "same_entries": true,
+   "qty_never_larger": true,
+   "preclear": {},
+   "sleeve_orb": {}
+  },
+  {
+   "date": "2026-10-14",
+   "regime": "FULL",
+   "armed": 1,
+   "same_entries": true,
+   "qty_never_larger": true,
+   "preclear": {},
+   "sleeve_orb": {}
+  },
+  {
+   "date": "2026-10-15",
+   "regime": "DEFENSE",
+   "armed": 5,
+   "same_entries": true,
+   "qty_never_larger": true,
+   "preclear": {},
+   "sleeve_orb": {}
+  },
+  {
+   "date": "2026-10-16",
+   "regime": "DEFENSE",
+   "armed": 6,
+   "same_entries": true,
+   "qty_never_larger": true,
+   "preclear": {
+    "US.CRM": [
+     "SELL",
+     246.8,
+     11
+    ]
+   },
+   "sleeve_orb": {
+    "US.CRM": [
+     "SELL",
+     246.8,
+     11
+    ]
+   }
+  },
+  {
+   "date": "2026-10-19",
+   "regime": "DEFENSE",
+   "armed": 0,
+   "same_entries": true,
+   "qty_never_larger": true,
+   "preclear": {},
+   "sleeve_orb": {}
+  },
+  {
+   "date": "2026-10-20",
+   "regime": "DEFENSE",
+   "armed": 1,
+   "same_entries": true,
+   "qty_never_larger": true,
+   "preclear": {},
+   "sleeve_orb": {}
+  },
+  {
+   "date": "2026-10-21",
+   "regime": "DEFENSE",
+   "armed": 2,
+   "same_entries": true,
+   "qty_never_larger": true,
+   "preclear": {},
+   "sleeve_orb": {}
+  },
+  {
+   "date": "2026-10-22",
+   "regime": "DEFENSE",
+   "armed": 1,
+   "same_entries": true,
+   "qty_never_larger": true,
+   "preclear": {},
+   "sleeve_orb": {}
+  },
+  {
+   "date": "2026-10-23",
+   "regime": "DEFENSE",
+   "armed": 0,
+   "same_entries": true,
+   "qty_never_larger": true,
+   "preclear": {},
+   "sleeve_orb": {}
+  },
+  {
+   "date": "2026-10-26",
+   "regime": "DEFENSE",
+   "armed": 1,
+   "same_entries": true,
+   "qty_never_larger": true,
+   "preclear": {},
+   "sleeve_orb": {}
+  },
+  {
+   "date": "2026-10-27",
+   "regime": "DEFENSE",
+   "armed": 1,
+   "same_entries": true,
+   "qty_never_larger": true,
+   "preclear": {},
+   "sleeve_orb": {}
+  },
+  {
+   "date": "2026-10-28",
+   "regime": "DEFENSE",
+   "armed": 0,
+   "same_entries": true,
+   "qty_never_larger": true,
+   "preclear": {},
+   "sleeve_orb": {}
+  },
+  {
+   "date": "2026-10-29",
+   "regime": "CAUTIOUS",
+   "armed": 1,
+   "same_entries": true,
+   "qty_never_larger": true,
+   "preclear": {},
+   "sleeve_orb": {}
+  },
+  {
+   "date": "2026-10-30",
+   "regime": "DEFENSE",
+   "armed": 7,
+   "same_entries": true,
+   "qty_never_larger": true,
+   "preclear": {},
+   "sleeve_orb": {}
+  },
+  {
+   "date": "2026-11-02",
+   "regime": "DEFENSE",
+   "armed": 1,
+   "same_entries": true,
+   "qty_never_larger": true,
+   "preclear": {},
+   "sleeve_orb": {}
+  },
+  {
+   "date": "2026-11-03",
+   "regime": "DEFENSE",
+   "armed": 1,
+   "same_entries": true,
+   "qty_never_larger": true,
+   "preclear": {},
+   "sleeve_orb": {}
+  },
+  {
+   "date": "2026-11-04",
+   "regime": "DEFENSE",
+   "armed": 5,
+   "same_entries": true,
+   "qty_never_larger": true,
+   "preclear": {},
+   "sleeve_orb": {}
+  },
+  {
+   "date": "2026-11-05",
+   "regime": "DEFENSE",
+   "armed": 7,
+   "same_entries": true,
+   "qty_never_larger": true,
+   "preclear": {
+    "US.TSM": [
+     "SELL",
+     372.07,
+     6
+    ],
+    "US.UBER": [
+     "SELL",
+     68.39,
+     20
+    ],
+    "US.MU": [
+     "SELL",
+     723.45,
+     1
+    ],
+    "US.NVDA": [
+     "SELL",
+     190.9,
+     10
+    ]
+   },
+   "sleeve_orb": {
+    "US.TSM": [
+     "SELL",
+     372.07,
+     6
+    ],
+    "US.UBER": [
+     "SELL",
+     68.39,
+     20
+    ],
+    "US.MU": [
+     "SELL",
+     723.45,
+     1
+    ],
+    "US.NVDA": [
+     "SELL",
+     190.9,
+     10
+    ]
+   }
+  },
+  {
+   "date": "2026-11-06",
+   "regime": "LOCKDOWN",
+   "armed": 0,
+   "same_entries": true,
+   "qty_never_larger": true,
+   "preclear": {},
+   "sleeve_orb": {}
+  },
+  {
+   "date": "2026-11-09",
+   "regime": "DEFENSE",
+   "armed": 1,
+   "same_entries": true,
+   "qty_never_larger": true,
+   "preclear": {},
+   "sleeve_orb": {}
+  },
+  {
+   "date": "2026-11-10",
+   "regime": "DEFENSE",
+   "armed": 1,
+   "same_entries": true,
+   "qty_never_larger": true,
+   "preclear": {},
+   "sleeve_orb": {}
+  },
+  {
+   "date": "2026-11-11",
+   "regime": "DEFENSE",
+   "armed": 1,
+   "same_entries": true,
+   "qty_never_larger": true,
+   "preclear": {},
+   "sleeve_orb": {}
+  },
+  {
+   "date": "2026-11-12",
+   "regime": "DEFENSE",
+   "armed": 1,
+   "same_entries": true,
+   "qty_never_larger": true,
+   "preclear": {},
+   "sleeve_orb": {}
+  },
+  {
+   "date": "2026-11-13",
+   "regime": "DEFENSE",
+   "armed": 1,
+   "same_entries": true,
+   "qty_never_larger": true,
+   "preclear": {},
+   "sleeve_orb": {}
+  },
+  {
+   "date": "2026-11-16",
+   "regime": "DEFENSE",
+   "armed": 0,
+   "same_entries": true,
+   "qty_never_larger": true,
+   "preclear": {},
+   "sleeve_orb": {}
+  }
+ ]
+}

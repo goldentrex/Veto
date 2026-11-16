@@ -51,3 +51,18 @@ Cut applied (keeps the R16 5-minute soft-stop poll during RTH; cron `*/5 9-15 * 
 
 Cut high case = 71 % of the 225/day budget. Over the 8 trading days (Nov 17–20, 23–25, 27 half day) the high case is about 1,278 credits.
 The fan-out cap is enforced in `scripts/cycle.py:gate_all` (`fanout.max_per_day: 6` in config/policy.yaml): the 7th sendable real entry of the day is downgraded to HOLD with rule `fanout_cap` (tests/test_cycle_safety.py).
+
+## H3 preclear/orb split (2026-11-17)
+
+- New phase `preclear` 09:36 ET on veto-desk-chief (strong): the only ORB fan-out; analyst + red team review all armed intents in one cycle.
+- `orb` 09:46 moves to veto-desk-chief-lite (cheap): code checks closed bars only, no analyst/red-team call.
+- Triggered precleared entries do not count toward `fanout.max_per_day`; the conditional proposals at preclear do.
+- Schedule is now 18 non-stops cycles/day (premarket, preclear, orb, 12 monitor, swing, flatten, postmortem).
+
+| scenario | stops | other cycles | fan-outs | credits/day |
+|---|---|---|---|---|
+| H3 cut, low | 84 × 0.43 = 36.1 | 15 lite × 0.43 + 3 chief × 1.15 = 9.9 | 0 | **46.0** |
+| H3 cut, high | 84 × 1.15 = 96.6 | (18 − 6 fanned out) = 12 × 1.15 = 13.8 | 6 × 8.42 = 50.5 | **160.9** |
+
+- H3 cut high = 72 % of 225/day; 8 trading days ≈ 1,287 credits.
+- Not measured yet: a preclear fan-out reviewing several intents in one cycle (run 13 reviewed one proposal); the H5 full fan-out probe measures it.

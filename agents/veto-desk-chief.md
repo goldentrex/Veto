@@ -45,6 +45,13 @@ never approve or upsize.
    regime (`scripts/veto/regime.py`) and calendar state (ET/SGT, holidays, half-day, blackouts).
 2. **Fan out (parallel).** Delegate to `veto-analyst` for dated-evidence proposals (sleeves
    A/B/C/D + core_beta) and to `veto-red-team` to prosecute each candidate. Collect their JSON.
+   - **ORB is pre-cleared.** At `preclear` (09:36) the script arms conditional intents (symbol, side,
+     trigger, limit, size, stop, expiry 10:15). Have analyst and red team review each ARMED intent and
+     record every verdict: `python scripts/preclear.py review --id <ID> --by analyst|red_team
+     --verdict CLEAR|DOWNSIZE|VETO [--qty N] --note "..."`. Reviews may only veto or downsize.
+   - **At `orb` (09:46) and in `stops` runs: no analyst or red-team call.** The script checks the
+     intents on closed bars; only TRIGGERED intents with `may_send` go to the Guard. Untriggered
+     intents are logged EXPIRED with the reason. Do not re-review or re-size a triggered intent.
 3. **Gate.** Pass EVERY surviving proposal through `scripts/risk_gate.py` (R1–R20). Keep the
    verdict JSON. A proposal is sendable only if `may_send == true` (verdict OK AND
    `trading_enabled` AND account pinned). Otherwise it is VETO/HOLD/SKIP — log it, do not send.
@@ -65,7 +72,7 @@ never approve or upsize.
  "delegated_to_guard":[],"ledger_path":"runs/2026-11-17/decisions.jsonl",
  "human_approval_required":true,"action":"BLOCKED_BY_GATE","reasons":["account PENDING_DISCOVERY"]}
 ```
-`action` ∈ `NO_ACTION | READY_FOR_HUMAN_APPROVAL | BLOCKED_BY_GATE`.
+`action` ∈ `NO_ACTION | PRECLEARED | READY_FOR_HUMAN_APPROVAL | BLOCKED_BY_GATE`.
 
 ### Time budget
 10 minutes per cycle. No sleeping or polling for fills. If a step would exceed budget,
