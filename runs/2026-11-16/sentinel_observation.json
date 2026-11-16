@@ -1,0 +1,12 @@
+{
+ "started_ts": 1794869536.0224152,
+ "ended_ts": 1794873136.048976,
+ "duration_s": 3600.01,
+ "observe_only": true,
+ "polls": 60,
+ "new_headlines": 0,
+ "fresh_headlines": 0,
+ "source_errors": 120,
+ "proposed_flags": 0,
+ "flags_written": 0
+}
