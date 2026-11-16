@@ -10,7 +10,24 @@
   "practice_id": "5297175",
   "practice_market_id": 100,
   "competition_market_id": 100,
-  "competition_title_match": "Qoder AI Trading Agent Challenge"
+  "competition_match": {
+   "market_ids": [
+    100
+   ],
+   "title_contains_all": [
+    "qoder",
+    "challenge"
+   ],
+   "require_exactly_one": true
+  },
+  "excluded": [
+   {
+    "title_contains": "global paper trading competition",
+    "expected_title": "The 3rd Global Paper Trading Competition",
+    "account_id": null,
+    "reason": "different competition ($100,000 start); not the Qoder challenge"
+   }
+  ]
  },
  "limits": {
   "orders_competition_cap": 200,

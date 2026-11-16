@@ -21,6 +21,18 @@
      "from": "SUBMITTED",
      "to": "FILLED",
      "ts": 1794852417.5790179
+    },
+    {
+     "from": "FILLED",
+     "reason": "exit",
+     "to": "EXIT_PENDING",
+     "ts": 1794862505.9584131
+    },
+    {
+     "by": "veto:2026-11-16-monitor-1300-SPY-sell-x-exit",
+     "from": "EXIT_PENDING",
+     "to": "CLOSED",
+     "ts": 1794862573.014961
     }
    ],
    "key": "veto:2026-11-16-monitor-1300-SPY-sell",
@@ -36,9 +48,44 @@
    "qty": 1,
    "side": "SELL",
    "sleeve": "B",
-   "status": "FILLED",
+   "status": "CLOSED",
    "stop_price": 743.9475839945707,
-   "updated_ts": 1794852417.579019
+   "updated_ts": 1794862573.014962
+  },
+  "veto:2026-11-16-monitor-1300-SPY-sell-x-exit": {
+   "account_id": "5297175",
+   "avg_fill_price": 739.335,
+   "broker_order_id": "3378653",
+   "code": "SPY",
+   "created_ts": 1794862505.95841,
+   "filled_qty": 1,
+   "history": [
+    {
+     "from": "INTENT",
+     "order_id": "3378653",
+     "to": "SUBMITTED",
+     "ts": 1794862546.9757318
+    },
+    {
+     "avg_fill_price": 739.335,
+     "cum_qty": 1,
+     "from": "SUBMITTED",
+     "to": "FILLED",
+     "ts": 1794862573.014952
+    }
+   ],
+   "key": "veto:2026-11-16-monitor-1300-SPY-sell-x-exit",
+   "order_type": "market",
+   "parent_key": "veto:2026-11-16-monitor-1300-SPY-sell",
+   "price": null,
+   "purpose": "EXIT",
+   "qty": 1,
+   "reason": "exit",
+   "side": "BUY",
+   "sleeve": "B",
+   "status": "FILLED",
+   "stop_price": null,
+   "updated_ts": 1794862573.014953
   }
  },
  "version": 1

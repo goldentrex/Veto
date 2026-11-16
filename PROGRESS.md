@@ -266,3 +266,13 @@ Committed 07cacdb; pushed (success).
 - Server-side adapter src/lib/cockpit.ts; no PAT in responses; synthetic decisions excluded.
 - Mock components/data moved to archive/mock-ui (git rm refused by host); delete: git rm -r archive/mock-ui.
 - Pages: cockpit, playbook, sandbox (as-if gate, chaos presets), one-pager. next build passes.
+### N1 correction — competition account rule (d4ee344)
+- Match = US paper title containing "Qoder" + "Challenge", exactly one; Global Competition excluded (R1).
+- Premarket accounts preflight (--accounts); 19 new tests in tests/test_accounts.py; docs/accounts.md.
+### N4 — Live rehearsal on practice 5297175 (COMPLETE, LIVE)
+- 13:06 ET SELL 1 SPY limit 741.46 → filled 742.40; 35 later cycles, 1 HOLD (R15), rest NO_ACTION.
+- 15:55 ET intraday flatten: market BUY 1 → filled 739.335; +$3.07 gross, +$1.08 net; reconcile CLEAN; flat.
+- 16:10 postmortem NO_ACTION; shadow attribution UNAVAILABLE (no marks), not estimated.
+### N7 — GO/NO-GO (COMPLETE): NO-GO
+- Only failing item: competition account PENDING_DISCOVERY. Tuesday shadow mode, Wednesday stage 1 if pinned.
+- Cloud 14.35 credits measured; local not measurable. EVENING_REPORT.md overwritten.
