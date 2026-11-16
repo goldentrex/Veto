@@ -83,3 +83,37 @@ Committed 07cacdb; pushed (success).
 - **Test result: 71 passed in 0.93s.** CLI --print-config OK; shipped policy fail-closes
   (PENDING_DISCOVERY → R1 VETO, may_send False).
 - Credits so far (est): ~70.
+
+### M4 — Signal engine + cycle orchestrator (COMPLETE)
+- `scripts/veto/` pure modules: `calendar.py` (ET/SGT zoneinfo, holidays, half-days, event
+  blackouts, `calendar_state` feeding R13/R14), `indicators.py` (EMA, Wilder ATR, session VWAP,
+  RVOL, daily vol, Clenow slope×R², breadth, noise-band move, opening range), `sizing.py`
+  (fixed-fractional, vol-target, R11/R12 halving, RR), `regime.py` (4 postures, fail-closed
+  LOCKDOWN on missing evidence, allowed sleeves/directions), `data.py` (yfinance + disk cache +
+  Moomoo `kline_list` adapter + **labelled synthetic fallback**, `--offline` path), `ledger.py`
+  (append-only JSONL incl. NO_ACTION/SKIP/HOLD/VETO + rule IDs, fsync), `shadow.py` (unfiltered
+  shadow book + SPY buy-and-hold, **signed** veto_value — no fabricated savings), `proposals.py`
+  (shared factory matching the gate schema), `sleeve_util.py`.
+- Four sleeves: `sleeve_orb.py` (A: RVOL≥1.5 top4, OR breakout, stop 10%×ATR14 floored at OR-mid,
+  15-min fallback when no resting stops, shorts only DEFENSE), `sleeve_index_momentum.py`
+  (B: open×(1±mean-abs-move) noise band, long above/short below/flat inside, trail max(upper,VWAP),
+  vol-target 0.5% cap 35%), `sleeve_swing.py` (C: Minervini template + sector RS top5 + Clenow 90d
+  rank, EMA-crossback/base-n-break/VCP, stop min(structural,1.5×ATR14), RR≥2, only FULL),
+  `sleeve_event.py` (D: day-after-print gap≥1ATR holds 5min OR → A-like, gap-day-low stop, carry to
+  C if top-quartile close; gap-down no longs, shorts only DEFENSE).
+- `scripts/cycle.py --phase {premarket,orb,monitor,swing,flatten,postmortem,stops}` builds
+  calendar+regime context, loads candles, runs sleeves, passes EVERY proposal through risk_gate,
+  logs all decisions + shadow, writes proposals.json + dryrun.jsonl, prints compact JSON.
+  `--offline` forces labelled synthetic; `--now` fixes the clock for reproducible dry runs.
+- Sample `state/account.json` (PENDING_DISCOVERY, read-only) + `state/stops.json` ([]).
+- **All 7 phases smoke-tested offline**: orb/monitor proposals VETOed (R1 unpinned, R2 missing
+  mktcap, R15 stale synthetic quote, R19 edge); swing idle in CAUTIOUS; flatten/stops/postmortem
+  NO_ACTION; `may_send=0` everywhere (fail-closed confirmed end-to-end).
+- Fixed: `session_vwap` daily reset (groupby-sum per day, not cumsum); VIX DataFrame truthiness;
+  yfinance logger silenced + `--offline` to avoid network noise.
+- **Tests: 136 passed in 1.58s** (71 gate + 17 indicators + 18 calendar + 13 sizing + 17 engine).
+  Calendar edges covered: Thanksgiving closed, 27 Nov half-day (13:00 close / 11:30 no-entry /
+  12:45 flat-by), EST 13h vs EDT 12h offset, window boundaries, FOMC/PCE/Beige Book blackouts.
+- Subagents attempted (M6/M7/M9 delegation) but **agent spawning is disabled in this runtime**
+  (empty available-types list); no separate "Ultimate" billed model selectable. Continuing solo.
+- Credits so far (est): ~120.
