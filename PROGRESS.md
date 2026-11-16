@@ -41,3 +41,15 @@ MCP — both documented; (3) activity fee capped $8.30/trade; (4) ≥3-tickers r
 Tests: none yet (M0 is discovery). Credits so far (est): ~45 (≈10 WebFetch doc reads + synthesis).
 Sources read: handbook, QCA forward overview/templates/schedules/skills, moomoo-agent-hub repo
 tree + sim-trading/quote SKILL.md + cli-parameters.md + dictionaries.md.
+Committed ea55818; pushed to origin/main (success).
+
+### M1 — Repo skeleton (COMPLETE)
+- Created dirs matching brief + slide 28: agents/ config/ scripts/ scripts/veto/ backtest/
+  skills/ skill-packages/ docs/ runs/ state/ tests/ submission/ data/ (.gitkeep placeholders).
+- `DISCLAIMER.md` (paper-only, virtual funds, mock UI data warning, human approval, no warranty).
+- Rewrote `README.md`: real VETO design (code computes/LLMs judge, 4 sleeves, R1–R20, soft stops,
+  US-only, window 17–27 Nov, deadline 30 Nov), repo layout, run commands, honest limitations.
+  Removed the old mock/SGX/fabricated-metric claims. `src/` NOT modified.
+- `requirements.txt` (pandas/numpy/PyYAML/requests/yfinance/pytest, Python 3.11).
+- `.gitignore` extended: slides/ (114 MB), __pycache__, .pytest_cache, data caches.
+- Tests: none yet (skeleton). Credits so far (est): ~50.
