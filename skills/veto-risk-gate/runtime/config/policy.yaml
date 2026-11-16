@@ -339,6 +339,15 @@ preclear:
 fanout:
   max_per_day: 6   # analyst/red-team fan-outs per trading day; excess entries HOLD; precleared triggers do not count
 
+sentinel:
+  enabled: false
+  poll_seconds: 60
+  timeout_seconds: 10
+  max_age_minutes: 60
+  flag_impact_min: 2
+  block_minutes: 15
+  tighten_fraction: 0.25
+
 fastjudge:
   timeout_seconds: 2
   backend_order: ["deterministic", "cheap_llm", "jev"]

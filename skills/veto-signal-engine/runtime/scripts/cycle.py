@@ -25,6 +25,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import risk_gate                                   # noqa: E402
+import sentinel                                    # noqa: E402
 from veto import calendar as vcal                  # noqa: E402
 from veto import data, indicators, regime, ledger, shadow, attribution, sleeve_util as U  # noqa: E402
 from veto import sleeve_orb, sleeve_index_momentum, sleeve_swing, sleeve_event  # noqa: E402
@@ -297,6 +298,11 @@ def gate_all(proposals, state, policy, phase, date, dry_run):
     for p in proposals:
         v = risk_gate.evaluate(p, state, policy)
         failed = [r["rule"] for r in v["rules"] if not r["passed"]]
+        if policy.get("sentinel", {}).get("enabled", False) and v.get("is_entry") and any(sentinel.affects(f, p["symbol"], state.get("universe_meta", {}))
+                                     for f in state.get("sentinel_flags", [])):
+            v = {**v, "verdict": "VETO", "dominant_action": "HOLD", "may_send": False,
+                 "no_send_reason": "sentinel_block_entries"}
+            failed.append("sentinel_block_entries")
         if cap is not None and v.get("is_entry") and v["may_send"] and not p.get("synthetic_data") \
                 and not p.get("precleared"):
             if used >= cap:
@@ -520,6 +526,17 @@ def run_phase(args):
         proposals = [p for p in proposals if not p.get("is_entry", True) or risk_gate.split_symbol(p["symbol"])[1] in allowed]
         if dropped:
             extra["rehearsal_dropped_non_spy_qqq"] = dropped
+    flags = sentinel.active_flags(policy, dt.timestamp())
+    state["sentinel_flags"], state["universe_meta"] = flags, umeta
+    if flags:
+        extra["sentinel"] = {"active_flags": len(flags), "early_cycle_requested": any(f["early_cycle"] for f in flags)}
+        if not synthetic_data and not skip_reason:
+            quotes = {c: q for c, q in market.get("quotes", {}).items()
+                      if q.get("quote_ts") is not None and 0 <= dt.timestamp() - q["quote_ts"] <= policy["risk"]["R15"]["quote_max_age_seconds"]}
+            extra["sentinel"]["stops_tightened"] = sentinel.tighten_stops(book, flags, umeta, quotes, acct)
+            if book.intents:
+                managed = book.state_positions(acct)
+                state["positions"] = managed + [p for p in state["positions"] if p.get("unmanaged")]
     due = []
     if book.intents and not skip_reason:
         due = vexits.due_exits(book, dt, cal, policy, universe, market.get("quotes", {}), state,
