@@ -1,8 +1,8 @@
 # PROGRESS.md — VETO overnight build (Day 0)
 
-Model: single session (Qwen4-Max requested; runtime exposes one model). Credits are tracked
-as estimates — this runtime does not expose a live credit meter to the agent, so figures
-below are conservative estimates, not billed exacts. Budget cap for tonight: ~600 credits.
+Model: single session (Qwen4-Max requested; runtime exposes one model). No live credit meter
+is available. Earlier credit figures below are historical unverified estimates, not measured
+billing. Current billed total is unknown; no new estimate is asserted. Budget cap: ~600 credits.
 
 ## Environment (verified)
 - Python 3.11.10 at /opt/homebrew/bin/python3.11; pandas 2.0.0, numpy 1.24.3, PyYAML 6.0.1,
@@ -147,7 +147,7 @@ Committed 07cacdb; pushed (success).
 - jev backend built to the **CONFIRMED vendor schema** (docs.typesafe.ai/introduction/quickstart):
   `POST https://api.typesafe.ai/v1/systemone`, `Authorization: Bearer $TYPESAFE_API_KEY`, model
   `jev-latest`, typed noul/choice/score answers; 2 s timeout then fallback; abstains without a key
-  (untested live tonight — no TYPESAFE_API_KEY). cheap_llm abstains unless FASTJUDGE_LLM_URL+KEY set.
+  (untested live; key subsequently supplied, but no live Jev call made). cheap_llm abstains unless FASTJUDGE_LLM_URL+KEY set.
   Every call logged to `runs/<date>/fastjudge.jsonl`.
 - Self-check: broken thesis ⇒ veto; red_flags 2 true ⇒ flag; regime boundary CAUTIOUS ⇒ risk-off.
 - **Tests: 154 passed in 2.04s** (+11 fastjudge). Committed 9d6f7ad; pushed.
@@ -190,3 +190,24 @@ Committed 07cacdb; pushed (success).
 - README corrected: permission separation and live attribution are not yet verified claims.
 - **Validation: full suite 179 passed; all R1-R20 documented; canonical references checked.**
 - Credits: unknown; no cloud sessions or broker calls. src/ unchanged.
+
+### M10 — End-to-end validation (PARTIAL: offline COMPLETE; live/practice BLOCKED)
+- Hardened R1 account-state pinning and R15 finite positive price/whole-share quantity/side,
+  fresh non-future timestamps and synthetic-evidence rejection; exits also require fresh evidence.
+- Cycle excludes incomplete intraday/current daily bars, skips holidays/weekends/outside-window
+  before data loading, propagates synthetic labels and saves all 20 rules in the decision ledger.
+- ORB draft now 09:46 for the 15-minute fallback. Guard instructions keep pending intent separate
+  from filled-quantity stops, re-gate changed orders and map marketable-limit intent to limit.
+- Shadow summary returns UNAVAILABLE for absent marks/SPY baseline or synthetic evidence, rather
+  than claiming zero savings. Live signed attribution and complete shadow accounting are unverified.
+- runs/2026-11-17/: seven fixed-clock phases plus one postmortem recheck (8 cycle records), and an
+  explicit practice_roundtrip SKIP (9 dryrun records total). Every cycle is synthetic; real loads=0.
+  One monitor proposal (BUY 30 US.SPY) was VETOed by R1/R2/R3/R15; total n_may_send=0, orders sent=0.
+  JSONL ts records actual logging time; now_ts/now_et and the folder date are simulated clocks.
+- validation.json records counts, safety settings, unavailable attribution and blocked live checks.
+  Account discovery/live quotes and practice round trip remain blocked; no fill or OAuth claimed.
+- **Validation: 219 local tests passed in 6.78s; 205 publishable core tests passed in 3.35s.**
+  The other 14 package tests and M8 artifacts remain local/unpublished after the earlier denial.
+  Generated QCA drafts and six local custom archives pass synchronization checks; deployable=false.
+- trading_enabled=false, both account IDs PENDING_DISCOVERY, stop_orders_supported=false; src/
+  unchanged. No cloud resources, extra cloud sessions or broker orders. Billed credits unknown.

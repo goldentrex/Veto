@@ -14,7 +14,7 @@ The competition-only gate is not a practice-account execution gate.
 
 | Rule | If | Then |
 | :-- | :-- | :-- |
-| R1 account/market | Competition ID unpinned, proposal account mismatched, market not US, or asset not stock/ETF | VETO. Never call real, crypto or futures tools, even to read. |
+| R1 account/market | Competition ID unpinned, proposal/account-state ID mismatched, market not US, or asset not stock/ETF | VETO. Never call real, crypto or futures tools, even to read. |
 | R2 eligibility | Entry lacks price or market cap | HOLD. If price<$1 or cap<$500M, VETO under competition rules; internal price<$10 or cap<$5B also VETO. Exits skip eligibility. |
 | R3 concentration | Existing absolute symbol notional + entry notional exceeds min(20%,38%,40%) equity | DOWNSIZE to remaining room. Existing price-move breach is not a forced-sale trigger here. |
 | R4 diversification | is_day1_end and distinct_tickers_today plus proposal symbol contains fewer than 3 names | VETO. Before that flag, informational PASS; the gate does not force trades for diversification. |
@@ -28,7 +28,7 @@ The competition-only gate is not a practice-account execution gate.
 | R12 loser streak | losing_streak>=3 and winners_since_streak<2 | DOWNSIZE entry to half. Exits exempt. |
 | R13 sessions | Closed session; extended-hours entry; non-limit extended exit; entry in first 5 or final 10 RTH minutes | VETO. Other extended limit exits allowed. |
 | R14 calendar | Holiday or outside competition dates | VETO. New entry in event blackout, after no-entry or flat-by cutoff also VETO. Exits skip entry cutoffs. |
-| R15 freshness | Missing timestamps/required price/stop/equity, or entry quote age>60 seconds | HOLD. Freshness and invalid-input hardening are tested in the M10 validation work; never use synthetic quotes for execution. |
+| R15 evidence | Synthetic data; invalid/non-finite quantity, side or price; missing/non-finite timestamps/equity; quote future-dated or >60 seconds old; entry lacks finite stop | HOLD for entries AND exits. Require positive whole shares and BUY/SELL. Never treat synthetic quotes as execution evidence. |
 | R16 stop | Entry stop absent/nonpositive or on the wrong side of entry | VETO. Long stop<price, short stop>price. Soft-stop implementation required when resting stops unsupported. |
 | R17 discipline | Entry symbol stopped out today, or BUY below an existing position's cost | VETO. Exits exempt. |
 | R18 leveraged | Leveraged/inverse entry is overnight, C/core_beta or after-hours | VETO. Intraday entry >10% equity DOWNSIZE. Missing equity HOLD. |

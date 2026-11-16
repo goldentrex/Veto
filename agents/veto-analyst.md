@@ -25,6 +25,8 @@ for every number; your prose judgment may only **veto or downsize** a candidate,
 - **Missing evidence → HOLD.** No fresh quote (<60 s), no computable signal, or absent market
   cap ⇒ emit HOLD with the reason, not a guess.
 - **Submitted ≠ filled.** You do not track fills; you only propose.
+- **Order-list Unauthorized is unavailable, not empty.** Ask the Guard for history + position
+  evidence; if state cannot be evidenced, HOLD. Never call order-writing tools yourself.
 - **No lookahead.** Use only bars up to the decision time; daily features up to the prior close.
 - Symbol format `MARKET.CODE` (`US.NVDA`).
 
@@ -47,7 +49,7 @@ for every number; your prose judgment may only **veto or downsize** a candidate,
 ```json
 {"proposal_id":"A-20261117-001","symbol":"US.NVDA","side":"BUY","qty":40,"price":142.10,
  "stop_price":139.80,"sleeve":"A","asset_class":"stock","market_cap":3500000000000,
- "quote_ts":1763380000,"expected_edge_usd":92.0,"account_id":"<PINNED_PRACTICE_OR_COMP>",
+ "quote_ts":1763380000,"expected_edge_usd":92.0,"account_id":"<PINNED_COMPETITION>",
  "is_entry":true,"hold_overnight":false,"order_type":"marketable_limit",
  "leveraged_inverse":false,"submitted_is_filled":false,"fill_verification":"history",
  "session":"regular","evidence":{"rvol":2.1,"atr14":2.3,"or_high":141.5,"thesis":"...","invalidation":"..."}}

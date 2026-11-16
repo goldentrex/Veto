@@ -32,15 +32,16 @@ def _f(x, default=None):
     try:
         if x is None:
             return default
-        return float(x)
-    except (TypeError, ValueError):
+        value = float(x)
+        return value if math.isfinite(value) else default
+    except (TypeError, ValueError, OverflowError):
         return default
 
 
 def _i(x, default=0):
     try:
         return int(x)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return default
 
 
@@ -124,6 +125,9 @@ def r1_account(proposal, state, policy, c):
                     "account not pinned (PENDING_DISCOVERY) -> fail-closed")
     if pid != pinned:
         return _res("R1", False, pid, pinned, VETO, "proposal account != pinned competition account")
+    if state.get("account_id") != pinned:
+        return _res("R1", False, state.get("account_id"), pinned, VETO,
+                    "account state != pinned competition account")
     if c["market"] not in cfg.get("allowed_markets", ["US"]):
         return _res("R1", False, c["market"], cfg.get("allowed_markets"), VETO, "non-US market")
     ac = proposal.get("asset_class", "stock")
@@ -353,17 +357,24 @@ def r14_calendar(proposal, state, policy, c):
 
 def r15_freshness(proposal, state, policy, c):
     cfg = policy["risk"]["R15"]
-    if not c["is_entry"]:
-        return _res("R15", True, None, None, PASS, "exit: freshness advisory only")
+    if proposal.get("synthetic_data"):
+        return _res("R15", False, "synthetic", "verified market evidence", HOLD,
+                    "synthetic data is not execution evidence")
+    quantity = _f(proposal.get("qty"))
+    if quantity is None or quantity <= 0 or quantity != c["qty"] or c["side"] not in ("BUY", "SELL"):
+        return _res("R15", False, [quantity, c["side"]], "positive whole shares, BUY/SELL", HOLD,
+                    "invalid quantity or side")
+    if c["price"] is None or c["price"] <= 0:
+        return _res("R15", False, c["price"], "finite positive price", HOLD, "invalid price")
     now, qts = c["now_ts"], c["quote_ts"]
     if now is None or qts is None:
         return _res("R15", False, [now, qts], "timestamps required", HOLD, "missing quote/now timestamp")
     age = now - qts
-    if age > cfg["quote_max_age_seconds"]:
-        return _res("R15", False, round(age, 1), cfg["quote_max_age_seconds"], HOLD, "quote stale > 60s")
-    for field in ("price", "stop_price"):
-        if proposal.get(field) is None:
-            return _res("R15", False, field, "present", HOLD, f"missing required field {field}")
+    if age < 0 or age > cfg["quote_max_age_seconds"]:
+        return _res("R15", False, round(age, 1), [0, cfg["quote_max_age_seconds"]], HOLD,
+                    "quote future-dated or stale")
+    if c["is_entry"] and c["stop"] is None:
+        return _res("R15", False, "stop_price", "finite stop", HOLD, "missing required stop")
     if c["equity"] is None:
         return _res("R15", False, "equity", "present", HOLD, "missing equity")
     return _res("R15", True, round(age, 1), cfg["quote_max_age_seconds"], PASS, "quote fresh")
@@ -383,7 +394,7 @@ def r16_stop(proposal, state, policy, c):
     if c["side"] == "SELL" and stop <= price:
         return _res("R16", False, stop, f"> {price}", VETO, "short stop must be above entry")
     return _res("R16", True, stop, "valid side", PASS,
-                "soft stop registered (resting unsupported)" if not policy.get("stop_orders_supported") else "stop ok")
+                "soft stop required (resting unsupported)" if not policy.get("stop_orders_supported") else "stop ok")
 
 
 def r17_no_avg_down(proposal, state, policy, c):

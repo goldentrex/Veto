@@ -11,7 +11,7 @@ in DEFENSE. Stop distance=max(0.10xATR14, absolute entry-to-range-midpoint dista
 x posture, <=15% name notional, <=4 A positions. No target; intended flatten 15:50 ET.
 
 Resting stops unsupported selects a 15-minute range and marketable limit entry at 09:46.
-The original 09:36 cron is a deployment mismatch and must be corrected before go-live.
+The shipped draft cron is now 09:46, adjusted from the original plan's incompatible 09:36.
 Map marketable_limit intent to broker type limit with an explicit price; it is not a third
 supported sim order type. Five-minute soft stops are not equivalent to broker-native stops.
 

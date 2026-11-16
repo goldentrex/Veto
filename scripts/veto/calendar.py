@@ -78,7 +78,7 @@ def rth_bounds(d, cal):
 def session_for(dt, cal) -> str:
     """premarket / regular / afterhours / closed for an ET instant."""
     e = to_et(dt)
-    if is_holiday(e, cal):
+    if e.weekday() >= 5 or is_holiday(e, cal):
         return "closed"
     hm = e.time()
     op, cl = rth_bounds(e, cal)

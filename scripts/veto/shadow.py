@@ -64,6 +64,16 @@ def veto_value(real_equity, shadow_eq, spy_eq):
 def summary(date=None, prices=None, real_equity=100000.0, spy_marks=None):
     entries = read_shadow(date=date)
     prices = prices or {}
+    reasons = []
+    if any(not entry.get("closed") and entry.get("symbol") not in prices for entry in entries):
+        reasons.append("missing shadow marks")
+    if len(spy_marks or []) < 2:
+        reasons.append("missing dated SPY baseline marks")
+    if any(entry.get("synthetic_data") for entry in entries):
+        reasons.append("synthetic shadow evidence")
+    if reasons:
+        return {"n_shadow_proposals": len(entries), "attribution_status": "UNAVAILABLE", "reasons": reasons}
     shadow_eq = shadow_equity(entries, prices)
-    spy_eq = spy_baseline(spy_marks or ([prices["SPY"]] if "SPY" in prices else []))
-    return {"n_shadow_proposals": len(entries), **veto_value(real_equity, shadow_eq, spy_eq)}
+    spy_eq = spy_baseline(spy_marks)
+    return {"n_shadow_proposals": len(entries), "attribution_status": "AVAILABLE",
+            **veto_value(real_equity, shadow_eq, spy_eq)}

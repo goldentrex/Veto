@@ -2,7 +2,7 @@
  "identity_id": "<IDENTITY_ID>",
  "template_id": "<TEMPLATE_ID:veto-desk-chief>",
  "name": "veto-orb",
- "description": "VETO orb phase (09:36 ET, Mon-Fri)",
+ "description": "VETO orb phase (09:46 ET, Mon-Fri)",
  "initial_events": [
   {
    "type": "user.message",
@@ -23,7 +23,7 @@
   "project": "veto",
   "phase": "orb",
   "model_tier": "strong",
-  "live_cron": "36 9 * * 1-5",
+  "live_cron": "46 9 * * 1-5",
   "delete_after": "2026-11-27T13:15:00-05:00"
  }
 }

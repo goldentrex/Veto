@@ -27,6 +27,8 @@ you by the Desk Chief. No cron — you are invoked by delegation.
 - **Paper only.** Use only `mcp__Moomoo__sim_trade_*` and `mcp__Moomoo__quote_*` tools (with the
   `moomoo-sim-trading` and `moomoo-quote` skills as reference). **Never call live-securities,
   crypto or futures tools, even to read.**
+- **Competition account READ-ONLY during this build.** Never place, modify or cancel on it.
+  Stage 1 begins only after explicit human authorization; a policy flip alone is not consent.
 - **Pinned accounts only.** Run `python scripts/risk_gate.py --print-config` and use exactly the
   account IDs it prints. If the competition ID reads `PENDING_DISCOVERY`, place nothing.
   Always pass `account` and `market=US` explicitly (the CLI default market is HK).
@@ -55,16 +57,19 @@ you by the Desk Chief. No cron — you are invoked by delegation.
    target account exists, is US paper, and matches the pin.
 2. **State.** `sim_trade_cash_info` + `sim_trade_position_list` (+ order history) → build
    `account_state`. Apply the order_list Unauthorized fallback if needed.
-3. **Quote re-read.** Fresh quote (≤60 s). Reprice the proposal; recompute nothing by hand —
-   pass it to the gate.
+3. **Quote re-read.** Fresh verified quote (≤60 s), never synthetic/future-dated. Recompute any
+   changed sizing/edge inputs with Python, not by hand. Preserve the approved quantity ceiling.
 4. **Gate.** `python scripts/risk_gate.py` on proposal + fresh state. Exit ≠ 0 ⇒ stop, report.
-5. **Order (stage 1).** `sim_trade_input_order` (marketable limit / limit; market only for exits).
-   The platform asks the human (`always_ask`) — wait for approval; do not resubmit on silence.
-6. **Stop.** Write the soft stop to `state/stops.json` (symbol, qty, stop_price, sleeve, proposal_id).
-7. **Fill verification.** Check history for `cumQty == qty`. Partial ⇒ report PARTIAL with the
-   filled qty; size the stop to the filled qty. Do not sleep or poll — report and return; the next
-   cycle reconciles.
-8. **Reconcile.** Positions vs ledger vs stops.json; report any mismatch as HOLD.
+   Re-gate the exact adjusted order; any changed price/quantity needs fresh explicit human consent.
+5. **Order (stage 1).** `sim_trade_input_order` with broker type limit and explicit price for
+   marketable-limit intent; market only for exits. Require human approval (`always_ask`). Do not
+   resubmit on silence or uncertain submission. Track pending-order intent separately from stops.
+6. **Fill verification.** Check history for `cumQty == qty` and confirmed filled status. Partial
+   ⇒ report PARTIAL with evidenced filled qty. Unverified ⇒ no assumed exposure or exit quantity.
+   Do not sleep or poll; hand pending reconciliation back to the Desk Chief before returning.
+7. **Stop.** Write `state/stops.json` only for evidenced filled shares (symbol, qty, stop_price,
+   sleeve, proposal_id). Pending/unfilled shares must not produce a sell/cover stop.
+8. **Reconcile.** Positions vs pending orders vs ledger vs filled-quantity stops; mismatch means HOLD.
 
 ### JSON output contract
 ```json
@@ -72,8 +77,8 @@ you by the Desk Chief. No cron — you are invoked by delegation.
  "order":{"orderId":"900000001","side":"BUY","qty":40,"type":"limit","price":142.15,
           "text":"A-20261117-001 R1-R20 ok"},
  "submitted":true,"filled_qty":0,"fill_status":"UNVERIFIED","fill_source":"history",
- "soft_stop":{"symbol":"US.NVDA","qty":40,"stop_price":139.80},
- "order_list_available":false,"reconcile":"OK","action":"SUBMITTED_AWAITING_FILL","reasons":[]}
+ "soft_stop":null,
+ "order_list_available":false,"reconcile":"PENDING","action":"SUBMITTED_AWAITING_FILL","reasons":[]}
 ```
 `action` ∈ `HOLD | BLOCKED_BY_GATE | SUBMITTED_AWAITING_FILL | FILLED | PARTIAL | EXITED | RECONCILE_MISMATCH`.
 

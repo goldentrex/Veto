@@ -27,9 +27,10 @@ Consequences, and the defaults I chose:
   UNCONFIRMED; assume market+limit until a live test. The brief's contingency applies: "if you
   cannot identify the competition account … place NO orders … skip M0d and the order part of
   M10 … continue with everything else." See `docs/order-smoke-test.md`, `docs/moomoo-mcp-tools.md`.
-- **M10 (practice-account 1-share round trip):** order execution SKIPPED. Default: run the
-  full dry run against market data with the competition account read-only and write what
-  WOULD have been traded to `runs/<date>/dryrun.jsonl`. No live orders.
+- **M10 (live data and practice-account 1-share round trip):** both remain BLOCKED/SKIPPED.
+  All seven phases ran on explicitly synthetic data at fixed November 17 ET clocks; zero
+  orders or send-eligible proposals. `runs/2026-11-17/dryrun.jsonl` records the offline decisions
+  and practice SKIP. This does not satisfy the live-data portion; no account state was queried.
 - **M0e (model bake-off):** this session runs as a single model; I cannot spawn Qwen4-Max /
   Ultimate / DeepSeek-V4-Pro as separate billed agents (subagent types are disabled in this
   runtime). Default: do NOT fabricate bake-off results. Provide the bake-off task + harness
@@ -112,9 +113,9 @@ on all other templates; the CLI is the local alternative. Neither is installed t
   Default: deployment BLOCKED until all dangerous tools are explicitly hidden, and permissions
   checked. Bash access and a prompt are not credential isolation. Never give non-Guard agents an
   order-capable CLI credential. No live-securities/crypto/futures calls even for verification.
-- D11: ORB cron from the plan is 09:36, but unsupported resting stops select a 15-minute opening
-  range and 09:46 entry check. Default: keep the documented plan cron as a draft; before go-live,
-  align it to 09:46. Keep stops manual with no positions (96 sessions/day otherwise).
+- D11 (resolved M10): ORB cron from the plan was 09:36, but unsupported resting stops require
+  a completed 15-minute opening range. Shipped draft now uses 09:46; no live schedule changed.
+  Keep stops manual with no positions (96 sessions/day otherwise).
 - D12 (M8 BLOCKED): downloading the official Moomoo skill tarball was denied by workspace
   security policy (Untrusted Code Integration). Do not retry through another channel. Default:
   package only the six local custom skills; require human confirmation for official packages.
@@ -123,3 +124,17 @@ on all other templates; the CLI is the local alternative. Neither is installed t
 - D13: M8 commit/push also denied by the classifier, which described external extraction despite
   the generator only packaging canonical local VETO files. No staging or commit occurred. Default:
   retain custom sources/ZIPs locally and do not retry the denied publication; report the blocker.
+- D14 (M10 PARTIAL): no verified live market/account input exists. Default: label all eight cycle
+  records synthetic (seven phases plus one postmortem recheck); practice SKIP is the ninth dryrun
+  record. ts is actual logging time, now_ts/now_et are simulated November 17 clocks. No orders.
+  Postmortem attribution is UNAVAILABLE, not zero; signed live savings cannot be established.
+- D15 (RELEASE BLOCKED): broker sender, durable pending/partial-fill/filled-stop reconciliation,
+  unique execution idempotency and cloud state continuity are not validated. Candle timestamps
+  are not verified live quote timestamps; one saved kline file cannot represent both daily and
+  intraday histories. Complete loss, earnings, swing and half-day exits remain incomplete; R5/R8
+  may obstruct exits and the kill switch blocks all sends. Default: no unattended deployment;
+  use separately approved direct paper-account manual control if a position needs protection.
+- D16: local validation is 219 passing tests, of which 14 require unpublished M8 package sources.
+  Publishable core validates independently with 205 tests. Default: disclose both numbers and
+  leave denied files untracked; do not imply the remote clone contains the six packaged skills.
+  Credit total remains unknown; review actual QCA billing before authorizing paid sessions.

@@ -1,0 +1,163 @@
+import argparse
+import json
+from datetime import datetime
+
+import pandas as pd
+import pytest
+import yaml
+
+import cycle
+import risk_gate
+from veto import data, ledger
+from test_risk_gate import base_proposal, base_state
+
+
+def active_policy():
+    policy = risk_gate.load_policy()
+    policy["accounts"]["competition_id"] = "COMP123"
+    policy["trading_enabled"] = True
+    return policy
+
+
+@pytest.mark.parametrize("field,value", [
+    ("price", float("nan")), ("price", float("inf")), ("price", 0), ("price", -1),
+    ("qty", float("nan")), ("qty", float("inf")), ("qty", 0), ("qty", -1), ("qty", 1.5),
+    ("qty", "two"), ("quote_ts", float("nan")), ("quote_ts", float("inf")), ("quote_ts", 1011),
+    ("stop_price", float("nan")), ("stop_price", float("inf")),
+    ("market_cap", float("nan")), ("market_cap", float("inf")), ("side", "UNKNOWN"),
+])
+def test_invalid_order_evidence_cannot_send(field, value):
+    proposal = base_proposal()
+    proposal[field] = value
+    result = risk_gate.evaluate(proposal, base_state(), active_policy())
+    assert result["may_send"] is False
+    assert result["verdict"] == "VETO"
+
+
+def test_account_state_must_match_pin():
+    state = base_state()
+    state["account_id"] = "OTHER_ACCOUNT"
+    result = risk_gate.evaluate(base_proposal(), state, active_policy())
+    assert result["may_send"] is False
+    assert not result["rules"][0]["passed"]
+
+
+def test_synthetic_fresh_quote_still_holds():
+    proposal = base_proposal()
+    proposal["synthetic_data"] = True
+    result = risk_gate.evaluate(proposal, base_state(), active_policy())
+    assert result["dominant_action"] == "HOLD"
+    assert result["may_send"] is False
+    assert result["rules"][14]["value"] == "synthetic"
+
+
+def test_stale_exit_requires_fresh_quote():
+    proposal = base_proposal()
+    proposal.update(is_entry=False, side="SELL", quote_ts=900)
+    result = risk_gate.evaluate(proposal, base_state(), active_policy())
+    assert result["may_send"] is False
+    assert not result["rules"][14]["passed"]
+
+
+def args_for(phase, now, account=None, policy=None):
+    return argparse.Namespace(phase=phase, now=now, offline=True, dry_run=True,
+                              account_state=str(account or cycle.ROOT / "state" / "account.json"),
+                              policy=str(policy or cycle.ROOT / "config" / "policy.yaml"),
+                              moomoo_dir=None, reporting=None, day1_end=False)
+
+
+@pytest.mark.parametrize("now,reason", [
+    ("2026-11-26T10:00:00-05:00", "holiday"),
+    ("2026-11-28T10:00:00-05:00", "outside competition window"),
+    ("2026-11-21T10:00:00-05:00", "market closed"),
+    ("2026-11-30T10:00:00-05:00", "outside competition window"),
+    ("2026-11-17T02:00:00-05:00", "market closed"),
+])
+def test_calendar_skip_does_not_load_market(tmp_path, monkeypatch, now, reason):
+    monkeypatch.setattr(ledger, "ROOT", tmp_path)
+    def unexpected(*args, **kwargs):
+        raise AssertionError("calendar-skipped phase must not load market data")
+    monkeypatch.setattr(cycle, "load_market", unexpected)
+    result = cycle.run_phase(args_for("orb", now))
+    assert result["action"] == "NO_ACTION"
+    assert result["skip_reason"] == reason
+    assert result["data_sources"] == {"real": 0, "synthetic": 0}
+    assert result["n_may_send"] == 0
+
+
+def test_market_inputs_exclude_future_and_uncompleted_bars(monkeypatch):
+    now = datetime.fromisoformat("2026-11-17T09:46:00-05:00")
+    daily_index = pd.date_range("2026-11-16", periods=3, tz="America/New_York")
+    intraday_index = pd.date_range("2026-11-17T09:35:00", periods=4, freq="5min", tz="America/New_York")
+    def candles(symbol, interval, *args, **kwargs):
+        index = daily_index if interval == "1d" else intraday_index
+        frame = pd.DataFrame({"open": 500., "high": 501., "low": 499., "close": 500., "volume": 1000.}, index=index)
+        return frame, {"synthetic": False, "source": "test"}
+    monkeypatch.setattr(data, "get_candles", candles)
+    market = cycle.load_market(["SPY"], active_policy(), now=now)
+    assert list(market["daily"]["SPY"].index) == [daily_index[0]]
+    assert list(market["intraday"]["SPY"].index) == list(intraday_index[:2])
+    assert market["quotes"]["SPY"]["quote_ts"] <= now.timestamp()
+
+
+def test_synthetic_cycle_blocks_even_with_active_policy_and_fresh_proposal(tmp_path, monkeypatch):
+    policy_file = tmp_path / "policy.yaml"
+    policy_file.write_text(yaml.safe_dump(active_policy()))
+    account_file = tmp_path / "account.json"
+    account_file.write_text(json.dumps(base_state()))
+    monkeypatch.setattr(ledger, "ROOT", tmp_path)
+    monkeypatch.setattr(cycle, "compute_regime", lambda *args: "FULL")
+    monkeypatch.setattr(cycle, "load_market", lambda *args, **kwargs: {
+        "daily": {}, "intraday": {}, "quotes": {}, "sources": {"real": 0, "synthetic": 1}})
+    proposal = base_proposal()
+    proposal["quote_ts"] = datetime.fromisoformat("2026-11-17T09:46:00-05:00").timestamp()
+    monkeypatch.setattr(cycle.sleeve_orb, "generate", lambda *args: [proposal])
+    result = cycle.run_phase(args_for("orb", "2026-11-17T09:46:00-05:00", account_file, policy_file))
+    assert result["n_proposals"] == 1
+    assert result["n_may_send"] == 0
+    assert result["action"] == "BLOCKED_BY_GATE"
+    assert "R15" in result["verdicts"][0]["failed_rules"]
+    decisions = ledger.read(date="2026-11-17")
+    assert decisions[0]["synthetic_data"] is True
+    assert len(decisions[0]["risk_verdict"]["rules"]) == 20
+    dryrun = ledger.read(ledger.runs_dir("2026-11-17") / "dryrun.jsonl")
+    assert dryrun[0]["synthetic_data"] is True
+
+
+@pytest.mark.parametrize("phase", cycle.PHASES)
+def test_all_phases_log_labelled_offline_decisions(phase, tmp_path, monkeypatch):
+    monkeypatch.setattr(ledger, "ROOT", tmp_path)
+    now = "2026-11-17T16:10:00-05:00" if phase == "postmortem" else "2026-11-17T10:00:00-05:00"
+    result = cycle.run_phase(args_for(phase, now))
+    assert result["n_may_send"] == 0
+    assert result["trading_enabled"] is False
+    assert result["synthetic_data"] is True
+    row = ledger.read(ledger.runs_dir("2026-11-17") / "dryrun.jsonl")[-1]
+    assert row["phase"] == phase
+    assert row["synthetic_data"] is True
+    assert row["n_may_send"] == 0
+
+
+@pytest.mark.parametrize("entries,prices,marks", [
+    ([{"symbol": "US.QQQ", "qty": 1, "entry_price": 100}], {"SPY": 110}, [100, 110]),
+    ([], {"SPY": 110}, None),
+    ([{"symbol": "US.SPY", "qty": 1, "entry_price": 100, "synthetic_data": True}],
+     {"US.SPY": 110}, [100, 110]),
+])
+def test_shadow_incomplete_or_synthetic_evidence_is_unavailable(monkeypatch, entries, prices, marks):
+    from veto import shadow
+    monkeypatch.setattr(shadow, "read_shadow", lambda **kwargs: entries)
+    result = shadow.summary(prices=prices, spy_marks=marks)
+    assert result["attribution_status"] == "UNAVAILABLE"
+    assert "gate_vs_shadow" not in result
+    assert "real_vs_spy" not in result
+
+
+def test_shadow_complete_marks_produce_signed_attribution(monkeypatch):
+    from veto import shadow
+    monkeypatch.setattr(shadow, "read_shadow", lambda **kwargs: [
+        {"symbol": "US.SPY", "qty": 10, "entry_price": 100}])
+    result = shadow.summary(prices={"US.SPY": 110}, spy_marks=[100, 110], real_equity=110000)
+    assert result["attribution_status"] == "AVAILABLE"
+    assert result["gate_vs_shadow"] == pytest.approx(9900)
+    assert result["real_vs_spy"] == pytest.approx(0)

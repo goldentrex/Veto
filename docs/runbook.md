@@ -81,7 +81,8 @@ See agents/schedules.md for documented API commands. These are BLOCKED drafts un
 5. Test cloud Python/deps, outbound access and durable state across sessions. Reconcile pending
    orders, full/partial fills, ledger and filled-quantity stops with no assumed empty order book.
 6. Verify loss, earnings, swing and half-day exits plus emergency-order handling; unresolved exit
-   gaps block deployment even if entry tests pass. Correct ORB cron to 09:46 for 15-minute fallback.
+   gaps block deployment even if entry tests pass. Verify ORB uses the shipped 09:46 draft for
+   the 15-minute fallback and add an independently verified half-day flatten trigger.
 7. Run a tiny approved practice test using its own reviewed procedure, not by switching the gate's
    competition pin. Only one share SPY/QQQ; explicitly approve, verify fills, close/cancel, reconcile.
 8. Only the human can authorize stage 1 and flip trading_enabled in canonical policy. Re-gate

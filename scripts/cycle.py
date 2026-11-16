@@ -17,6 +17,7 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
+import pandas as pd
 import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -88,7 +89,7 @@ def compute_regime(daily, universe_meta, policy, state):
     return regime.determine_posture(inp, policy)
 
 
-def load_market(symbols, policy, want_intraday=True, want_daily=True, moomoo_dir=None):
+def load_market(symbols, policy, want_intraday=True, want_daily=True, moomoo_dir=None, now=None):
     intraday, daily, quotes, sources = {}, {}, {}, {"real": 0, "synthetic": 0}
     for code in symbols:
         sym = f"US.{code}"
@@ -99,10 +100,20 @@ def load_market(symbols, policy, want_intraday=True, want_daily=True, moomoo_dir
                 mj = json.loads(f.read_text())
         if want_daily:
             df, meta = data.get_candles(sym, "1d", "2y", moomoo_json=mj, allow_network=ALLOW_NETWORK)
+            if now is not None and len(df):
+                index = df.index.tz_localize("America/New_York") if df.index.tz is None else df.index.tz_convert("America/New_York")
+                df = df.copy()
+                df.index = index
+                df = df[index.date < now.astimezone(vcal.ET).date()]
             daily[code] = df
             sources["synthetic" if meta["synthetic"] else "real"] += 1
         if want_intraday:
             df, meta = data.get_candles(sym, "5m", "60d", moomoo_json=mj, allow_network=ALLOW_NETWORK)
+            if now is not None and len(df):
+                index = df.index.tz_localize("America/New_York") if df.index.tz is None else df.index.tz_convert("America/New_York")
+                df = df.copy()
+                df.index = index
+                df = df[index + pd.Timedelta(minutes=5) <= now]
             intraday[code] = df
             sources["synthetic" if meta["synthetic"] else "real"] += 1
             if len(df):
@@ -178,10 +189,14 @@ def gate_all(proposals, state, policy, phase, date, dry_run):
                                          side=v["side"], qty=v["adjusted_qty"], rule_ids=failed,
                                          verdict=v["verdict"], dominant_action=v["dominant_action"],
                                          reason=v["no_send_reason"], extra={"sleeve": p.get("sleeve"),
-                                                                          "may_send": v["may_send"]}))
+                                                                          "may_send": v["may_send"],
+                                                                          "synthetic_data": p.get("synthetic_data", False),
+                                                                          "now_ts": state.get("now_ts"),
+                                                                          "risk_verdict": v}))
         shadow.shadow_append({"proposal_id": p["proposal_id"], "symbol": p["symbol"], "side": p["side"],
                               "qty": p["qty"], "entry_price": p["price"], "stop": p.get("stop_price"),
-                              "sleeve": p.get("sleeve"), "unfiltered": True}, date=date)
+                              "sleeve": p.get("sleeve"), "unfiltered": True,
+                              "synthetic_data": p.get("synthetic_data", False)}, date=date)
     for d in decisions:
         ledger.append(d, date=date)
     return verdicts, decisions
@@ -202,11 +217,14 @@ def run_phase(args):
     phase = args.phase
     proposals, extra = [], {}
 
-    need_daily = phase in ("premarket", "orb", "monitor", "swing", "postmortem")
-    need_intraday = phase in ("orb", "monitor", "flatten", "stops")
-    if phase == "premarket":
+    skip_reason = ("holiday" if cs["is_holiday"] else "outside competition window" if cs["outside_window"]
+                   else "market closed" if cs["session"] == "closed" else None)
+    if skip_reason:
+        market = {"sources": {"real": 0, "synthetic": 0}}
+        extra = {"skip_reason": skip_reason}
+    elif phase == "premarket":
         syms = list(umeta.keys()) + ["VIX"]
-        market = load_market(syms, policy, want_intraday=True, want_daily=True, moomoo_dir=args.moomoo_dir)
+        market = load_market(syms, policy, want_intraday=True, want_daily=True, moomoo_dir=args.moomoo_dir, now=dt)
         market["universe_meta"] = umeta
         state["regime"] = compute_regime(market["daily"], umeta, policy, state)
         baselines = {c: U.avg_first5_volume(market["intraday"].get(c), 14) for c in U.stock_codes(universe)}
@@ -215,7 +233,7 @@ def run_phase(args):
     elif phase in ("orb", "monitor"):
         syms = U.stock_codes(universe) + policy["sleeves"]["B"]["symbols"] + ["QQQ", "VIX"]
         syms = list(dict.fromkeys(syms))
-        market = load_market(syms, policy, want_intraday=True, want_daily=True, moomoo_dir=args.moomoo_dir)
+        market = load_market(syms, policy, want_intraday=True, want_daily=True, moomoo_dir=args.moomoo_dir, now=dt)
         market.update({"universe": universe, "universe_meta": umeta, "state": state})
         state["regime"] = compute_regime(market["daily"], umeta, policy, state)
         market["state"] = state
@@ -231,7 +249,7 @@ def run_phase(args):
     elif phase == "swing":
         syms = U.stock_codes(universe) + ["SPY", "QQQ"] + universe.get("groups", {}).get("spdr_sectors", [])
         syms = list(dict.fromkeys(syms))
-        market = load_market(syms, policy, want_intraday=False, want_daily=True, moomoo_dir=args.moomoo_dir)
+        market = load_market(syms, policy, want_intraday=False, want_daily=True, moomoo_dir=args.moomoo_dir, now=dt)
         market.update({"universe": universe, "universe_meta": umeta, "state": state})
         state["regime"] = compute_regime(market["daily"], umeta, policy, state)
         market["state"] = state
@@ -239,7 +257,7 @@ def run_phase(args):
         proposals += core_beta_proposals(market, policy, state)
     elif phase == "flatten":
         market = load_market([risk_gate.split_symbol(p.get("symbol"))[1] for p in state["positions"]] or ["SPY"],
-                             policy, want_intraday=True, want_daily=False, moomoo_dir=args.moomoo_dir)
+                             policy, want_intraday=True, want_daily=False, moomoo_dir=args.moomoo_dir, now=dt)
         market["universe_meta"] = umeta
         for p in state["positions"]:
             code = risk_gate.split_symbol(p.get("symbol"))[1]
@@ -254,7 +272,7 @@ def run_phase(args):
         stops_file = ROOT / "state" / "stops.json"
         stops = json.loads(stops_file.read_text()) if stops_file.exists() else []
         codes = [risk_gate.split_symbol(s.get("symbol"))[1] for s in stops] or ["SPY"]
-        market = load_market(codes, policy, want_intraday=True, want_daily=False, moomoo_dir=args.moomoo_dir)
+        market = load_market(codes, policy, want_intraday=True, want_daily=False, moomoo_dir=args.moomoo_dir, now=dt)
         market["universe_meta"] = umeta
         triggered = []
         for s in stops:
@@ -273,13 +291,16 @@ def run_phase(args):
         extra = {"stops_checked": len(stops), "stops_triggered": triggered,
                  "note": "resting stops unsupported -> soft-stop poll (CONFIRMED)"}
     elif phase == "postmortem":
-        market = load_market(["SPY"], policy, want_intraday=False, want_daily=True, moomoo_dir=args.moomoo_dir)
+        market = load_market(["SPY"], policy, want_intraday=False, want_daily=True, moomoo_dir=args.moomoo_dir, now=dt)
         prices = {"SPY": float(market["daily"]["SPY"]["close"].iloc[-1])} if len(market["daily"].get("SPY", [])) else {}
         extra = {"shadow_summary": shadow.summary(date=date, prices=prices, real_equity=state.get("total_equity", 100000.0)),
                  "decisions_today": len(ledger.read(date=date))}
     else:
         market = {"sources": {"real": 0, "synthetic": 0}}
 
+    synthetic_data = market.get("sources", {}).get("synthetic", 0) > 0
+    for proposal in proposals:
+        proposal["synthetic_data"] = synthetic_data
     verdicts, decisions = gate_all(proposals, state, policy, phase, date, args.dry_run)
     n_may_send = sum(1 for v in verdicts if v["may_send"])
     if not proposals:
@@ -290,15 +311,19 @@ def run_phase(args):
         action = "BLOCKED_BY_GATE"
 
     if not decisions:
-        ledger.append(ledger.decision(phase, action, reason="no proposals this cycle",
-                                      extra={"regime": state["regime"], "session": state["session"]}), date=date)
+        ledger.append(ledger.decision(phase, action, reason=skip_reason or "no proposals this cycle",
+                                      extra={"regime": state["regime"], "session": state["session"],
+                                             "synthetic_data": synthetic_data, "now_ts": state["now_ts"]}), date=date)
 
     proposals_path = ledger.runs_dir(date) / f"{phase}_proposals.json"
     proposals_path.parent.mkdir(parents=True, exist_ok=True)
     proposals_path.write_text(json.dumps(proposals, separators=(",", ":"), default=str))
     if args.dry_run:
         ledger.append({"phase": phase, "action": action, "dry_run": True, "n_proposals": len(proposals),
-                       "n_may_send": n_may_send, "verdicts": verdicts}, path=ledger.runs_dir(date) / "dryrun.jsonl")
+                       "n_may_send": n_may_send, "verdicts": verdicts, "synthetic_data": synthetic_data,
+                       "data_sources": market.get("sources", {}), "now_et": state["now_et"],
+                       "session": state["session"], "skip_reason": skip_reason},
+                      path=ledger.runs_dir(date) / "dryrun.jsonl")
 
     out = {"phase": phase, "date": date, "action": action, "regime": state["regime"],
            "session": state["session"], "now_et": state["now_et"], "data_sources": market.get("sources", {}),

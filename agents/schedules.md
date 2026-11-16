@@ -16,7 +16,7 @@ credentials. Keep the competition account read-only and all schedules manual unt
 | Phase | Cron (go-live) | ET | Template | Model (price ×) | timeout_ms | Runs/day |
 | :-- | :-- | :-- | :-- | :-- | --: | --: |
 | premarket | `15 9 * * 1-5` | 09:15 | veto-desk-chief | ultimate/high (0.4) | 600000 | 1 |
-| orb | `36 9 * * 1-5` | 09:36 | veto-desk-chief | ultimate/high (0.4) | 600000 | 1 |
+| orb | `46 9 * * 1-5` | 09:46 | veto-desk-chief | ultimate/high (0.4) | 600000 | 1 |
 | monitor | `0,30 10-15 * * 1-5` | :00/:30 | veto-desk-chief-lite | qfmodel/medium (0.04) | 300000 | 12 |
 | swing | `30 15 * * 1-5` | 15:30 | veto-desk-chief | ultimate/high (0.4) | 600000 | 1 |
 | flatten | `50 15 * * 1-5` | 15:50 | veto-desk-chief-lite | qfmodel/medium (0.04) | 300000 | 1 |
@@ -34,6 +34,9 @@ after `2026-11-27T13:15-05:00`.
 **The stops schedule is the main cost risk** because it makes 96 runs a day. Every run starts a
 session, even though `cycle.py` exits without needing judgment unless a soft stop is hit. Keep it
 **manual (or paused)** unless `state/stops.json` holds an open position.
+
+ORB differs from the original 09:36 plan: unsupported resting stops require a completed 15-minute
+opening range, so the shipped draft runs at 09:46. No live schedule was changed.
 
 ## Why "create manual, then patch to cron"
 The schedules API has **no create-paused field**, so a new schedule is `active` at once. Creating

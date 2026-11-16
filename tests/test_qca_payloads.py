@@ -92,6 +92,10 @@ def test_strong_phases_use_strong_template(built):
         assert sch[phase]["template"] == "veto-desk-chief-lite"
 
 
+def test_orb_waits_for_fifteen_minute_range(built):
+    assert built[1]["orb"]["go_live"]["trigger_policy"]["expression"] == "46 9 * * 1-5"
+
+
 def test_written_files_match_build(built):
     for name, t in built[0].items():
         on_disk = json.loads((qp.OUT / f"{name}.template.json").read_text())

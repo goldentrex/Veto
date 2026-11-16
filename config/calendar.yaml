@@ -87,13 +87,13 @@ events:
     flat_by_et: "12:45"
 
 # Schedule (WINNING_PLAN 4.3). cron 5-field, America/New_York, Mon-Fri.
-# The cycle script itself refuses on holidays / outside the window. Create PAUSED.
+# Create MANUAL; cycle skips holidays, weekends and dates outside the window.
 schedule:
   timezone: "America/New_York"
   days: "1-5"
   phases:
     - {phase: "premarket",  cron: "15 9 * * 1-5",  et: "09:15", model_tier: "strong",   timeout_ms: 600000}
-    - {phase: "orb",        cron: "36 9 * * 1-5",  et: "09:36", model_tier: "strong",   timeout_ms: 600000}
+    - {phase: "orb",        cron: "46 9 * * 1-5",  et: "09:46", model_tier: "strong",   timeout_ms: 600000}
     - {phase: "monitor",    cron: "0,30 10-15 * * 1-5", et: ":00/:30 10:00-15:30", model_tier: "cheapest", timeout_ms: 300000}
     - {phase: "swing",      cron: "30 15 * * 1-5", et: "15:30", model_tier: "strong",   timeout_ms: 600000}
     - {phase: "flatten",    cron: "50 15 * * 1-5", et: "15:50", model_tier: "cheap",    timeout_ms: 300000}
@@ -102,4 +102,4 @@ schedule:
     - {phase: "stops",      cron: "*/5 9-16 * * 1-5", et: "every 5min 09:00-16:55", model_tier: "cheapest", timeout_ms: 120000, session_gated: true}
   runs_per_session_estimate: 17
   delete_schedules_after: "2026-11-27T13:15:00-05:00"
-  budget_target_credits_per_day: 225   # TARGET only; budget.max_credit_cost field UNCONFIRMED (see qca-notes.md)
+  budget_target_credits_per_day: 225   # Session budget exists; no schedule-level credit cap.
