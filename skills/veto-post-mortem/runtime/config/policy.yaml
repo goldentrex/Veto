@@ -1,10 +1,14 @@
-# VETO policy — version v1.1
+# VETO policy — version v1.2
 # Every threshold from WINNING_PLAN.md sections 3.2-3.4. Deterministic gate reads this file.
 # Code computes; LLMs judge. Judgment may only veto/downsize, never upsize.
 # Ships with trading_enabled=false and stop_orders_supported=false (CONFIRMED: market+limit only).
 
-version: "v1.1"
+version: "v1.2"
 changelog:
+  - version: "v1.2"
+    date: "2026-11-17"
+    change: "Weights by the pre-registered rule (docs/backtest-protocol.md, commit 734d4e3): A 1.0 (unchanged), B 0.0 (unchanged), C 0.0->1.0, D 1.0 (not backtestable). Weight now scales qty (floor(qty*weight)). Swing phase now loads VIX so the regime can reach FULL."
+    reason: "OOS (most recent 30% of sessions): A n=4 +2.348R t 2.52 (all 4 on 2026-11-05); B n=291 -1.811R t -4.91 (60-min bars); C n=423 +0.081R t 1.47 (daily bars 2010-2026, regime-gated). Rule: exp>0 & t>=1 -> 1.0; exp>0 & t<1 -> 0.5; exp<=0 -> 0. Combined A+C trades 0.38/day, 1.69 distinct tickers/week."
   - version: "v1.1"
     date: "2026-11-16"
     change: "Sleeve weights from the real-data backtest (docs/backtest-report.md): B 1.0->0.0, C 1.0->0.0, A stays 1.0, D unchanged (not backtestable)."
@@ -180,13 +184,13 @@ regime:
   tiebreak_more_defensive_only: true
 
 # ---------------------------------------------------------------------------
-# Sleeves (WINNING_PLAN 3.3). weights set by backtest (M5); negative OOS -> weight 0.
+# Sleeves (WINNING_PLAN 3.3). weights set by the pre-registered rule (docs/backtest-protocol.md).
 # ---------------------------------------------------------------------------
 sleeves:
   A:
     name: "Opening-range breakout (stocks in play)"
     enabled: true
-    weight: 1.0                 # v1.1: OOS expectancy +2.90R (2 trades only)
+    weight: 1.0                 # v1.2: OOS +2.348R t 2.52, n=4 (one day)
     intraday: true
     rvol_min: 1.5
     rvol_baseline_days: 14
@@ -210,7 +214,7 @@ sleeves:
   B:
     name: "Index intraday momentum (QQQ/SPY)"
     enabled: true
-    weight: 0.0                 # v1.1: OOS expectancy -0.47R (16 trades)
+    weight: 0.0                 # v1.2: OOS -1.811R t -4.91, n=291 (60-min bars)
     intraday: true
     symbols: ["QQQ", "SPY"]
     noise_band_lookback_sessions: 14
@@ -229,7 +233,7 @@ sleeves:
   C:
     name: "Swing trend (2-5 day holds, small)"
     enabled: true
-    weight: 0.0                 # v1.1: OOS expectancy -0.68R (5 trades)
+    weight: 1.0                 # v1.2: OOS +0.081R t 1.47, n=423 (daily, 2021-10..2026-11)
     intraday: false
     hold_days: [2, 5]
     only_in_posture: "FULL"

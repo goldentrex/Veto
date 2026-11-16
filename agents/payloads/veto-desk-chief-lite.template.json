@@ -842,7 +842,7 @@
  },
  "metadata": {
   "project": "veto",
-  "policy_version": "v1.1",
+  "policy_version": "v1.2",
   "source_commit": "1e95765",
   "deployment_status": "MANUAL_ONLY_TRADING_DISABLED"
  },

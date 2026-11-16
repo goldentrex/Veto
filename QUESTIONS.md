@@ -168,3 +168,12 @@ on all other templates; the CLI is the local alternative. Neither is installed t
   "The 3rd Global Paper Trading Competition" is excluded (id unknown; not listed at 14:20 ET).
   Default: discovery reports only, a human pins. Cloud release with the new premarket prompt not yet
   re-uploaded; deployed schedules stay manual and run the previous tarball.
+## Prompt 03 — Day-1 hardening (Tue 17 Nov)
+- H1 data: Moomoo quote_history_kline has 5-min bars but 370 bars/call → ~1,000 MCP calls for 20 symbols x 2y.
+  Default: not pulled (protocol 734d4e3); A stays on yfinance's 60 days. Question: pull via the `moomoo` CLI
+  overnight, or sign up for a free deeper source (Polygon free tier, Alpha Vantage, Tiingo)? None used.
+- H1 weights applied mechanically: A 1.0 (n=4, one day), B 0, C 1.0 (t 1.47; 0.5 under gap-adjusted fills).
+  Default: no override. Question: you may want C at 0.5 given the gap sensitivity and survivorship bias.
+- H1 frequency: A+C backtests to 0.38 trades/day and 1.69 tickers/week (3+ tickers in 5 of 13 weeks).
+  Default: no parameter changed; R4/day-1 check stays the guard. Question: add a core_beta SPY/QQQ leg on day 1
+  to satisfy >=3 tickers, or accept the risk?

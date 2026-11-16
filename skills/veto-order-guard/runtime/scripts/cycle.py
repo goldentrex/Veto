@@ -342,7 +342,7 @@ def run_phase(args):
         else:
             proposals += sleeve_index_momentum.generate(market, policy)
     elif phase == "swing":
-        syms = U.stock_codes(universe) + ["SPY", "QQQ"] + universe.get("groups", {}).get("spdr_sectors", [])
+        syms = U.stock_codes(universe) + ["SPY", "QQQ", "VIX"] + universe.get("groups", {}).get("spdr_sectors", [])
         syms = list(dict.fromkeys(syms))
         market = load_market(syms, policy, want_intraday=False, want_daily=True, moomoo_dir=args.moomoo_dir, now=dt)
         market.update({"universe": universe, "universe_meta": umeta, "state": state})

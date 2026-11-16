@@ -53,6 +53,7 @@ def generate(market: dict, policy: dict) -> list:
         qty = sizing.vol_target(equity, target_vol, dvol, price, cap_pct)
         if mult < 1.0:
             qty = int(qty * mult)
+        qty = U.weighted_qty(qty, cfg)
         if qty < 1:
             continue
         q = U.get_quote(market, code)

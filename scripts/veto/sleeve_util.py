@@ -126,6 +126,12 @@ def cap_qty_notional(qty, equity, price, max_pct):
     return int(min(qty, math.floor(equity * max_pct / 100.0 / price)))
 
 
+def weighted_qty(qty, cfg):
+    """Sleeve weight scales size (docs/backtest-protocol.md): floor(qty * weight), 0 if <1."""
+    w = min(1.0, max(0.0, float(cfg.get("weight", 1.0))))
+    return int(math.floor(int(qty) * w))
+
+
 def provisional_edge(qty, per_share_move):
     """expected_edge_usd is a MODEL INPUT (provisional favorable move), not a measured result.
 

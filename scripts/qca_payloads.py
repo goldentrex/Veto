@@ -24,6 +24,7 @@ OUT = ROOT / "agents" / "payloads"
 MOOMOO = {"type": "http", "name": "Moomoo", "url": "https://mcp.moomoo.com/mcp"}
 # Per docs, mcp_toolset configs[].name is the server's own tool name (bare, no mcp__ prefix).
 PERMS = yaml.safe_load((ROOT / "config" / "tool_permissions.yaml").read_text())
+POLICY = yaml.safe_load((ROOT / "config" / "policy.yaml").read_text())
 _bare = lambda n: n.split("__")[-1]  # noqa: E731
 READ_TOOLS = [_bare(t) for t in PERMS["read"]]
 ORDER_TOOLS = [_bare(t) for t in PERMS["paper_write"]]
@@ -102,7 +103,7 @@ def template(name: str) -> dict:
         "vaults": {IDS["moomoo_oauth_vault_id"]: {"enabled": True}},
         "files": {SRC["id"]: {"enabled": True}},
         "environment_variables": {"VETO_TRADING_ENABLED": "false"},
-        "metadata": {"project": "veto", "policy_version": "v1.1", "source_commit": SRC["commit"],
+        "metadata": {"project": "veto", "policy_version": POLICY.get("version"), "source_commit": SRC["commit"],
                      "deployment_status": "MANUAL_ONLY_TRADING_DISABLED"},
     }
     if spec.get("coordinator"):

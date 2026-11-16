@@ -181,6 +181,42 @@ def test_index_momentum_long_above_band():
     assert props[0]["meta"]["setup"] == "noise_band"
 
 
+def test_weight_half_halves_qty():
+    full, half = _policy(), _policy()
+    full["sleeves"]["B"]["weight"] = 1.0
+    half["sleeves"]["B"]["weight"] = 0.5
+    q1 = sleeve_index_momentum.generate(_band_market(), full)[0]["qty"]
+    q2 = sleeve_index_momentum.generate(_band_market(), half)[0]["qty"]
+    assert q2 == math.floor(q1 * 0.5)
+    assert U.weighted_qty(1, {"weight": 0.5}) == 0
+    assert U.weighted_qty(7, {"weight": 1.0}) == 7
+
+
+def test_policy_v12_weights():
+    s = POLICY["sleeves"]
+    assert POLICY["version"] == "v1.2"
+    assert (s["A"]["weight"], s["B"]["weight"], s["C"]["weight"], s["D"]["weight"]) == (1.0, 0.0, 1.0, 1.0)
+
+
+def test_swing_phase_loads_vix(tmp_path, monkeypatch):
+    import cycle
+    from test_cycle_safety import args_for
+    seen = []
+
+    class Stop(Exception):
+        pass
+
+    def spy(symbols, *a, **k):
+        seen.append(list(symbols))
+        raise Stop
+
+    monkeypatch.setattr(ledger, "ROOT", tmp_path)
+    monkeypatch.setattr(cycle, "load_market", spy)
+    with pytest.raises(Stop):
+        cycle.run_phase(args_for("swing", "2026-11-17T15:30:00-05:00"))
+    assert "VIX" in seen[0]
+
+
 def test_swing_only_in_full():
     m = {"state": {"regime": "CAUTIOUS", "total_equity": 100000.0}, "daily": {}, "universe": UNIVERSE}
     assert sleeve_swing.generate(m, _policy()) == []

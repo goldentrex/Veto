@@ -137,6 +137,7 @@ def generate(market: dict, policy: dict) -> list:
             continue
         qty = sizing.fixed_fractional(equity, risk_pct, mult, price, stop)
         qty = U.cap_qty_notional(qty, equity, price, notional_cap)
+        qty = U.weighted_qty(qty, cfg)
         if qty < 1:
             continue
         q = U.get_quote(market, code)
