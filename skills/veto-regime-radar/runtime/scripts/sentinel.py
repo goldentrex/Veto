@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import time
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -188,7 +189,7 @@ def tighten_stops(book, flags, metadata, quotes, account_id):
     changed = []
     for it in book.open_entries(account_id):
         px, old = (quotes.get(it["code"]) or {}).get("price"), it.get("stop_price")
-        if px is None or old is None:
+        if old is None or not isinstance(px, (int, float)) or isinstance(px, bool) or not math.isfinite(px) or px <= 0:
             continue
         long_ = it["side"] == "BUY"
         if (long_ and px <= old) or (not long_ and px >= old):

@@ -126,6 +126,11 @@ def test_jev_preferred_only_for_valid_confident_response(env, monkeypatch):
         score = fastjudge.headline_judgment(headline("SPY rate hike"), universe, policy, False)
         assert score["backend"] == "deterministic" and score["impact"] == 3
     answers["headline_impact"]["score"] = 2
+    for question in ("headline_impact", "headline_direction"):
+        for bad in [True, float("nan"), -0.1, 1.1, "0.9"]:
+            answers[question]["confidence"] = bad
+            assert fastjudge.headline_judgment(headline("SPY rate hike"), universe, policy, False)["backend"] == "deterministic"
+        answers[question]["confidence"] = 0.9
     answers["headline_direction"]["confidence"] = 0.1
     assert fastjudge.headline_judgment(headline("SPY rate hike"), universe, policy, False)["backend"] == "deterministic"
 
@@ -146,6 +151,18 @@ def test_tightening_side_safe_once_and_does_not_enlarge(env, side, stop, expecte
     assert sn.tighten_stops(book, [flag()], {}, {"SPY": {"price": 502}}, "practice") == []
     restored = ex.Ledger(book.path)
     assert restored.intents[it["key"]]["stop_price"] == expected
+
+
+@pytest.mark.parametrize("side,stop", [("BUY", 495), ("SELL", 505)])
+@pytest.mark.parametrize("price", [None, float("nan"), float("inf"), 0, -1, "500", True])
+def test_invalid_quote_cannot_change_protection(env, side, stop, price):
+    root, _, _ = env
+    book = ex.Ledger(root / "orders.json")
+    it, _ = book.create_entry(key="veto:1117-orb-SPY-1", account_id="practice", symbol="SPY", side=side,
+                             qty=1, price=500, stop_price=stop, sleeve="A")
+    it.update(filled_qty=1, status=ex.FILLED)
+    assert sn.tighten_stops(book, [flag()], {}, {"SPY": {"price": price}}, "practice") == []
+    assert it["stop_price"] == stop and "sentinel_applied" not in it.get("meta", {})
 
 
 def test_triggered_stop_not_moved_out_of_the_way(env):

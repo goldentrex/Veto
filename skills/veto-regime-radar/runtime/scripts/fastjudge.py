@@ -247,8 +247,8 @@ def headline_judgment(headline, universe, policy=None, log=True):
             a, d = answers.get("headline_impact", {}), answers.get("headline_direction", {})
             score, confidence = a.get("score"), a.get("confidence")
             if isinstance(score, (int, float)) and not isinstance(score, bool) and math.isfinite(score) and 0 <= score <= 3 \
-                    and isinstance(confidence, (int, float)) and math.isfinite(confidence) and _thresholds(policy)["conf_floor"] <= confidence <= 1 \
-                    and isinstance(d.get("confidence"), (int, float)) and math.isfinite(d["confidence"]) \
+                    and isinstance(confidence, (int, float)) and not isinstance(confidence, bool) and math.isfinite(confidence) and _thresholds(policy)["conf_floor"] <= confidence <= 1 \
+                    and isinstance(d.get("confidence"), (int, float)) and not isinstance(d["confidence"], bool) and math.isfinite(d["confidence"]) \
                     and _thresholds(policy)["conf_floor"] <= d["confidence"] <= 1 and d.get("choice") in ("negative", "positive", "neutral", "mixed"):
                 impact, direction, backend = int(round(score)), d["choice"], "jev"
         except (TypeError, ValueError, AttributeError):
