@@ -1,0 +1,116 @@
+{
+ "et_date": "2026-11-16",
+ "as_of_et": "2026-11-16 16:10",
+ "label": "REPLAY",
+ "attribution_status": "AVAILABLE",
+ "reasons": [],
+ "veto_book": {
+  "pnl": 3.06,
+  "n": 1,
+  "r": 1.981,
+  "account_id": "5297175",
+  "trades": [
+   {
+    "key": "veto:2026-11-16-monitor-1300-SPY-sell",
+    "code": "SPY",
+    "side": "SELL",
+    "sleeve": "B",
+    "qty": 1,
+    "entry": 742.4,
+    "entry_ts": 1794852360.281184,
+    "stop": 743.9475839945707,
+    "exit": 739.335,
+    "open_qty": 0,
+    "mark": null,
+    "status": "CLOSED",
+    "pnl": 3.064999999999941,
+    "r": 1.9805063962619998
+   }
+  ]
+ },
+ "shadow_book": {
+  "pnl": 31.85,
+  "n": 1,
+  "r": 3.389,
+  "duplicates_folded": 4,
+  "positions": [
+   {
+    "code": "SPY",
+    "side": "SELL",
+    "sleeve": "B",
+    "qty": 10,
+    "entry": 742.9450073242188,
+    "stop": 743.88467636658,
+    "entry_ts": 1794852189.0,
+    "proposal_id": "P0001",
+    "verdicts": [
+     "VETO",
+     "VETO",
+     "APPROVE",
+     "APPROVE",
+     "VETO"
+    ],
+    "adjusted_qty": 10,
+    "duplicates": 4,
+    "phase": "monitor",
+    "rules": [
+     "R15"
+    ],
+    "label": null,
+    "exit_ts": 1794862500.0,
+    "exit": 739.760009765625,
+    "exit_reason": "intraday_flatten_1555",
+    "mark": null,
+    "status": "CLOSED",
+    "pnl": 31.85,
+    "r": 3.389,
+    "sent_qty": 1,
+    "sent": true,
+    "gate_bucket": "sent"
+   }
+  ]
+ },
+ "baseline": {
+  "status": "AVAILABLE",
+  "start_date": "2026-11-16",
+  "start_bar_et": "2026-11-16 09:30",
+  "open": 749.6599731445312,
+  "mark": 740.0499877929688,
+  "mark_bar_et": "2026-11-16 15:55",
+  "capital": 100000.0,
+  "pnl": -1281.91
+ },
+ "veto_minus_shadow": -28.79,
+ "attribution": {
+  "vetoed": {
+   "usd": 0.0,
+   "r": 0.0,
+   "n": 0
+  },
+  "downsized": {
+   "usd": 0.0,
+   "r": 0.0,
+   "n": 0
+  },
+  "approved_not_sent": {
+   "usd": 0.0,
+   "r": 0.0,
+   "n": 0
+  },
+  "sent": {
+   "usd": -28.66,
+   "r": -3.051,
+   "n": 1
+  }
+ },
+ "attributed_to_vetoes_usd": 0.0,
+ "attributed_to_vetoes_r": 0.0,
+ "attributed_to_vetoes_n": 0,
+ "residual_execution_usd": -0.13,
+ "shadow_rows": {
+  "real": 8,
+  "entries": 5,
+  "exits_excluded": 3
+ },
+ "note": "REPLAY: backfilled from cached 5-min bars; baseline starts at the 2026-11-16 open (the live baseline starts at the first competition open)"
+}

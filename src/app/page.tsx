@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { loadCockpit, type Book, type Cockpit } from "@/lib/cockpit";
+import { loadCockpit, type Attribution, type Book, type Cockpit, type CurvePoint } from "@/lib/cockpit";
 import { AsOf, Chip, Empty, Meter, Nav, PaperBadge, Panel, num, pct, usd } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
@@ -24,6 +24,94 @@ function BookCard({ b }: { b: Book | null }) {
         </table>
       ) : <p className="mt-2 text-[11px] text-gray-400">No real fills in this book.</p>}
       <p className="mt-2 text-[10px] text-gray-400">{b.note}</p>
+    </div>
+  );
+}
+
+const SERIES = [
+  { key: "veto", name: "VETO book (real fills)", color: "#047857" },
+  { key: "shadow", name: "Shadow book (unfiltered, modelled exits)", color: "#7c3aed" },
+  { key: "baseline", name: "SPY buy-and-hold ($100k)", color: "#6b7280" },
+] as const;
+
+function Spark({ pts, k, color }: { pts: CurvePoint[]; k: "veto" | "shadow" | "baseline"; color: string }) {
+  const W = 560, H = 54, P = 2;
+  const xs = pts.map((_, i) => P + (i * (W - 2 * P)) / Math.max(1, pts.length - 1));
+  const vals = pts.map((p) => p[k]);
+  const real = vals.filter((v): v is number => v != null);
+  if (real.length === 0) return <div className="flex h-[54px] items-center text-[11px] text-gray-400">no real marks</div>;
+  const lo = Math.min(0, ...real), hi = Math.max(0, ...real), span = hi - lo || 1;
+  const y = (v: number) => P + (H - 2 * P) * (1 - (v - lo) / span);
+  const segs: string[] = [];
+  let cur = "";
+  vals.forEach((v, i) => {
+    if (v == null) { if (cur) segs.push(cur); cur = ""; return; }
+    cur += `${cur ? "L" : "M"}${xs[i].toFixed(1)},${y(v).toFixed(1)}`;
+  });
+  if (cur) segs.push(cur);
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} className="h-[54px] w-full" preserveAspectRatio="none" role="img">
+      <line x1={0} x2={W} y1={y(0)} y2={y(0)} stroke="#d1d5db" strokeDasharray="3 3" strokeWidth={1} />
+      {segs.map((d, i) => <path key={i} d={d} fill="none" stroke={color} strokeWidth={1.5} vectorEffect="non-scaling-stroke" />)}
+    </svg>
+  );
+}
+
+function Curves({ c }: { c: Cockpit }) {
+  if (c.curves.length === 0) return <Empty>No marks yet: the first cycle of a session writes runs/&lt;date&gt;/marks.jsonl.</Empty>;
+  return (
+    <div className="space-y-4">
+      {[...c.curves].reverse().map((cv) => {
+        const last = cv.points.at(-1)!;
+        return (
+          <div key={cv.date}>
+            <div className="mb-1 flex items-center gap-2 text-[11px]">
+              <span className="font-semibold text-gray-800">{cv.date}</span>
+              {cv.label && <Chip tone="warn">{cv.label}</Chip>}
+              <span className="text-gray-400">{cv.points.length} marks · {cv.points[0].as_of_et.slice(11)}–{last.as_of_et.slice(11)} ET · each line on its own $ scale, dashed = $0</span>
+            </div>
+            {SERIES.map((s) => (
+              <div key={s.key} className="grid grid-cols-[13rem_1fr_5.5rem] items-center gap-2">
+                <span className="truncate text-[11px] text-gray-600"><span className="mr-1 inline-block h-2 w-2 rounded-full" style={{ background: s.color }} />{s.name}</span>
+                <Spark pts={cv.points} k={s.key} color={s.color} />
+                <span className="text-right font-mono text-[11px]">{usd(last[s.key])}</span>
+              </div>
+            ))}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+const BUCKET: Record<string, string> = {
+  vetoed: "vetoed / held by gate", downsized: "downsized by gate",
+  approved_not_sent: "approved, not sent (trading off)", sent: "sent below policy size",
+};
+
+function AttributionCard({ a }: { a: Attribution }) {
+  const rows: [string, string][] = [
+    ["VETO book", `${usd(a.veto.pnl)} · ${num(a.veto.r, 2)} R · n=${a.veto.n}`],
+    ["Shadow book", `${usd(a.shadow.pnl)} · ${num(a.shadow.r, 2)} R · n=${a.shadow.n} (${a.shadow.duplicates_folded} repeats folded)`],
+    ["SPY baseline", a.baseline.status === "AVAILABLE" ? `${usd(a.baseline.pnl)} from ${a.baseline.start_bar_et} open` : `UNAVAILABLE — ${a.baseline.reason ?? ""}`],
+    ["VETO − shadow", usd(a.veto_minus_shadow)],
+    ["attributed to vetoes", `${usd(a.attributed_usd)} · ${num(a.attributed_r, 2)} R · n=${a.attributed_n}`],
+    ...Object.entries(a.buckets).map(([k, b]): [string, string] => [`  ${BUCKET[k] ?? k}`, `${usd(b.usd)} · ${num(b.r, 2)} R · n=${b.n}`]),
+    ["residual (execution, exit timing)", usd(a.residual_usd)],
+  ];
+  return (
+    <div className="rounded-lg border border-gray-200 p-3">
+      <div className="mb-1 flex items-center gap-2 text-[11px]">
+        <span className="font-semibold text-gray-800">{a.date} post-mortem</span>
+        {a.label && <Chip tone="warn">{a.label}</Chip>}
+        <Chip tone={a.status === "AVAILABLE" ? "ok" : "warn"}>{a.status}</Chip>
+        <span className="text-gray-400">as of {a.as_of_et} ET</span>
+      </div>
+      <dl className="grid grid-cols-[12rem_1fr] gap-x-3 gap-y-0.5 text-[11px]">
+        {rows.map(([k, v]) => (<div key={k} className="contents"><dt className="whitespace-pre text-gray-500">{k}</dt><dd className="font-mono">{v}</dd></div>))}
+      </dl>
+      {a.reasons.length > 0 && <p className="mt-1 text-[10px] text-amber-700">{a.reasons.join(" · ")}</p>}
+      {a.note && <p className="mt-1 text-[10px] text-gray-400">{a.note}</p>}
     </div>
   );
 }
@@ -112,6 +200,15 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ r
 
         <div className="grid gap-4 lg:grid-cols-3">
           <div className="space-y-4 lg:col-span-2">
+            <Panel title="P&L curves: VETO vs shadow book vs SPY baseline" stamp={c.stamps.curves} id="curves">
+              <Curves c={c} />
+              <div className="mt-3 grid gap-3 md:grid-cols-2">
+                {c.attribution_live && !c.attributions.some((a) => a.date === c.attribution_live!.date && a.as_of_et === c.attribution_live!.as_of_et)
+                  && <AttributionCard a={{ ...c.attribution_live, label: c.attribution_live.label ?? "LIVE (intraday)" }} />}
+                {[...c.attributions].reverse().map((a) => <AttributionCard key={a.date} a={a} />)}
+              </div>
+            </Panel>
+
             <Panel title="Equity: VETO vs SPY vs shadow book (P&L % on notional)" stamp={c.stamps.marks}>
               <Comparison c={c} />
               <div className="mt-3 grid gap-3 md:grid-cols-3">

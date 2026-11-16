@@ -37,6 +37,30 @@ export type Book = {
   note: string;
 };
 
+export type CurvePoint = { as_of_et: string; veto: number | null; shadow: number | null; baseline: number | null; label: string | null; phase: string };
+export type Curve = { date: string; label: string | null; points: CurvePoint[] };
+export type Bucket = { usd: number; r: number; n: number };
+export type Attribution = {
+  date: string; label: string | null; as_of_et: string; status: string; reasons: string[];
+  veto: { pnl: number | null; r: number | null; n: number }; shadow: { pnl: number | null; r: number | null; n: number; duplicates_folded: number };
+  baseline: { status: string; pnl?: number; start_bar_et?: string; open?: number; mark?: number; reason?: string };
+  veto_minus_shadow: number | null; buckets: Record<string, Bucket>;
+  attributed_usd: number | null; attributed_r: number | null; attributed_n: number; residual_usd: number | null;
+  shadow_rows: Record<string, number>; note: string | null;
+};
+
+function toAttribution(date: string, a: Json): Attribution {
+  return {
+    date, label: a.label ?? null, as_of_et: a.as_of_et, status: a.attribution_status, reasons: a.reasons ?? [],
+    veto: { pnl: a.veto_book?.pnl ?? null, r: a.veto_book?.r ?? null, n: a.veto_book?.n ?? 0 },
+    shadow: { pnl: a.shadow_book?.pnl ?? null, r: a.shadow_book?.r ?? null, n: a.shadow_book?.n ?? 0, duplicates_folded: a.shadow_book?.duplicates_folded ?? 0 },
+    baseline: a.baseline ?? { status: "UNAVAILABLE" }, veto_minus_shadow: a.veto_minus_shadow ?? null,
+    buckets: a.attribution ?? {}, attributed_usd: a.attributed_to_vetoes_usd ?? null,
+    attributed_r: a.attributed_to_vetoes_r ?? null, attributed_n: a.attributed_to_vetoes_n ?? 0,
+    residual_usd: a.residual_execution_usd ?? null, shadow_rows: a.shadow_rows ?? {}, note: a.note ?? null,
+  };
+}
+
 async function readJson<T = Json>(rel: string): Promise<{ data: T | null; mtime: string | null }> {
   const p = path.join(ROOT, rel);
   try {
@@ -70,6 +94,15 @@ export function etParts(d = new Date()) {
   const p = Object.fromEntries(f.formatToParts(d).map((x) => [x.type, x.value]));
   const hh = p.hour === "24" ? "00" : p.hour;
   return { date: `${p.year}-${p.month}-${p.day}`, hm: `${hh}:${p.minute}`, weekday: p.weekday as string };
+}
+
+function etOffset(etLocal: string) {
+  const probe = new Date(`${etLocal.replace(" ", "T")}:00Z`);
+  const tz = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", timeZoneName: "shortOffset" })
+    .formatToParts(probe).find((p) => p.type === "timeZoneName")?.value ?? "GMT-5";
+  const m = /GMT([+-]\d+)/.exec(tz);
+  const h = m ? Number(m[1]) : -5;
+  return `${h < 0 ? "-" : "+"}${String(Math.abs(h)).padStart(2, "0")}:00`;
 }
 
 const toMin = (hm: string) => {
@@ -206,9 +239,15 @@ export async function loadCockpit(opts: { withFleet?: boolean } = {}) {
   } catch { /* no runs yet */ }
 
   const decisions: Decision[] = [];
+  const curves: Curve[] = [];
+  const attributions: Attribution[] = [];
   let excludedSynthetic = 0;
   const shadowFills: { symbol: string; side: string; qty: number; price: number }[] = [];
   for (const d of dates) {
+    const pts = (await readJsonl(`runs/${d}/marks.jsonl`)) as CurvePoint[];
+    if (pts.length) curves.push({ date: d, label: pts[0].label ?? null, points: pts });
+    const att = (await readJson(`runs/${d}/attribution.json`)).data;
+    if (att) attributions.push(toAttribution(d, att));
     for (const r of await readJsonl(`runs/${d}/decisions.jsonl`)) {
       if (r.synthetic_data) { excludedSynthetic++; continue; }
       decisions.push({
@@ -309,6 +348,8 @@ export async function loadCockpit(opts: { withFleet?: boolean } = {}) {
   const fleetData = opts.withFleet === false ? null : await fleet(idsF.data, cloud);
 
   const lastDecision = decisions[0]?.ts ?? null;
+  const liveAtt = (await readJson("state/attribution.json")).data;
+  const lastCurve = curves.at(-1)?.points.at(-1) ?? null;
   return {
     generated_at: new Date().toISOString(),
     policy,
@@ -316,6 +357,9 @@ export async function loadCockpit(opts: { withFleet?: boolean } = {}) {
     decisions,
     decisions_excluded_synthetic: excludedSynthetic,
     books: { veto: vetoBook, shadow: shadowBook, spy: spyBook },
+    curves,
+    attributions,
+    attribution_live: liveAtt ? toAttribution(liveAtt.et_date, liveAtt) : null,
     friction,
     reconciliation,
     fleet: fleetData,
@@ -329,6 +373,8 @@ export async function loadCockpit(opts: { withFleet?: boolean } = {}) {
       practice: stamp(practice?.fetched_at ?? null, 60, "state/practice_account.json (MCP sim_trade_cash_info)"),
       policy: stamp(policyF.mtime, 60 * 24 * 7, "state/policy_snapshot.json (config/policy.yaml)"),
       fleet: stamp(fleetData?.fetched_at ?? null, 5, "QCA Forward API (server-side)"),
+      curves: stamp(lastCurve ? new Date(`${lastCurve.as_of_et.replace(" ", "T")}:00${etOffset(lastCurve.as_of_et)}`).toISOString() : null,
+        30, "runs/<et_date>/marks.jsonl (cycle marks, cached 5-min bars)"),
     },
   };
 }

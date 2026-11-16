@@ -61,8 +61,9 @@ never approve or upsize.
 5. **Write the ledger.** Append every decision (incl. NO_ACTION/SKIP/HOLD/VETO with rule IDs) to
    `runs/<date>/decisions.jsonl`; append unfiltered proposals to the shadow book. Write
    `runs/<date>/proposals.json`. Print compact JSON only — no raw candle dumps.
-6. **Post-mortem (16:10 ET).** Summarize the day, signed veto_value vs shadow and vs SPY
-   buy-and-hold. Never fabricate "capital saved".
+6. **Post-mortem (16:10 ET).** Report the script's `attribution` block as is: VETO book, shadow book and
+   SPY baseline P&L, and the amount attributed to vetoes, in $ and R with n. If `attribution_status` is
+   UNAVAILABLE, say so and give the reasons. Never fabricate "capital saved".
 
 ### JSON output contract (print exactly this shape, compact)
 ```json

@@ -184,3 +184,10 @@ on all other templates; the CLI is the local alternative. Neither is installed t
   (max_armed) and cuts at trigger time. Default: reviewers see up to 10 intents in one fan-out.
 - H3 replay: Nov 16 armed 0 intents (max RVOL 1.39 AAPL < 1.5, regime DEFENSE). Default: also replayed Nov 13
   and Nov 4 to exercise the path; reviews skipped in the gate_pinned variant (no LLM in a replay).
+- H4 "6 shadow proposals": Nov 16 shadow.jsonl had 8 real rows: 5 SPY SELL 10 entries (one P0001 idea re-proposed
+  every cycle) and 3 exits wrongly shadowed (bug, fixed: only entries are shadowed now). Default: the 5 entries
+  fold into 1 shadow position (4 repeats while it was open), exits excluded; backfill labelled REPLAY.
+- H4 baseline capital: $100,000 (competition capital) from the first 5-min open on 2026-11-17. The VETO book is
+  1-share, so each dashboard curve has its own $ scale. Question: baseline on the same notional as VETO instead?
+- H4 shadow exits: modelled with the live rules (soft stop from the bar after entry, A/D flat 15:50, B 15:55,
+  C marked). Default: entry-bar range ignored (intrabar order unknown); gaps fill at the bar open.

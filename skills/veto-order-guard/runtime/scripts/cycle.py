@@ -26,7 +26,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import risk_gate                                   # noqa: E402
 from veto import calendar as vcal                  # noqa: E402
-from veto import data, indicators, regime, ledger, shadow, sleeve_util as U  # noqa: E402
+from veto import data, indicators, regime, ledger, shadow, attribution, sleeve_util as U  # noqa: E402
 from veto import sleeve_orb, sleeve_index_momentum, sleeve_swing, sleeve_event  # noqa: E402
 from veto.proposals import exit_proposal, build_proposal  # noqa: E402
 from veto import execution, exits as vexits         # noqa: E402
@@ -267,6 +267,29 @@ def accounts_preflight(accounts_file, policy, date=None):
     return report
 
 
+def mark_books(et_date, dt, book_path, acct, cal, phase, label=None, final=False):
+    """Mark VETO / shadow / baseline at this cycle. Never blocks the cycle: a failure is logged, not raised."""
+    try:
+        start = str((cal.get("competition_window") or {}).get("trading_start"))
+        rep = attribution.report(et_date, dt, book_path, acct, start, allow_network=ALLOW_NETWORK, label=label)
+    except Exception as e:                       # marks are reporting only; exits/stops must still run
+        return {"attribution_status": "ERROR", "error": str(e)[:200]}
+    pt = {**attribution.curve_point(rep), "phase": phase}
+    ledger.append(pt, path=ledger.ROOT / "runs" / et_date / "marks.jsonl")
+    snap = ledger.ROOT / "state" / "attribution.json"
+    snap.parent.mkdir(parents=True, exist_ok=True)
+    snap.write_text(json.dumps(rep, indent=1, default=str))
+    if final:
+        (ledger.ROOT / "runs" / et_date).mkdir(parents=True, exist_ok=True)
+        (ledger.ROOT / "runs" / et_date / "attribution.json").write_text(json.dumps(rep, indent=1, default=str))
+    return {k: rep[k] for k in ("attribution_status", "reasons", "veto_minus_shadow", "attribution",
+                                "attributed_to_vetoes_usd", "attributed_to_vetoes_r", "attributed_to_vetoes_n",
+                                "residual_execution_usd")} | {
+        "veto_pnl": rep["veto_book"]["pnl"], "veto_n": rep["veto_book"]["n"], "veto_r": rep["veto_book"]["r"],
+        "shadow_pnl": rep["shadow_book"]["pnl"], "shadow_n": rep["shadow_book"]["n"], "shadow_r": rep["shadow_book"]["r"],
+        "baseline_pnl": rep["baseline"].get("pnl"), "baseline_status": rep["baseline"]["status"]}
+
+
 def gate_all(proposals, state, policy, phase, date, dry_run):
     verdicts, decisions = [], []
     cap = (policy.get("fanout") or {}).get("max_per_day")
@@ -304,11 +327,14 @@ def gate_all(proposals, state, policy, phase, date, dry_run):
                                                                           "conditional": bool((p.get("meta") or {}).get("conditional")),
                                                                           "now_ts": state.get("now_ts"),
                                                                           "risk_verdict": v}))
-        if (p.get("meta") or {}).get("conditional"):
-            continue                          # not a trade yet: shadowed when it triggers (or would have)
+        if (p.get("meta") or {}).get("conditional") or not v.get("is_entry"):
+            continue                          # exits are not shadow trades; conditionals shadow on (would-)trigger
         shadow.shadow_append({"proposal_id": p["proposal_id"], "symbol": p["symbol"], "side": p["side"],
                               "qty": p["qty"], "entry_price": p["price"], "stop": p.get("stop_price"),
-                              "sleeve": p.get("sleeve"), "unfiltered": True,
+                              "sleeve": p.get("sleeve"), "unfiltered": True, "is_entry": True,
+                              "verdict": v["verdict"], "adjusted_qty": v["adjusted_qty"],
+                              "may_send": v["may_send"], "rules": failed, "phase": phase,
+                              "now_ts": state.get("now_ts"),
                               "synthetic_data": p.get("synthetic_data", False)}, date=date)
     for d in decisions:
         ledger.append(d, date=date)
@@ -458,9 +484,7 @@ def run_phase(args):
                  "note": "resting stops unsupported -> soft-stop poll (CONFIRMED)"}
     elif phase == "postmortem":
         market = load_market(["SPY"], policy, want_intraday=False, want_daily=True, moomoo_dir=args.moomoo_dir, now=dt)
-        prices = {"SPY": float(market["daily"]["SPY"]["close"].iloc[-1])} if len(market["daily"].get("SPY", [])) else {}
-        extra = {"shadow_summary": shadow.summary(date=date, prices=prices, real_equity=state.get("total_equity", 100000.0)),
-                 "decisions_today": len(ledger.read(date=date))}
+        extra = {"decisions_today": len(ledger.read(date=date))}
     else:
         market = {"sources": {"real": 0, "synthetic": 0}}
 
@@ -477,6 +501,8 @@ def run_phase(args):
                 shadow.shadow_append({"proposal_id": f"preclear:{e['id']}", "symbol": f"US.{e['symbol']}",
                                       "side": e["side"], "qty": e["qty"], "entry_price": e["price"],
                                       "stop": e["stop"], "sleeve": e["sleeve"], "unfiltered": True,
+                                      "is_entry": True, "verdict": "VETO", "may_send": False,
+                                      "now_ts": state.get("now_ts"),
                                       "vetoed_at_preclear": e["reason"], "label": pc_doc.get("label"),
                                       "synthetic_data": synthetic_data}, date=date)
             ledger.append(ledger.decision(phase, e["event"].upper(), reason=e.get("reason"),
@@ -576,6 +602,9 @@ def run_phase(args):
                       "outbox": book.outbox(policy["accounts"].get("practice_market_id")),
                       "exits_due": due, "ledger_positions": book.net_positions(acct),
                       "reconcile_hold": bool(state.get("reconcile_hold"))})
+    if not skip_reason and not synthetic_data and not getattr(args, "offline", False):
+        extra["attribution"] = mark_books(et_date, dt, book.path, acct, cal, phase,
+                                          getattr(args, "label", None), final=phase == "postmortem")
 
     if not decisions:
         ledger.append(ledger.decision(phase, action, reason=skip_reason or "no proposals this cycle",
