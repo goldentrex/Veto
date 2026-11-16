@@ -93,7 +93,7 @@ def due_exits(ledger, now, cal, policy, universe, quotes, state, account_id=None
                 add(it, q, "swing_trail", 60)
             r0 = abs((it.get("avg_fill_price") or it["price"]) - (stop or it["price"]))
             entry_px = it.get("avg_fill_price") or it["price"]
-            took_partial = any(x.get("reason") == "partial_2r" for x in ledger.exits_of(it["key"]))
+            took_partial = any(str(x.get("reason", "")).startswith("partial") for x in ledger.exits_of(it["key"]))
             gain = (px - entry_px) if long_ else (entry_px - px)
             if r0 > 0 and not took_partial and gain >= cfg.get("partial_take_at_r", 2.0) * r0:
                 half_qty = int(ledger.intents[it["key"]]["filled_qty"] * cfg.get("partial_fraction", 0.5))

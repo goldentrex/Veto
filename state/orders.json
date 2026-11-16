@@ -1,5 +1,72 @@
 {
  "intents": {
+  "veto:1116-monitor-SPY-1p": {
+   "account_id": "5297175",
+   "avg_fill_price": 739.37,
+   "broker_order_id": "3378673",
+   "code": "SPY",
+   "created_ts": 1794866029.0,
+   "exited_qty": 0,
+   "extended_hours": true,
+   "filled_qty": 1,
+   "history": [
+    {
+     "from": null,
+     "rebuilt": true,
+     "to": "FILLED",
+     "ts": 1794866404.3507252
+    }
+   ],
+   "key": "veto:1116-monitor-SPY-1p",
+   "meta": {
+    "risk_pct": 0.25
+   },
+   "order_type": "limit",
+   "parent_key": null,
+   "price": 741.47,
+   "proposal_id": null,
+   "purpose": "ENTRY",
+   "qty": 1,
+   "remark": "veto:1116-monitor-SPY-1p|s=A|stp=732.59|r=0.25",
+   "side": "BUY",
+   "sleeve": "A",
+   "status": "CLOSED",
+   "stop_price": 732.59,
+   "updated_ts": 1794866404.3507252
+  },
+  "veto:1116-monitor-SPY-1p-x-intradayflat": {
+   "account_id": "5297175",
+   "avg_fill_price": 739.61,
+   "broker_order_id": "3378675",
+   "code": "SPY",
+   "created_ts": 1794866250.0,
+   "exited_qty": 0,
+   "extended_hours": true,
+   "filled_qty": 1,
+   "history": [
+    {
+     "from": null,
+     "rebuilt": true,
+     "to": "FILLED",
+     "ts": 1794866404.35073
+    }
+   ],
+   "key": "veto:1116-monitor-SPY-1p-x-intradayflat",
+   "meta": {},
+   "order_type": "limit",
+   "parent_key": "veto:1116-monitor-SPY-1p",
+   "price": 737.9,
+   "proposal_id": null,
+   "purpose": "EXIT",
+   "qty": 1,
+   "reason": "intradayflat",
+   "remark": "veto:1116-monitor-SPY-1p|x=intradayflat",
+   "side": "SELL",
+   "sleeve": "A",
+   "status": "FILLED",
+   "stop_price": null,
+   "updated_ts": 1794866404.35073
+  },
   "veto:2026-11-16-monitor-1300-SPY-sell": {
    "account_id": "5297175",
    "avg_fill_price": 742.4,
@@ -88,5 +155,6 @@
    "updated_ts": 1794862573.014953
   }
  },
+ "rebuilt_from_broker_ts": 1794866404.350691,
  "version": 1
 }

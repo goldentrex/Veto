@@ -29,13 +29,75 @@ def _code(symbol):
     return s.split(".", 1)[1] if "." in s else s
 
 
-def make_key(et_date, phase, code, side, slot, tag=""):
-    """Readable slug (hex-looking remarks are blocked upstream). <=100 chars, deterministic per cycle slot."""
-    key = f"{KEY_PREFIX}{et_date}-{phase}-{slot}-{_code(code)}-{side.lower()}{('-' + tag) if tag else ''}"
-    key = re.sub(r"[^A-Za-z0-9:_.\-]", "", key)
-    if len(key) > 100:
-        raise ValueError("idempotency key over 100 chars")
+SLUG_RE = re.compile(r"^veto:\d{4}-[a-z]+-[A-Z0-9.]+-[A-Za-z0-9]+$")
+REMARK_MAX = 100
+
+
+def make_key(et_date, phase, code, slot="1", tag=""):
+    """Slug veto:MMDD-phase-CODE-slot (readable; hex-looking remarks are blocked upstream)."""
+    d = str(et_date)
+    key = f"{KEY_PREFIX}{d[5:7]}{d[8:10]}-{phase}-{_code(code)}-{slot}{tag}"
+    if not SLUG_RE.match(key):
+        raise ValueError(f"bad idempotency key {key!r}")
     return key
+
+
+def _reason_tag(reason):
+    return re.sub(r"[^a-z0-9]", "", str(reason).lower())[:12] or "exit"
+
+
+def entry_remark(key, sleeve, stop_price, risk_pct=None):
+    """Broker `text` for an entry: slug + sleeve + stop (+ risk %), so a cold start can rebuild the soft stop."""
+    parts = [key, f"s={sleeve}"]
+    if stop_price is not None:
+        parts.append(f"stp={float(stop_price):.2f}")
+    if risk_pct is not None:
+        parts.append(f"r={float(risk_pct):g}")
+    text = "|".join(parts)
+    if len(text.encode()) > REMARK_MAX:
+        text = "|".join(parts[:3])
+    if len(text.encode()) > REMARK_MAX:
+        raise ValueError("entry remark over 100 bytes")
+    return text
+
+
+def exit_remark(parent_key, reason, stop_price=None):
+    text = f"{parent_key}|x={_reason_tag(reason)}" + (f"|stp={float(stop_price):.2f}" if stop_price is not None else "")
+    if len(text.encode()) > REMARK_MAX:
+        raise ValueError("exit remark over 100 bytes")
+    return text
+
+
+def parse_remark(text):
+    """{'key','slug','sleeve','stop','risk','exit'} for a VETO remark, else None (legacy/manual/smoke)."""
+    parts = str(text or "").split("|")
+    slug = parts[0]
+    if not SLUG_RE.match(slug) or len(parts) < 2:
+        return None
+    kv = {}
+    for p in parts[1:]:
+        if "=" in p:
+            k, v = p.split("=", 1)
+            kv[k] = v
+    if "s" not in kv and "x" not in kv:
+        return None
+    try:
+        stop = float(kv["stp"]) if "stp" in kv else None
+        risk = float(kv["r"]) if "r" in kv else None
+    except ValueError:
+        return None
+    ex = kv.get("x")
+    return {"slug": slug, "key": f"{slug}-x-{ex}" if ex else slug, "sleeve": kv.get("s"),
+            "stop": stop, "risk": risk, "exit": ex}
+
+
+def remark_key(text):
+    """Ledger key a broker `text` refers to (new remarks parsed; legacy bare keys passed through)."""
+    p = parse_remark(text)
+    if p:
+        return p["key"]
+    t = str(text or "")
+    return t if t.startswith(KEY_PREFIX) else None
 
 
 class Ledger:
@@ -68,7 +130,7 @@ class Ledger:
         return None
 
     def create_entry(self, *, key, account_id, symbol, side, qty, price, stop_price, sleeve,
-                     order_type="limit", proposal_id=None, meta=None):
+                     order_type="limit", proposal_id=None, meta=None, risk_pct=None, extended_hours=False):
         """Idempotent: same key -> existing intent; an open entry on the same symbol blocks a second one."""
         if key in self.intents:
             return self.intents[key], False
@@ -80,16 +142,15 @@ class Ledger:
               "order_type": order_type, "stop_price": float(stop_price) if stop_price is not None else None,
               "sleeve": sleeve, "proposal_id": proposal_id, "meta": meta or {}, "status": INTENT,
               "broker_order_id": None, "filled_qty": 0, "avg_fill_price": None, "exited_qty": 0,
-              "created_ts": self.clock(), "updated_ts": self.clock(), "history": []}
+              "created_ts": self.clock(), "updated_ts": self.clock(), "history": [],
+              "remark": entry_remark(key, sleeve, stop_price, risk_pct), "extended_hours": bool(extended_hours)}
         self.intents[key] = it
         return it, True
 
-    def create_exit(self, parent_key, qty, reason, price=None, order_type="market"):
+    def create_exit(self, parent_key, qty, reason, price=None, order_type="market", extended_hours=False):
         """Exit covers FILLED qty only (never submitted/unfilled qty). Idempotent per (parent, reason)."""
         parent = self.intents[parent_key]
-        key = f"{parent_key}-x-{re.sub(r'[^a-z0-9]', '', reason.lower())[:12]}"
-        if len(key) > 100:
-            key = key[:100]
+        key = f"{parent_key}-x-{_reason_tag(reason)}"
         if key in self.intents:
             return self.intents[key], False
         coverable = self.open_qty(parent_key) - self.pending_exit_qty(parent_key)
@@ -100,7 +161,8 @@ class Ledger:
               "code": parent["code"], "side": "SELL" if parent["side"] == "BUY" else "BUY", "qty": qty,
               "price": price, "order_type": order_type, "stop_price": None, "sleeve": parent["sleeve"],
               "reason": reason, "status": INTENT, "broker_order_id": None, "filled_qty": 0,
-              "avg_fill_price": None, "created_ts": self.clock(), "updated_ts": self.clock(), "history": []}
+              "avg_fill_price": None, "created_ts": self.clock(), "updated_ts": self.clock(), "history": [],
+              "remark": exit_remark(parent_key, reason), "extended_hours": bool(extended_hours)}
         self.intents[key] = it
         if parent["status"] in (FILLED, PARTIAL, CANCELLED):
             self._event(parent, EXIT_PENDING, reason=reason)
@@ -162,7 +224,8 @@ class Ledger:
             args = {"acc_id": it["account_id"], "market": market_id or MARKET_US, "symbol": it["code"],
                     "order_type": 1 if it["order_type"] == "limit" else 3,
                     "order_side": 1 if it["side"] == "BUY" else 2, "qty": str(int(it["qty"] - it["filled_qty"])),
-                    "order_trade_time_type": 1, "text": it["key"]}
+                    "order_trade_time_type": 2 if it.get("extended_hours") else 1,
+                    "text": it.get("remark") or it["key"]}
             if it["order_type"] == "limit":
                 args["price"] = f"{float(it['price']):.2f}"
             calls.append({"key": it["key"], "tool": "mcp__moomoo__sim_trade_input_order", "arguments": args})
@@ -190,9 +253,9 @@ class Ledger:
         """Apply broker history (newest first or any order). Matches by text key, else by order_id."""
         by_key = {}
         for o in orders or []:
-            t = str(o.get("text") or "")
-            if t.startswith(KEY_PREFIX):
-                by_key.setdefault(t, o)
+            k = remark_key(o.get("text"))
+            if k:
+                by_key.setdefault(k, o)
         by_oid = {str(o.get("order_id")): o for o in orders or []}
         changed = []
         for it in self.intents.values():
@@ -247,8 +310,10 @@ def _broker_qty(pos):
 def reconcile(ledger, account_id, broker_positions, history_orders=None, order_list_error=None):
     """Broker vs ledger. Any mismatch -> HOLD on new entries, both sides logged.
 
-    `order_list_error` = the error string when the order list call failed (e.g. Unauthorized). Positions
-    alone are then used for quantities, but unknown/working orders cannot be ruled out -> HOLD.
+    A broker position in a symbol VETO never traded (no VETO remark) is `unmanaged`: reported, left
+    alone (no stop, no exit) and does not by itself hold new entries.
+    `order_list_error` = the error string when the order list call failed. Unknown working orders
+    cannot then be ruled out -> HOLD.
     """
     acct = str(account_id)
     broker = {}
@@ -257,20 +322,24 @@ def reconcile(ledger, account_id, broker_positions, history_orders=None, order_l
         if q:
             broker[_code(p.get("symbol"))] = broker.get(_code(p.get("symbol")), 0) + q
     ours = ledger.net_positions(acct)
-    mismatches = []
+    traded = {it["code"] for it in ledger.intents.values() if it["account_id"] == acct}
+    mismatches, unmanaged = [], []
     for code in sorted(set(broker) | set(ours)):
-        if broker.get(code, 0) != ours.get(code, 0):
-            mismatches.append({"type": "position_qty", "symbol": code,
-                               "broker": broker.get(code, 0), "ledger": ours.get(code, 0)})
+        if broker.get(code, 0) == ours.get(code, 0):
+            continue
+        if code not in traded:
+            unmanaged.append({"symbol": code, "qty": broker[code], "action": "reported, left alone"})
+            continue
+        mismatches.append({"type": "position_qty", "symbol": code,
+                           "broker": broker.get(code, 0), "ledger": ours.get(code, 0)})
     if order_list_error is not None:
         mismatches.append({"type": "order_list_unavailable", "error": str(order_list_error)[:160],
                            "broker": "unknown", "ledger": len([i for i in ledger.intents.values()
                                                                if i["status"] in (SUBMITTED, PARTIAL)])})
     else:
-        known = {i["key"] for i in ledger.intents.values()} | {i["broker_order_id"] for i in ledger.intents.values()
-                                                               if i["broker_order_id"]}
+        known = set(ledger.intents) | {i["broker_order_id"] for i in ledger.intents.values() if i["broker_order_id"]}
         for o in history_orders or []:
-            if int(o.get("status", -1)) in (2, 3) and str(o.get("text")) not in known \
+            if int(o.get("status", -1)) in (2, 3) and remark_key(o.get("text")) not in known \
                     and str(o.get("order_id")) not in known:
                 mismatches.append({"type": "untracked_working_order", "order_id": str(o.get("order_id")),
                                    "broker": {"symbol": o.get("symbol"), "qty": o.get("qty"), "text": o.get("text")},
@@ -280,4 +349,168 @@ def reconcile(ledger, account_id, broker_positions, history_orders=None, order_l
                 mismatches.append({"type": "unknown_broker_status", "key": it["key"],
                                    "broker": it["unknown_status"], "ledger": it["status"]})
     return {"status": "HOLD" if mismatches else "CLEAN", "hold_new_entries": bool(mismatches),
-            "broker": broker, "ledger": ours, "mismatches": mismatches, "account_id": acct}
+            "broker": broker, "ledger": ours, "mismatches": mismatches, "unmanaged": unmanaged,
+            "account_id": acct}
+
+
+def _ts(o):
+    try:
+        return int(o.get("create_time") or 0) / 1e6
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def _fill(o):
+    try:
+        cum = int(float(o.get("cum_qty") or 0))
+    except (TypeError, ValueError):
+        cum = 0
+    try:
+        avg = float(o.get("avg_fill_price") or 0) or None
+    except (TypeError, ValueError):
+        avg = None
+    return cum, avg
+
+
+def _status_of(o, qty, cum):
+    try:
+        st = BROKER_STATUS.get(int(o.get("status", -1)))
+    except (TypeError, ValueError):
+        st = None
+    if st is None:
+        return SUBMITTED, True
+    if st in (SUBMITTED, FILLED) and 0 < cum < qty:
+        return PARTIAL, False
+    return st, False
+
+
+def rebuild_from_broker(account_id, positions, orders, path=None, clock=time.time):
+    """Stateless recovery: entries, exits and soft stops from broker order history remarks alone."""
+    acct = str(account_id)
+    book = Ledger(path or ORDERS_PATH, clock)
+    book.data = {"version": 1, "intents": {}, "rebuilt_from_broker_ts": clock()}
+    report = {"entries": 0, "exits": 0, "duplicates": [], "orphan_exits": [], "ignored_remarks": [],
+              "stops": []}
+    parsed = []
+    for o in orders or []:
+        p = parse_remark(o.get("text"))
+        if p is None:
+            if str(o.get("text") or "").startswith(KEY_PREFIX):
+                report["ignored_remarks"].append(str(o.get("text"))[:100])
+            continue
+        parsed.append((o, p))
+    parsed.sort(key=lambda x: _ts(x[0]))
+    for want_exit in (False, True):
+        for o, p in parsed:
+            if bool(p["exit"]) != want_exit:
+                continue
+            key, code = p["key"], _code(o.get("symbol"))
+            qty = int(float(o.get("qty") or 0))
+            cum, avg = _fill(o)
+            if key in book.intents:
+                report["duplicates"].append({"key": key, "order_id": str(o.get("order_id"))})
+                continue
+            parent = None
+            if want_exit:
+                parent = book.intents.get(p["slug"])
+                if parent is None:
+                    report["orphan_exits"].append({"key": key, "order_id": str(o.get("order_id"))})
+                    continue
+            status, unknown = _status_of(o, qty, cum)
+            side = "BUY" if int(o.get("side", 0)) == 1 else "SELL"
+            it = {"key": key, "purpose": "EXIT" if want_exit else "ENTRY", "parent_key": p["slug"] if want_exit else None,
+                  "account_id": acct, "code": code, "side": side, "qty": qty,
+                  "price": float(o.get("price") or 0) or avg or 0.0,
+                  "order_type": "limit" if int(o.get("order_type", 1)) == 1 else "market",
+                  "stop_price": None if want_exit else p["stop"],
+                  "sleeve": (parent or {}).get("sleeve") if want_exit else (p["sleeve"] or "A"),
+                  "proposal_id": None, "meta": {"risk_pct": p["risk"]} if not want_exit else {},
+                  "status": status, "broker_order_id": str(o.get("order_id")), "filled_qty": cum,
+                  "avg_fill_price": avg, "exited_qty": 0, "created_ts": _ts(o), "updated_ts": clock(),
+                  "history": [{"ts": clock(), "from": None, "to": status, "rebuilt": True}],
+                  "remark": str(o.get("text")), "extended_hours": int(o.get("order_trade_time_type", 1)) == 2}
+            if want_exit:
+                it["reason"] = p["exit"]
+            if unknown:
+                it["unknown_status"] = o.get("status")
+            book.intents[key] = it
+            report["exits" if want_exit else "entries"] += 1
+            if want_exit and status == FILLED and p["exit"].startswith("partial"):
+                parent["stop_price"] = p["stop"] if p["stop"] is not None else (parent["avg_fill_price"] or parent["price"])
+    for it in book.intents.values():
+        if it["purpose"] != "ENTRY" or it["filled_qty"] <= 0:
+            continue
+        exits = book.exits_of(it["key"])
+        if exits and book.open_qty(it["key"]) <= 0:
+            it["status"] = CLOSED
+        elif any(x["status"] in (INTENT, SUBMITTED, PARTIAL) for x in exits):
+            it["status"] = EXIT_PENDING
+    report["stops"] = book.soft_stops(acct)
+    return book, report
+
+
+def _tighter(side, a, b):
+    if a is None or b is None:
+        return a if b is None else b
+    return max(a, b) if side == "BUY" else min(a, b)
+
+
+def _closed_history(local, it):
+    """Flat, finished local record (e.g. pre-remark keys): no exposure, so not a mismatch."""
+    if it["purpose"] == "ENTRY":
+        return it["status"] == CLOSED
+    parent = local.intents.get(it.get("parent_key")) or {}
+    return it["status"] == FILLED and parent.get("status") == CLOSED
+
+
+def merge_local(book, local, report):
+    """Fold a surviving local ledger into the broker rebuild. Broker wins on status/fills."""
+    merged = {"kept_local_intents": [], "kept_history": [], "ledger_only": [], "stop_tightened": []}
+    rebuilt = set(book.intents)
+    for key, it in (local.intents if local else {}).items():
+        b = book.intents.get(key)
+        if b is not None:
+            b["proposal_id"] = it.get("proposal_id")
+            b["meta"] = {**(it.get("meta") or {}), **(b.get("meta") or {})}
+            b["history"] = list(it.get("history") or []) + b["history"]
+            if b["purpose"] == "ENTRY":
+                t = _tighter(b["side"], b.get("stop_price"), it.get("stop_price"))
+                if t != b.get("stop_price"):
+                    merged["stop_tightened"].append({"key": key, "broker_remark": b.get("stop_price"), "local": t})
+                    b["stop_price"] = t
+            continue
+        parent_ok = it["purpose"] == "ENTRY" or it.get("parent_key") in book.intents
+        if it["status"] == INTENT and not it.get("broker_order_id") and parent_ok:
+            book.intents[key] = it
+            merged["kept_local_intents"].append(key)
+        elif it["status"] in (REJECTED, CANCELLED) and not int(it.get("filled_qty") or 0):
+            book.intents[key] = it
+        elif _closed_history(local, it) and it.get("parent_key") not in rebuilt:
+            book.intents[key] = it
+            merged["kept_history"].append(key)
+        else:
+            merged["ledger_only"].append({"key": key, "status": it["status"]})
+    report["merge"] = merged
+    return book
+
+
+def recover(account_id, positions, orders, path=None, order_list_error=None, clock=time.time):
+    """Cycle start: rebuild from broker, fold in any local ledger, reconcile. Saves the result."""
+    path = Path(path or ORDERS_PATH)
+    local = Ledger(path, clock) if path.exists() else None
+    book, report = rebuild_from_broker(account_id, positions, orders, path=path, clock=clock)
+    merge_local(book, local, report)
+    rec = reconcile(book, account_id, positions, orders, order_list_error)
+    for d in report["duplicates"]:
+        rec["mismatches"].append({"type": "duplicate_remark", **d, "broker": "2+ orders", "ledger": 1})
+    for d in report["orphan_exits"]:
+        rec["mismatches"].append({"type": "orphan_exit", **d, "broker": "exit", "ledger": None})
+    for d in report["merge"]["ledger_only"]:
+        rec["mismatches"].append({"type": "ledger_only", **d, "broker": None})
+    rec["status"] = "HOLD" if rec["mismatches"] else "CLEAN"
+    rec["hold_new_entries"] = bool(rec["mismatches"])
+    report["reconcile"] = rec
+    report["cold_start"] = local is None
+    book.save()
+    report["stops"] = book.soft_stops(account_id)
+    return book, report

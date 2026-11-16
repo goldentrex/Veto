@@ -13,6 +13,7 @@ proposals go to the shadow book. Prints compact JSON only. With the shipped poli
 from __future__ import annotations
 import argparse
 import json
+import time
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -189,6 +190,34 @@ def core_beta_proposals(market, policy, state):
     return out
 
 
+def _unwrap(payload, key):
+    if isinstance(payload, dict):
+        d = payload.get("data", payload)
+        if isinstance(d, dict) and key in d:
+            return d[key]
+        if key in payload:
+            return payload[key]
+    return payload or []
+
+
+def moomoo_quotes(path, session):
+    """quote_stock_quote -> {code: quote}. Extended-hours sub-objects carry no timestamp of their own,
+    so their quote_ts is the snapshot file's fetch time (mtime); the source label says so."""
+    path = Path(path)
+    fetched = path.stat().st_mtime
+    out = {}
+    for q in _unwrap(json.loads(path.read_text()), "quote_list"):
+        code = str(q.get("code", "")).split(".")[-1]
+        sub = {"afterhours": "after_market", "premarket": "pre_market"}.get(session)
+        ext = (q.get(sub) or {}) if sub else {}
+        if ext.get("price"):
+            out[code] = {"price": float(ext["price"]), "quote_ts": fetched, "quote_source": f"moomoo_{sub}_fetch_time"}
+        elif q.get("last_price"):
+            out[code] = {"price": float(q["last_price"]), "quote_ts": float(q["data_time"]) / 1000.0,
+                         "quote_source": "moomoo_quote"}
+    return out
+
+
 def rehearsal_overlay(policy):
     """Practice-account rehearsal: pins R1 to practice_id, never touches trading_enabled."""
     p = dict(policy)
@@ -258,7 +287,7 @@ def gate_all(proposals, state, policy, phase, date, dry_run):
                          "failed_rules": failed, "advisory_rules": v.get("advisory_rules", []),
                          "is_entry": v.get("is_entry"), "sleeve": p.get("sleeve"),
                          "setup": (p.get("meta") or {}).get("setup"), "price": p.get("price"),
-                         "stop_price": p.get("stop_price"), "exit_reason": p.get("reason"),
+                         "stop_price": p.get("stop_price"), "exit_reason": p.get("reason") or (p.get("meta") or {}).get("exit_reason"),
                          "parent_key": p.get("parent_key")})
         action = v["dominant_action"] if v["verdict"] == "VETO" else v["verdict"]
         decisions.append(ledger.decision(phase, action, proposal_id=v["proposal_id"], symbol=v["symbol"],
@@ -301,12 +330,25 @@ def run_phase(args):
             cs["outside_window"] = False
             state["outside_window"] = False
     acct = str(state.get("account_id"))
+    recovery = None
+    recon_path = ROOT / "state" / "reconcile.json"
+    if getattr(args, "broker", None):
+        bdir = Path(args.broker)
+        b_pos = _unwrap(json.loads((bdir / "positions.json").read_text()), "positions")
+        b_ord = _unwrap(json.loads((bdir / "orders.json").read_text()), "orders")
+        book, recovery = execution.recover(acct, b_pos, b_ord, path=book.path)
+        recon_path.parent.mkdir(parents=True, exist_ok=True)
+        recon_path.write_text(json.dumps({**recovery["reconcile"], "ts": time.time(), "source": "cycle_recover"}, indent=1))
     if book.intents:
         state["positions"] = book.state_positions(acct)
-    recon_path = ROOT / "state" / "reconcile.json"
-    recon = json.loads(recon_path.read_text()) if recon_path.exists() else None
-    if recon and recon.get("account_id") == acct and recon.get("hold_new_entries"):
-        state["reconcile_hold"] = True
+    if recovery:
+        state["positions"] += [{"symbol": f"US.{u['symbol']}", "qty": u["qty"], "sleeve": "manual",
+                                "intraday": False, "unmanaged": True} for u in recovery["reconcile"]["unmanaged"]]
+        state["reconcile_hold"] = recovery["reconcile"]["hold_new_entries"]
+    else:
+        recon = json.loads(recon_path.read_text()) if recon_path.exists() else None
+        if recon and recon.get("account_id") == acct and recon.get("hold_new_entries"):
+            state["reconcile_hold"] = True
     umeta = U.universe_meta(universe)
     phase = args.phase
     proposals, extra = [], {}
@@ -372,7 +414,8 @@ def run_phase(args):
         codes = [risk_gate.split_symbol(p.get("symbol"))[1] for p in state["positions"]] or ["SPY"]
         market = load_market(codes, policy, want_intraday=True, want_daily=False, moomoo_dir=args.moomoo_dir, now=dt)
         market["universe_meta"] = umeta
-        extra = {"stops_checked": len(book.soft_stops(acct)), "note": "soft stops from ledger FILLED qty"}
+        extra = {"stops_checked": len(book.soft_stops(acct)), "soft_stops": book.soft_stops(acct),
+                 "note": "soft stops from ledger FILLED qty"}
     elif phase == "stops":
         stops_file = ROOT / "state" / "stops.json"
         stops = json.loads(stops_file.read_text()) if stops_file.exists() else []
@@ -403,6 +446,8 @@ def run_phase(args):
     else:
         market = {"sources": {"real": 0, "synthetic": 0}}
 
+    if getattr(args, "quotes", None) and not skip_reason:
+        market.setdefault("quotes", {}).update(moomoo_quotes(args.quotes, state["session"]))
     synthetic_data = market.get("sources", {}).get("synthetic", 0) > 0
     if rehearsal and getattr(args, "probe", None) and phase in ("orb", "monitor") and not skip_reason \
             and not any(p.get("is_entry", True) for p in proposals):
@@ -428,6 +473,9 @@ def run_phase(args):
                                session=state["session"])
             xp["parent_key"] = e["parent_key"]
             xp["order_type"] = "market"
+            if state["session"] in ("premarket", "afterhours") and xp.get("price"):
+                xp["order_type"] = "limit"
+                xp["price"] = round(float(xp["price"]) * (0.998 if xp["side"] == "SELL" else 1.002), 2)
             proposals.append(xp)
     for proposal in proposals:
         proposal["synthetic_data"] = synthetic_data
@@ -448,17 +496,20 @@ def run_phase(args):
                 continue
             if v.get("is_entry"):
                 code = risk_gate.split_symbol(v["symbol"])[1]
-                key = execution.make_key(et_date, phase, code, v["side"], slot,
-                                         "probe" if v.get("setup") == "PROBE" else "")
+                key = execution.make_key(et_date, phase, code, slot, "p" if v.get("setup") == "PROBE" else "")
                 px = round(float(v["price"]) * (1.001 if v["side"] == "BUY" else 0.999), 2)
                 it, new = book.create_entry(key=key, account_id=acct, symbol=code, side=v["side"],
                                             qty=min(force, v["adjusted_qty"]), price=px,
                                             stop_price=v.get("stop_price"), sleeve=v.get("sleeve") or "A",
                                             proposal_id=v["proposal_id"],
-                                            meta={"setup": v.get("setup"), "policy_qty": v["adjusted_qty"]})
+                                            meta={"setup": v.get("setup"), "policy_qty": v["adjusted_qty"]},
+                                            risk_pct=(policy["sleeves"].get(v.get("sleeve") or "A") or {}).get("risk_per_trade_pct"))
             else:
+                ext = state["session"] in ("premarket", "afterhours")
                 it, new = book.create_exit(v["parent_key"], min(v["adjusted_qty"], v["original_qty"]),
-                                           v.get("exit_reason") or "exit")
+                                           v.get("exit_reason") or "exit",
+                                           price=v.get("price") if ext else None,
+                                           order_type="limit" if ext else "market", extended_hours=ext)
             if new and it:
                 new_intents.append(it["key"])
         book.save()
@@ -499,6 +550,12 @@ def run_phase(args):
            "ledger": str(ledger.runs_dir(date) / "decisions.jsonl"), "proposals_file": str(proposals_path), **extra}
     if preflight is not None:
         out["accounts_preflight"] = preflight
+    if recovery is not None:
+        out["recovery"] = {"cold_start": recovery["cold_start"], "entries": recovery["entries"],
+                           "exits": recovery["exits"], "stops": recovery["stops"],
+                           "ignored_remarks": len(recovery["ignored_remarks"]), "merge": recovery["merge"],
+                           "reconcile": {k: recovery["reconcile"][k] for k in
+                                         ("status", "broker", "ledger", "mismatches", "unmanaged")}}
     return out
 
 
@@ -517,6 +574,9 @@ def main(argv=None):
     ap.add_argument("--probe", help="rehearsal only: labelled PROBE entry on this code if no sleeve fires")
     ap.add_argument("--orders", help="path to orders ledger (default state/orders.json)")
     ap.add_argument("--accounts", help="premarket: sim_trade_account_list JSON for the accounts preflight")
+    ap.add_argument("--broker", help="dir with raw sim_trade_position_list (positions.json) and "
+                                     "sim_trade_history_order_list (orders.json): rebuild state from the broker")
+    ap.add_argument("--quotes", help="raw quote_stock_quote JSON; overrides bar-close quotes")
     args = ap.parse_args(argv)
     import time
     t0 = time.time()

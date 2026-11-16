@@ -1,0 +1,174 @@
+"""H2: stateless recovery from broker positions + order history remarks."""
+from datetime import datetime
+
+import pytest
+import yaml
+
+import risk_gate as rg
+from veto import execution as ex, exits as vx, calendar as vcal
+from mock_broker import MockBroker
+
+ROOT = ex.ROOT
+ACC = "PRAC456"
+CLOCK = lambda: 1794852000.0  # noqa: E731
+
+
+@pytest.fixture
+def env():
+    cal = yaml.safe_load((ROOT / "config" / "calendar.yaml").read_text())
+    uni = yaml.safe_load((ROOT / "config" / "universe.yaml").read_text())
+    pol = rg.load_policy()
+    pol["accounts"]["practice_id"] = ACC
+    return cal, uni, pol
+
+
+def opened(tmp_path, code="SPY", qty=1, stop=495.0, side="BUY"):
+    b = MockBroker(ACC)
+    book = ex.Ledger(tmp_path / "orders.json", clock=CLOCK)
+    key = ex.make_key("2026-11-17", "orb", code, "1")
+    book.create_entry(key=key, account_id=ACC, symbol=code, side=side, qty=qty, price=500.0,
+                      stop_price=stop, sleeve="A", risk_pct=0.25)
+    b.send_outbox(book)
+    b.step()
+    book.ingest_history(b.history_order_list(ACC, 100)["data"]["orders"])
+    book.save()
+    return b, book, key
+
+
+def broker_view(b):
+    return b.position_list(ACC, 100)["data"]["positions"], b.history_order_list(ACC, 100)["data"]["orders"]
+
+
+def test_cold_start_rebuilds_and_enforces_stop(tmp_path, env):
+    cal, uni, pol = env
+    b, book, key = opened(tmp_path)
+    (tmp_path / "orders.json").unlink()                         # state/ deleted
+    pos, orders = broker_view(b)
+    rebuilt, rep = ex.recover(ACC, pos, orders, path=tmp_path / "orders.json", clock=CLOCK)
+    assert rep["cold_start"] is True and rep["entries"] == 1
+    assert rep["reconcile"]["status"] == "CLEAN"
+    assert rep["stops"] == [{"symbol": "US.SPY", "side": "BUY", "qty": 1, "stop_price": 495.0,
+                             "sleeve": "A", "parent_key": key}]
+    now = datetime(2026, 11, 17, 11, 0, tzinfo=vcal.ET)
+    due = vx.due_exits(rebuilt, now, cal, pol, uni, {"SPY": {"price": 494.0}}, {}, ACC)
+    assert due and due[0]["reason"] == "soft_stop" and due[0]["qty"] == 1
+    vx.apply_exits(rebuilt, due)
+    b.price["SPY"] = 494.0
+    b.send_outbox(rebuilt)
+    b.step()
+    pos, orders = broker_view(b)
+    again, rep2 = ex.recover(ACC, pos, orders, path=tmp_path / "orders.json", clock=CLOCK)
+    assert again.intents[key]["status"] == ex.CLOSED
+    assert rep2["reconcile"]["status"] == "CLEAN" and rep2["stops"] == []
+    assert all(p["qty"] == "0" for p in pos)
+
+
+def test_flatten_after_cold_start(tmp_path, env):
+    cal, uni, pol = env
+    b, _, key = opened(tmp_path)
+    (tmp_path / "orders.json").unlink()
+    rebuilt, _ = ex.recover(ACC, *broker_view(b), path=tmp_path / "orders.json", clock=CLOCK)
+    now = datetime(2026, 11, 17, 15, 51, tzinfo=vcal.ET)
+    due = vx.due_exits(rebuilt, now, cal, pol, uni, {"SPY": {"price": 501.0}}, {}, ACC)
+    assert [d["reason"] for d in due] == ["intraday_flatten_1550"]
+
+
+def test_duplicate_protection_after_cold_start(tmp_path):
+    b, _, key = opened(tmp_path)
+    (tmp_path / "orders.json").unlink()
+    rebuilt, _ = ex.recover(ACC, *broker_view(b), path=tmp_path / "orders.json", clock=CLOCK)
+    it, new = rebuilt.create_entry(key=key, account_id=ACC, symbol="SPY", side="BUY", qty=1, price=500.0,
+                                   stop_price=495.0, sleeve="A")
+    assert new is False and rebuilt.outbox() == []
+    assert rebuilt.open_entry_for("SPY", ACC) is not None
+    n = b.calls
+    b.send_outbox(rebuilt)
+    assert b.calls == n
+
+
+def test_same_slug_twice_at_broker_holds(tmp_path):
+    b, _, key = opened(tmp_path)
+    b.input_order(ACC, 2, "SPY", 1, 1, 1, text=ex.entry_remark(key, "A", 495.0), price=500.0)
+    b.step()
+    (tmp_path / "orders.json").unlink()
+    _, rep = ex.recover(ACC, *broker_view(b), path=tmp_path / "orders.json", clock=CLOCK)
+    assert rep["reconcile"]["status"] == "HOLD"
+    assert any(m["type"] == "duplicate_remark" for m in rep["reconcile"]["mismatches"])
+
+
+def test_manual_position_reported_and_left_alone(tmp_path, env):
+    cal, uni, pol = env
+    b = MockBroker(ACC)
+    b.price["QQQ"] = 600.0
+    b.input_order(ACC, 2, "QQQ", 1, 1, 1, text="", price=600.0)
+    b.step()
+    rebuilt, rep = ex.recover(ACC, *broker_view(b), path=tmp_path / "orders.json", clock=CLOCK)
+    assert rep["reconcile"]["unmanaged"] == [{"symbol": "QQQ", "qty": 1, "action": "reported, left alone"}]
+    assert rep["reconcile"]["status"] == "CLEAN" and rep["stops"] == []
+    now = datetime(2026, 11, 17, 15, 59, tzinfo=vcal.ET)
+    assert vx.due_exits(rebuilt, now, cal, pol, uni, {"QQQ": {"price": 1.0}}, {}, ACC) == []
+
+
+def test_legacy_smoke_remark_ignored(tmp_path):
+    b = MockBroker(ACC)
+    b.input_order(ACC, 2, "SPY", 1, 1, 1, text="veto:smoke-1", price=500.0)
+    b.step()
+    _, rep = ex.recover(ACC, *broker_view(b), path=tmp_path / "orders.json", clock=CLOCK)
+    assert rep["ignored_remarks"] == ["veto:smoke-1"] and rep["entries"] == 0
+    assert rep["reconcile"]["unmanaged"][0]["symbol"] == "SPY"
+
+
+def test_local_ledger_merge_keeps_tighter_stop(tmp_path):
+    b, book, key = opened(tmp_path, stop=495.0)
+    book.intents[key]["stop_price"] = 498.0                     # trailed locally after entry
+    book.save()
+    rebuilt, rep = ex.recover(ACC, *broker_view(b), path=tmp_path / "orders.json", clock=CLOCK)
+    assert rep["cold_start"] is False
+    assert rebuilt.intents[key]["stop_price"] == 498.0
+    assert rep["merge"]["stop_tightened"][0]["key"] == key
+
+
+def test_local_fill_unknown_to_broker_holds(tmp_path):
+    b, book, _ = opened(tmp_path)
+    ghost = ex.make_key("2026-11-17", "orb", "QQQ", "1")
+    book.create_entry(key=ghost, account_id=ACC, symbol="QQQ", side="BUY", qty=1, price=600.0,
+                      stop_price=590.0, sleeve="A")
+    book.intents[ghost].update(status=ex.FILLED, filled_qty=1, broker_order_id="999")
+    book.save()
+    _, rep = ex.recover(ACC, *broker_view(b), path=tmp_path / "orders.json", clock=CLOCK)
+    assert rep["reconcile"]["status"] == "HOLD"
+    assert any(m["type"] == "ledger_only" for m in rep["reconcile"]["mismatches"])
+
+
+def test_partial_exit_rebuild_moves_stop(tmp_path):
+    b, book, key = opened(tmp_path, qty=4)
+    book.create_exit(key, 2, "partial_2r")
+    b.send_outbox(book)
+    b.step()
+    (tmp_path / "orders.json").unlink()
+    rebuilt, rep = ex.recover(ACC, *broker_view(b), path=tmp_path / "orders.json", clock=CLOCK)
+    assert rebuilt.open_qty(key) == 2
+    assert rebuilt.intents[key]["stop_price"] == 500.0          # breakeven after the partial
+    assert rep["stops"][0]["qty"] == 2
+
+
+def test_exit_remark_parses_and_fits():
+    key = ex.make_key("2026-11-17", "orb", "NVDA")
+    r = ex.exit_remark(key, "intraday_flatten_1550")
+    p = ex.parse_remark(r)
+    assert len(r) <= 100 and p["slug"] == key and p["exit"]
+    assert p["key"] == f"{key}-x-{ex._reason_tag('intraday_flatten_1550')}"
+
+
+def test_closed_legacy_history_does_not_hold(tmp_path):
+    b, book, key = opened(tmp_path)
+    book.create_exit(key, 1, "intraday_flatten_1550")
+    b.send_outbox(book)
+    b.step()
+    book.ingest_history(b.history_order_list(ACC, 100)["data"]["orders"])
+    for o in b.orders:                                           # pre-remark era: broker text unparseable
+        o["text"] = "veto:2026-11-16-monitor-1300-SPY-buy"
+    book.save()
+    _, rep = ex.recover(ACC, *broker_view(b), path=tmp_path / "orders.json", clock=CLOCK)
+    assert rep["reconcile"]["status"] == "CLEAN"
+    assert len(rep["merge"]["kept_history"]) == 2 and rep["merge"]["ledger_only"] == []

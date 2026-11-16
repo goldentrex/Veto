@@ -41,7 +41,7 @@ def et(s):
 
 
 def entry(book, code="SPY", qty=10, side="BUY", sleeve="A", stop=495.0, key=None):
-    key = key or ex.make_key("2026-11-17", "orb", code, side, "0930")
+    key = key or ex.make_key("2026-11-17", "orb", code, "1" + side[0].lower())
     return book.create_entry(key=key, account_id=ACC, symbol=code, side=side, qty=qty, price=500.0,
                              stop_price=stop, sleeve=sleeve)
 
@@ -55,8 +55,16 @@ def filled(book, broker, volume=10**9):
 # --- state machine + idempotency ---------------------------------------------
 
 def test_key_is_readable_slug_under_100():
-    k = ex.make_key("2026-11-17", "monitor", "US.SPY", "BUY", "1030", "probe")
-    assert k == "veto:2026-11-17-monitor-1030-SPY-buy-probe" and len(k) <= 100
+    k = ex.make_key("2026-11-17", "monitor", "US.SPY", "1030", "p")
+    assert k == "veto:1117-monitor-SPY-1030p" and len(k) <= 100
+    r = ex.entry_remark(ex.make_key("2026-11-17", "orb", "NVDA"), "A", 742.1, 0.25)
+    assert r == "veto:1117-orb-NVDA-1|s=A|stp=742.10|r=0.25" and len(r) <= 100
+    assert ex.parse_remark(r) == {"slug": "veto:1117-orb-NVDA-1", "key": "veto:1117-orb-NVDA-1", "sleeve": "A",
+                                  "stop": 742.1, "risk": 0.25, "exit": None}
+    assert ex.parse_remark("veto:smoke-06:mkt-sell") is None
+    assert ex.parse_remark("manual order") is None
+    with pytest.raises(ValueError):
+        ex.make_key("2026-11-17", "orb", "NV DA!")
 
 
 def test_same_key_twice_creates_one_intent_one_order(book):
@@ -71,7 +79,7 @@ def test_same_key_twice_creates_one_intent_one_order(book):
 
 def test_rerun_with_new_slot_blocked_while_entry_open(book):
     entry(book)
-    _, new = entry(book, key=ex.make_key("2026-11-17", "monitor", "SPY", "BUY", "1000"))
+    _, new = entry(book, key=ex.make_key("2026-11-17", "monitor", "SPY", "1000"))
     assert not new and len(book.intents) == 1
 
 
@@ -158,7 +166,7 @@ def test_partial_then_cancel_keeps_filled_part_protected(book):
     b.cancel_order(ACC, 100, it["broker_order_id"])
     book.ingest_history(b.history_order_list(ACC, 100)["data"]["orders"])
     assert it["status"] == ex.CANCELLED and book.soft_stops(ACC)[0]["qty"] == 20
-    _, new = entry(book, key=ex.make_key("2026-11-17", "monitor", "SPY", "BUY", "1000"))
+    _, new = entry(book, key=ex.make_key("2026-11-17", "monitor", "SPY", "1000"))
     assert not new                                   # open filled remainder still blocks a second entry
 
 
@@ -275,7 +283,7 @@ def test_rehearsal_pins_practice_only(policy):
 def open_pos(book, sleeve="A", code="SPY", qty=10, stop=495.0, side="BUY", created=None):
     b = MockBroker(ACC)
     it, _ = entry(book, code=code, qty=qty, sleeve=sleeve, stop=stop, side=side,
-                  key=ex.make_key("2026-11-17", "orb", code, side, "0946", sleeve.lower()))
+                  key=ex.make_key("2026-11-17", "orb", code, "1", sleeve.lower()))
     if created:
         it["created_ts"] = created
     filled(book, b)
