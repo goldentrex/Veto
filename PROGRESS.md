@@ -224,3 +224,14 @@ Committed 07cacdb; pushed (success).
 - Final decision: do not deploy trading. Human-reviewed read-only OAuth/account/tool discovery and
   complete execution/protection acceptance checks are required. No further cloud sessions launched.
 - Credits: actual billed total unknown, not inferred from historical estimates. Work stopped at handoff.
+
+## Prompt 02 — live wiring
+### N0 — Preflight (COMPLETE; missing-connector branch)
+- Current MCP catalog enumerated: 145 tools, zero Moomoo quote/sim_trade tools; docs/preflight.json.
+- EVENING_REPORT.md starts MOOMOO CONNECTOR MISSING; N1/N4 and broker operations skipped.
+- Continuing N2 other sources, N3 mock broker, N5 safe drafts, N6 dashboard and N7 verdict.
+- Own custom skill publication explicitly reauthorized in the brief but still denied by host policy;
+  no package commit/push occurred. Files retained locally and unstaged; official download not retried.
+- Trading remains disabled, challenge account read-only, no cron/interval resources or broker calls.
+- Baseline validation previously 219 local tests; no code changed in N0. Cloud test spend: zero
+  sessions launched; local credits not measurable.

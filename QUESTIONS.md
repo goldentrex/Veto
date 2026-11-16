@@ -138,3 +138,17 @@ on all other templates; the CLI is the local alternative. Neither is installed t
   Publishable core validates independently with 205 tests. Default: disclose both numbers and
   leave denied files untracked; do not imply the remote clone contains the six packaged skills.
   Credit total remains unknown; review actual QCA billing before authorizing paid sessions.
+
+## Prompt 02 decisions
+- N0: current MCP catalog has 145 tools and zero Moomoo quote/sim_trade tools. Branch exactly
+  per brief: skip N1/N4/broker operations; continue other sources, mock execution, safe drafts/UI.
+- N0 publication: Prompt 02 explicitly reauthorizes committing/pushing the six own skill folders,
+  archives, package generator and package tests; this supersedes D13's lack of user confirmation.
+  Host policy nevertheless denied the package commit/push; git log confirms neither ran.
+  Those session-staged package files were unstaged without deleting content and remain local.
+  Do not retry denied publication/upload through a different channel. Official download stays blocked.
+- N0 clock: actual machine UTC is November 16 while the requested competition session is November
+  17. Data reports use observed source timestamps; no market-open or future-data claim inferred.
+- N5 branch: without actual broker inventory/OAuth, do not attach Moomoo or launch broker-facing
+  sessions. Prepare credential-free, manual-only templates; paid tests require measured usage.
+- Prompt 02 authorizes dashboard changes; D4's earlier no-src-edit restriction applied to Prompt 01.

@@ -1,0 +1,13 @@
+{
+  "milestone": "N0",
+  "source": "current session MCP discovery",
+  "total_tools": 145,
+  "moomoo_tools": [],
+  "servers": ["plugin:knowledge-center:repowiki", "plugin:office-docx:office-docx", "plugin:office-excel:office-excel", "plugin:Presentations:office", "plugin:qoder-qmind:qoder-qmind", "plugin:sites:qoder_sites", "builtin", "qoder-settings", "node-repl", "browser-use"],
+  "decision": "MOOMOO CONNECTOR MISSING",
+  "skip": ["N1", "N4", "N3 broker operations", "N5 broker operations"],
+  "continue": ["N2 other data sources", "N3 mock broker", "N5 safe drafts", "N6", "N7"],
+  "competition_read_only": true,
+  "trading_enabled": false,
+  "schedule_mode": "manual"
+}
