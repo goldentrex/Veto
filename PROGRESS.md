@@ -248,3 +248,21 @@ Committed 07cacdb; pushed (success).
 - Quote freshness: snapshot update_time lag < 3 s; market cap = total_market_val.
 - docs/broker-shapes.md: type-redacted shapes; no open-orders or deals tool for paper accounts.
 - Tests: 219 passed (skill packages regenerated after policy edit).
+### N2 — Real data and honest backtest (COMPLETE, 1e95765)
+- Real Yahoo daily + 5m bars cached and validated; 39 train / 20 test sessions, evaluated once, no tuning.
+- OOS: A +2.90R on 2 trades; B −0.47R on 16; C −0.68R on 5; SPY buy-and-hold −1.58 %.
+- Policy v1.1: B and C weights 0 (negative OOS expectancy); A stays 1.0 on a thin sample.
+### N3 — Execution and exits (COMPLETE, 213951f)
+- Order-intent state machine with idempotency keys, reconcile against live shapes, exit engine.
+- Exits blocked only by R1/R20; kill switch blocks entries only; soft stops polled every 5 min.
+- Mock broker reproduces live shapes incl. partial fills; panic_flatten.py dry-run by default.
+### N5 — Cloud deployment, trading disabled (COMPLETE, 141b589 → 8b9f800)
+- 5 templates, 104-tool deny list, order tools always_ask on veto-guard only; 7 manual schedules.
+- Non-guard refusal and guard ask→deny proven; 7/7 schedule runs completed NO_ACTION.
+- 14 cloud runs, 14.35 credits measured (docs/cloud-test-runs.md). Cut-high projection 159.8/day.
+- Fan-out cap (6/day) enforced in cycle.py; stops cron cut to 09:00–15:55.
+- Red-team fan-out found a short-side thesis bug in fastjudge; fixed b0a6960.
+### N6 — Dashboard on real data (COMPLETE, c99ff60)
+- Server-side adapter src/lib/cockpit.ts; no PAT in responses; synthetic decisions excluded.
+- Mock components/data moved to archive/mock-ui (git rm refused by host); delete: git rm -r archive/mock-ui.
+- Pages: cockpit, playbook, sandbox (as-if gate, chaos presets), one-pager. next build passes.

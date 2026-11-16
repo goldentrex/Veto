@@ -163,3 +163,8 @@ on all other templates; the CLI is the local alternative. Neither is installed t
   even read-only, so the competition account was not searched there.
 - N1 remark: host classifier blocks order remarks that look like hex hashes. Default: idempotency
   keys are short readable slugs (veto:<date>-<phase>-<symbol>-<seq>), never hex.
+- 2026-11-17 account correction (user): competition = US paper account whose title contains "Qoder"
+  and "Challenge" (organisers: "Moomoo X Qoder AI Paper Trading Agent Challenge"), exactly one match.
+  "The 3rd Global Paper Trading Competition" is excluded (id unknown; not listed at 14:20 ET).
+  Default: discovery reports only, a human pins. Cloud release with the new premarket prompt not yet
+  re-uploaded; deployed schedules stay manual and run the previous tarball.

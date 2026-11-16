@@ -1,7 +1,7 @@
 # Broker response shapes (redacted to types) — captured 2026-11-16 12:40–12:47 ET
 
 Competition account: **NOT VISIBLE** in `sim_trade_account_list` (7 paper accounts, none titled
-"Qoder AI Trading Agent Challenge"). Read-only checks on it were therefore NOT RUN. Shapes below come
+"Qoder" + "Challenge"; see docs/accounts.md). Read-only checks on it were therefore NOT RUN. Shapes below come
 from the practice account (US Margin paper, market_id 100); the competition account uses the same tools.
 Envelope for every call: `{"ret_code": int (0=ok), "ret_msg": str, "data": {...}}`.
 

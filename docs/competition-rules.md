@@ -115,7 +115,7 @@ $100,000 start, partial-fill ×20, final-day after-hours exclusion, submission d
 ### Account rule (handbook §2, verbatim)
 > **All trades must be placed in the dedicated competition paper trading account.** Trades made in any other paper trading account do not count toward your challenge ranking.
 
-Account name (handbook §2): **"Qoder AI Trading Agent Challenge Paper Trading Account"**,
+Account name (handbook §2, corrected by organisers 2026-11-17): **"Moomoo X Qoder AI Paper Trading Agent Challenge"** (handbook said "Qoder AI Trading Agent Challenge Paper Trading Account"),
 found in the moomoo app under Discover → Paper Trade → Competition → Ongoing.
 
 ### Judging criteria (handbook, verbatim)

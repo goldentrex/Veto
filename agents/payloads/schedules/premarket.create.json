@@ -6,7 +6,7 @@
  "initial_events": [
   {
    "type": "user.message",
-   "content": "VETO scheduled phase: premarket. Follow your system prompt. Start with: [ -f /data/workspace/veto/scripts/cycle.py ] || (mkdir -p /data/workspace/veto && base64 -d /data/workspace/veto-src-1e95765.b64.txt | tar xz -C /data/workspace/veto) && cd /data/workspace/veto && python3 scripts/cycle.py --phase premarket --account-state state/account.json. The script refuses on holidays and outside the competition window; if it prints NO_ACTION, stop there. Print compact JSON only."
+   "content": "VETO scheduled phase: premarket. Follow your system prompt. First call mcp__Moomoo__sim_trade_account_list and write its raw JSON result to /tmp/accounts.json (accounts preflight; never pin or trade an account from it). Start with: [ -f /data/workspace/veto/scripts/cycle.py ] || (mkdir -p /data/workspace/veto && base64 -d /data/workspace/veto-src-1e95765.b64.txt | tar xz -C /data/workspace/veto) && cd /data/workspace/veto && python3 scripts/cycle.py --phase premarket --account-state state/account.json --accounts /tmp/accounts.json. The script refuses on holidays and outside the competition window; if it prints NO_ACTION, stop there, but always report accounts_preflight when present. Print compact JSON only."
   }
  ],
  "trigger_policy": {

@@ -25,7 +25,19 @@ accounts:
   practice_id: "5297175"                  # "US Margin Account [Paper Trading]", market_id 100, $1,000,000
   practice_market_id: 100
   competition_market_id: 100
-  competition_title_match: "Qoder AI Trading Agent Challenge"
+  # Organisers 2026-11-17: competition account is "Moomoo X Qoder AI Paper Trading Agent Challenge",
+  # still being set up. Match = US paper account whose title contains every word below (case-insensitive);
+  # exactly one match or competition_id stays PENDING_DISCOVERY. Discovery reports; a human pins.
+  competition_match:
+    market_ids: [100]
+    title_contains_all: ["qoder", "challenge"]
+    require_exactly_one: true
+  # Never pin, never trade, never treat as competition. Checked before the competition match and in R1.
+  excluded:
+    - title_contains: "global paper trading competition"
+      expected_title: "The 3rd Global Paper Trading Competition"
+      account_id: null                    # not listed on 2026-11-16 14:20 ET; add the id when it appears
+      reason: "different competition ($100,000 start); not the Qoder challenge"
   # While competition_id == PENDING_DISCOVERY the gate fail-closes (VETO) on any order proposal.
 
 # ---------------------------------------------------------------------------

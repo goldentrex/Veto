@@ -119,6 +119,60 @@ def is_rehearsal(policy):
     return policy.get("mode") == "rehearsal"
 
 
+def _norm(text):
+    return " ".join(str(text or "").casefold().split())
+
+
+def excluded_reason(account, policy):
+    """Reason string if the account (by id or title) is on accounts.excluded, else None."""
+    aid, title = str(account.get("account_id") or ""), _norm(account.get("account_title"))
+    for ex in policy.get("accounts", {}).get("excluded") or []:
+        if ex.get("account_id") and aid and str(ex["account_id"]) == aid:
+            return ex.get("reason") or "excluded account id"
+        pat = _norm(ex.get("title_contains"))
+        if pat and pat in title:
+            return ex.get("reason") or "excluded account title"
+    return None
+
+
+def is_competition_title(title, policy):
+    words = [_norm(w) for w in (policy.get("accounts", {}).get("competition_match") or {}).get("title_contains_all") or []]
+    t = _norm(title)
+    return bool(words) and all(w and w in t for w in words)
+
+
+def discover_competition(accounts, policy):
+    """Apply the competition match to a sim_trade_account_list result. Never pins; reports only."""
+    acc = policy.get("accounts", {})
+    rule = acc.get("competition_match") or {}
+    mids = {int(m) for m in rule.get("market_ids") or [100]}
+    excluded, matches = [], []
+    for a in accounts:
+        row = {"account_id": str(a.get("account_id")), "account_title": a.get("account_title"),
+               "market_id": a.get("market_id")}
+        why = excluded_reason(a, policy)
+        if why:
+            excluded.append({**row, "reason": why})
+            continue
+        try:
+            us = int(a.get("market_id")) in mids
+        except (TypeError, ValueError):
+            us = False
+        if us and is_competition_title(a.get("account_title"), policy):
+            matches.append(row)
+    status, cid = "PENDING_DISCOVERY", "PENDING_DISCOVERY"
+    if len(matches) == 1 and matches[0]["account_id"] == str(acc.get("practice_id")):
+        status = "CONFLICT_PRACTICE"
+    elif len(matches) == 1:
+        status, cid = "FOUND", matches[0]["account_id"]
+    elif len(matches) > 1:
+        status = "AMBIGUOUS"
+    pinned = acc.get("competition_id")
+    return {"status": status, "competition_id": cid, "matches": matches, "excluded": excluded,
+            "n_accounts": len(accounts), "pinned": pinned,
+            "pin_matches_discovery": status == "FOUND" and str(pinned) == cid}
+
+
 def pinned_account(policy):
     """Rehearsal pins the PRACTICE account and nothing else; normal mode pins the competition account."""
     acc = policy.get("accounts", {})
@@ -126,6 +180,8 @@ def pinned_account(policy):
     if not pinned or pinned == "PENDING_DISCOVERY":
         return None
     if is_rehearsal(policy) and pinned == acc.get("competition_id"):
+        return None
+    if excluded_reason({"account_id": pinned}, policy):
         return None
     return str(pinned)
 
@@ -136,13 +192,24 @@ def r1_account(proposal, state, policy, c):
     pid = proposal.get("account_id")
     label = "practice" if is_rehearsal(policy) else "competition"
     if pinned is None:
-        return _res("R1", False, None, f"pinned {label} id", VETO,
-                    "account not pinned (PENDING_DISCOVERY) -> fail-closed")
+        raw = policy.get("accounts", {}).get("practice_id" if is_rehearsal(policy) else "competition_id")
+        why = excluded_reason({"account_id": raw}, policy) if raw else None
+        return _res("R1", False, raw if why else None, f"pinned {label} id", VETO,
+                    f"pinned account is excluded ({why}) -> fail-closed" if why
+                    else "account not pinned (PENDING_DISCOVERY) -> fail-closed")
     if str(pid) != pinned:
         return _res("R1", False, pid, pinned, VETO, f"proposal account != pinned {label} account")
     if str(state.get("account_id")) != pinned:
         return _res("R1", False, state.get("account_id"), pinned, VETO,
                     f"account state != pinned {label} account")
+    title = state.get("account_title")
+    if title is not None:
+        why = excluded_reason({"account_id": state.get("account_id"), "account_title": title}, policy)
+        if why:
+            return _res("R1", False, title, "not excluded", VETO, f"excluded account ({why})")
+        if not is_rehearsal(policy) and not is_competition_title(title, policy):
+            return _res("R1", False, title, "title contains qoder + challenge", VETO,
+                        "account title does not match the competition rule")
     if c["market"] not in cfg.get("allowed_markets", ["US"]):
         return _res("R1", False, c["market"], cfg.get("allowed_markets"), VETO, "non-US market")
     ac = proposal.get("asset_class", "stock")
@@ -635,9 +702,20 @@ def print_config(policy):
         "competition_id": acc.get("competition_id"),
         "practice_id": acc.get("practice_id"),
         "market": acc.get("market"),
+        "competition_match": acc.get("competition_match"),
+        "excluded": acc.get("excluded"),
         "autonomy_stage": policy.get("autonomy_stage"),
         "rules": RULE_IDS,
     }
+
+
+def load_account_list(path):
+    """Accept the raw sim_trade_account_list envelope, its data object, or a bare list."""
+    raw = json.loads(Path(path).read_text())
+    if isinstance(raw, dict):
+        raw = raw.get("data", raw)
+        raw = raw.get("accounts", []) if isinstance(raw, dict) else raw
+    return raw if isinstance(raw, list) else []
 
 
 def main(argv=None):
@@ -646,11 +724,16 @@ def main(argv=None):
     ap.add_argument("--account-state", help="path to account_state JSON")
     ap.add_argument("--policy", default=str(DEFAULT_POLICY_PATH))
     ap.add_argument("--print-config", action="store_true")
+    ap.add_argument("--discover-accounts", help="sim_trade_account_list JSON; report the competition match")
     args = ap.parse_args(argv)
     policy = load_policy(args.policy)
     if args.print_config:
         print(json.dumps(print_config(policy), separators=(",", ":")))
         return 0
+    if args.discover_accounts:
+        report = discover_competition(load_account_list(args.discover_accounts), policy)
+        print(json.dumps(report, separators=(",", ":")))
+        return 0 if report["status"] == "FOUND" else 1
     if not args.proposal or not args.account_state:
         print(json.dumps({"error": "need --proposal and --account-state (or --print-config)"}))
         return 2

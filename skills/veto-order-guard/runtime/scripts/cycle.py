@@ -220,6 +220,23 @@ def _fanouts_used(date):
                and (r.get("risk_verdict") or {}).get("is_entry"))
 
 
+def accounts_preflight(accounts_file, policy, date=None):
+    """Premarket: re-list accounts (file from sim_trade_account_list) and report the competition match."""
+    if not accounts_file or not Path(accounts_file).exists():
+        report = {"status": "NOT_CHECKED", "competition_id": "PENDING_DISCOVERY",
+                  "reason": "no --accounts file (pass the sim_trade_account_list output)"}
+    else:
+        report = risk_gate.discover_competition(risk_gate.load_account_list(accounts_file), policy)
+    report["checked_ts"] = datetime.now(timezone.utc).isoformat()
+    report["competition_account_exists"] = report["status"] == "FOUND"
+    out = ledger.ROOT / "state" / "accounts_discovery.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(report, indent=2))
+    ledger.append(ledger.decision("premarket", "ACCOUNTS_PREFLIGHT", reason=report["status"],
+                                  extra={"accounts_preflight": report}), date=date)
+    return report
+
+
 def gate_all(proposals, state, policy, phase, date, dry_run):
     verdicts, decisions = [], []
     cap = (policy.get("fanout") or {}).get("max_per_day")
@@ -293,6 +310,7 @@ def run_phase(args):
     umeta = U.universe_meta(universe)
     phase = args.phase
     proposals, extra = [], {}
+    preflight = accounts_preflight(getattr(args, "accounts", None), policy, date) if phase == "premarket" else None
 
     skip_reason = ("holiday" if cs["is_holiday"] else "outside competition window" if cs["outside_window"]
                    else "market closed" if cs["session"] == "closed" else None)
@@ -479,6 +497,8 @@ def run_phase(args):
            "n_proposals": len(proposals), "n_may_send": n_may_send, "verdicts": verdicts,
            "trading_enabled": policy.get("trading_enabled"), "account_pinned": risk_gate.pinned_account(policy) is not None,
            "ledger": str(ledger.runs_dir(date) / "decisions.jsonl"), "proposals_file": str(proposals_path), **extra}
+    if preflight is not None:
+        out["accounts_preflight"] = preflight
     return out
 
 
@@ -496,6 +516,7 @@ def main(argv=None):
     ap.add_argument("--rehearsal", action="store_true", help="practice account, 1 share, outbox for MCP")
     ap.add_argument("--probe", help="rehearsal only: labelled PROBE entry on this code if no sleeve fires")
     ap.add_argument("--orders", help="path to orders ledger (default state/orders.json)")
+    ap.add_argument("--accounts", help="premarket: sim_trade_account_list JSON for the accounts preflight")
     args = ap.parse_args(argv)
     import time
     t0 = time.time()

@@ -22,9 +22,14 @@ never approve or upsize.
 
 ### Hard rules (non-negotiable)
 - **Paper only.** Never call live-securities, crypto or futures tools, even to read.
-- **Competition account READ-ONLY tonight and until stage-1 approval.** The account named
-  "Qoder AI Trading Agent Challenge" (US, $100,000) is never traded by you. Its ID is pinned
-  in `config/policy.yaml`; while it reads `PENDING_DISCOVERY` the gate fail-closes (VETO).
+- **Competition account READ-ONLY tonight and until stage-1 approval.** It is the US paper
+  account whose title contains both "Qoder" and "Challenge" (organisers: "Moomoo X Qoder AI Paper
+  Trading Agent Challenge"; exactly one match required). It is never traded by you. A human pins
+  its ID in `config/policy.yaml`; while it reads `PENDING_DISCOVERY` the gate fail-closes (VETO).
+- **Excluded account.** "The 3rd Global Paper Trading Competition" ($100,000) is a different
+  competition: never pin it, never trade it, never read it as ours (`accounts.excluded`, R1).
+- **Premarket preflight.** Re-list accounts with `sim_trade_account_list`, pass the result as
+  `--accounts`, and report `accounts_preflight.status` (FOUND / PENDING_DISCOVERY / AMBIGUOUS).
 - **`trading_enabled: false` ships.** No order may be sent until a human flips it (stage 1).
 - **Missing evidence → HOLD.** If a quote is stale (>60 s), a field is absent, or a signal
   cannot be computed, do not propose; record HOLD with the reason.

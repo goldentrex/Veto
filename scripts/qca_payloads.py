@@ -112,10 +112,16 @@ def template(name: str) -> dict:
 
 
 def phase_prompt(phase: str) -> str:
-    return (f"VETO scheduled phase: {phase}. Follow your system prompt. Start with: "
+    pre, acct = "", ""
+    if phase == "premarket":
+        pre = ("First call mcp__Moomoo__sim_trade_account_list and write its raw JSON result to "
+               "/tmp/accounts.json (accounts preflight; never pin or trade an account from it). ")
+        acct = " --accounts /tmp/accounts.json"
+    return (f"VETO scheduled phase: {phase}. Follow your system prompt. {pre}Start with: "
             f"{BOOTSTRAP} && cd /data/workspace/veto && python3 scripts/cycle.py --phase {phase} "
-            f"--account-state state/account.json. The script refuses on holidays and outside the "
-            f"competition window; if it prints NO_ACTION, stop there. Print compact JSON only.")
+            f"--account-state state/account.json{acct}. The script refuses on holidays and outside the "
+            f"competition window; if it prints NO_ACTION, stop there, but always report "
+            f"accounts_preflight when present. Print compact JSON only.")
 
 
 def schedules(cal: dict) -> dict:
