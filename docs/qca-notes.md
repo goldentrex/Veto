@@ -2,9 +2,10 @@
 
 Source: official docs `https://docs.qoder.com/cloud-agents/api/forward/*` (read via WebFetch),
 plus SLIDES_MASTER_GUIDE.md §1.3/§2.1 and WINNING_PLAN.md §4. Facts below are taken from the
-docs; anything not found in the docs is marked **UNCONFIRMED**. No QCA connector / PAT is
-installed in this workspace, so **none of these calls were executed tonight** — they are
-ready-to-send payloads for the morning, validated against the documented schema only.
+docs; anything not found in the docs is marked **UNCONFIRMED**. The user subsequently supplied
+QODER_PAT in `.env.local`; M7 queried the read-only model catalog. No templates, schedules or
+orders were created. Payloads are schema-validated drafts, blocked until MCP tool names and
+permissions, OAuth, accounts and sandbox persistence are verified.
 
 ## Base URL & auth
 - Base: `https://api.qoder.com`
@@ -73,7 +74,7 @@ Required: `identity_id`, `template_id`, `name`, `initial_events`, `environment_i
 **NOT FOUND in schedule create schema:** any `budget.max_credit_cost` field. See "Credits".
 
 Manual run + poll: `POST /schedules/{id}/run` → returns `run_id`; `GET /schedule_runs/{run_id}`.
-Create schedules **PAUSED** (do not unpause tonight) per the brief.
+Create schedules **MANUAL** (no automatic execution); there is no create-paused field.
 
 ## Skill package schema (CONFIRMED)
 - Upload via multipart `files=.zip`.
@@ -83,15 +84,50 @@ Create schedules **PAUSED** (do not unpause tonight) per the brief.
   - `description` — ≤ 5120 chars.
 - Package ≤ 50 MB. Bundled scripts/files allowed inside the dir.
 
-## Credits / budget — UNCONFIRMED
-- WINNING_PLAN.md §5 claims a per-schedule `budget.max_credit_cost` (~225/day). This field is
-  **NOT documented** on `templates/create` or `schedules/create`. It may live on
-  `sessions/create` or the environment, or may not exist at all.
-- **Do not fabricate it.** In agents/schedules.md the budget is recorded as a *target*, with the
-  field marked UNCONFIRMED and a note to verify against `sessions/create` + the QCA console.
-- There is **no live credit meter available in this runtime**; PROGRESS.md credits are estimates.
-- Model routing (plan §5): Qwen4-Max 0.1×, Ultimate 0.4×, Efficient ~free, DeepSeek-V4-Pro 0.5×;
-  avoid Sonus 8× / Cantus 4×. Effort/speed are set per-template via the `model` object.
+## Credits / budget — RESOLVED (M7, from docs)
+- `budget:{type:"limit", max_credit_cost:"100.00"}` (a decimal **string**) exists **only on
+  `POST /api/v1/forward/sessions`** and on session update. It does **not** exist on templates or
+  schedules, so the per-schedule budget in WINNING_PLAN §5 is not an API feature.
+- Scheduled runs are capped instead by:
+  - model choice;
+  - `timeout_ms`;
+  - `max_tool_rounds`;
+  - `max_attempts: 1`;
+  - `max_concurrent_runs: 1`.
+  See agents/schedules.md.
+- Spend visibility: `GET /api/v1/forward/identities/{identity_id}/agents` returns per-template
+  session statistics. The QCA console shows the same.
+- Live model catalog `GET /api/v1/forward/models` (snapshot in docs/qca-models.json, 17 models).
+  The real IDs differ from the display names. Price factors:
+
+  | Display name | ID | Price × |
+  | :-- | :-- | --: |
+  | Ultimate | `ultimate` | 0.4 |
+  | Qwen4-Max | `qmodel_latest` | 0.4 |
+  | Qwen4-Max-Preview | `qmodel_latest_preview` | 0.1 |
+  | Qwen3.8-Max | `qmodel_38max` | 0.2 |
+  | Qwen3.8-Flash | `qfmodel` | 0.04 |
+  | DeepSeek-V4-Pro | `dmodel` | 0.5 (efforts high/max only) |
+  | Efficient | `efficient` | 0 |
+  | Sonus | `smodel` | 8 (avoid) |
+  | Cantus | `cmodel` | 4 (avoid) |
+
+  `efforts` vary per model and are validated by `scripts/qca_payloads.py`. No model lists `speed`,
+  so standard speed is used.
+
+## Schedules — RESOLVED (M7)
+- **No "create paused" field.** A new schedule is `active` at once. VETO creates every schedule
+  with `trigger_policy:{type:"manual"}` and goes live with `POST /api/v1/forward/schedules/{id}`
+  (merge-patch, `trigger_policy` → cron). Setting `trigger_policy` to `null` reverts it to manual.
+- Lifecycle endpoints: `/pause`, `/unpause`, `/run`, `/archive`.
+
+## Tool hiding — RESOLVED (M7)
+- `tools[].configs[] = {name, enabled, permission_policy}`. `enabled:false` hides **and** denies the
+  tool. An MCP toolset has no deny-by-default, so every dangerous tool must be listed explicitly.
+- Whether MCP config names are bare (`sim_trade_input_order`) or prefixed (`mcp__Moomoo__…`) is
+  still **UNCONFIRMED**. Check after creation with
+  `GET /api/v1/forward/identities/{identity_id}/templates/{template_id}/effective`.
+- `github_repositories.<key>.authorization_token` is **required** (write-only).
 
 ## Sandbox capabilities — UNCONFIRMED (must test in cloud)
 - Docs confirm `github_repositories` mounts the repo and `Bash` is a built-in tool.
@@ -103,5 +139,7 @@ Create schedules **PAUSED** (do not unpause tonight) per the brief.
 ## Multi-agent separation of duties (design)
 - `veto-desk-chief`: `multiagent.type=coordinator`, roster = analyst, red-team, guard.
 - Order tools (`mcp__Moomoo__sim_trade_*`) set `permission_policy: always_deny` on
-  desk-chief / analyst / red-team; `always_allow` (or `always_ask` for stage-1) ONLY on guard.
+  desk-chief / analyst / red-team; enabled with `always_ask` ONLY on guard in stage 1.
+- Draft payloads do not yet deny unenumerated live/crypto/futures tools. Do not attach the
+  connector until those tools are explicitly hidden and effective permissions verified.
 - Red Team template uses a **different model family** from Analyst (plan §5).

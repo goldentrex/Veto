@@ -1,0 +1,29 @@
+{
+ "identity_id": "<IDENTITY_ID>",
+ "template_id": "<TEMPLATE_ID:veto-desk-chief-lite>",
+ "name": "veto-monitor",
+ "description": "VETO monitor phase (:00/:30 10:00-15:30 ET, Mon-Fri)",
+ "initial_events": [
+  {
+   "type": "user.message",
+   "content": "VETO scheduled phase: monitor. Follow your system prompt. Start with: cd /data/workspace/veto && python3 scripts/cycle.py --phase monitor --account-state state/account.json. The script refuses on holidays and outside the competition window; if it prints NO_ACTION, stop there. Print compact JSON only."
+  }
+ ],
+ "trigger_policy": {
+  "type": "manual"
+ },
+ "execution": {
+  "session_mode": "new_session",
+  "max_concurrent_runs": 1,
+  "max_attempts": 1,
+  "timeout_ms": 300000
+ },
+ "environment_id": "<ENV_ID>",
+ "metadata": {
+  "project": "veto",
+  "phase": "monitor",
+  "model_tier": "cheapest",
+  "live_cron": "0,30 10-15 * * 1-5",
+  "delete_after": "2026-11-27T13:15:00-05:00"
+ }
+}

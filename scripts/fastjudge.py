@@ -178,7 +178,7 @@ def judge(state, questions, policy=None, log=True):
     if log:
         ledger.append({"event": "fastjudge", "state_tokens": len(json.dumps(state)) // 4,
                        "questions": list(questions), "answers": answers, "recommendation": rec,
-                       "backends": sorted(used)}, path="fastjudge.jsonl")
+                       "backends": sorted(used)}, path=ledger.runs_dir() / "fastjudge.jsonl")
     return result
 
 

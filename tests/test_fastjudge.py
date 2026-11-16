@@ -81,5 +81,6 @@ def test_logging(tmp_path, monkeypatch):
     from veto import ledger
     monkeypatch.setattr(ledger, "ROOT", tmp_path)
     FJ.judge({"headlines": [{"text": "cut"}]}, {"news_impact": {"type": "score"}}, POLICY, log=True)
-    recs = ledger.read("fastjudge.jsonl")
+    recs = ledger.read(ledger.runs_dir() / "fastjudge.jsonl")
     assert recs and recs[0]["event"] == "fastjudge"
+    assert str(ledger.runs_dir()).startswith(str(tmp_path))

@@ -8,7 +8,8 @@ below are conservative estimates, not billed exacts. Budget cap for tonight: ~60
 - Python 3.11.10 at /opt/homebrew/bin/python3.11; pandas 2.0.0, numpy 1.24.3, PyYAML 6.0.1,
   requests 2.28.2, pytest 9.2.0, yfinance 1.8.0.
 - Moomoo MCP connector: NOT installed (0 matching tools in 145-tool catalog).
-- QCA connector: NOT present. No .env.local / QODER_PAT.
+- QCA connector: NOT present. User subsequently supplied `.env.local` with QCA/Jev keys;
+  read-only QCA model catalog queried in M7. No cloud templates/schedules created.
 - Internet: docs.qoder.com reachable (200). Yahoo Finance chart API: 429 on bare probe.
 - Git remote: https://github.com/goldentrex/Veto.git (origin/main).
 
@@ -136,3 +137,32 @@ Committed 07cacdb; pushed (success).
 - **Tests: 143 passed in 1.78s** (+7 backtest: friction incl. activity-fee cap, short sign, metrics
   Sharpe/maxDD/expectancy, SPY baseline, pinned backtest policy).
 - Credits so far (est): ~150.
+
+### M6 — fastjudge System-1 judgment (COMPLETE)
+- `scripts/fastjudge.py`: `judge(state, questions)` walks `backend_order` deterministic→cheap_llm→jev;
+  first non-abstain wins; missing evidence abstains (HOLD). Deterministic answers for the WINNING_PLAN 6
+  vocabulary: `news_impact` (Score, ≥2 negative ⇒ Red Team flag), `thesis_intact` (Noul, <0.35 ⇒
+  tighten/exit), `regime_tiebreak` (Choice, more-defensive-only), `red_flags` (6 Nouls). Recommendation
+  HARD-GUARDED to veto/downsize — never approve/upsize.
+- jev backend built to the **CONFIRMED vendor schema** (docs.typesafe.ai/introduction/quickstart):
+  `POST https://api.typesafe.ai/v1/systemone`, `Authorization: Bearer $TYPESAFE_API_KEY`, model
+  `jev-latest`, typed noul/choice/score answers; 2 s timeout then fallback; abstains without a key
+  (untested live tonight — no TYPESAFE_API_KEY). cheap_llm abstains unless FASTJUDGE_LLM_URL+KEY set.
+  Every call logged to `runs/<date>/fastjudge.jsonl`.
+- Self-check: broken thesis ⇒ veto; red_flags 2 true ⇒ flag; regime boundary CAUTIOUS ⇒ risk-off.
+- **Tests: 154 passed in 2.04s** (+11 fastjudge). Committed 9d6f7ad; pushed.
+- Credits so far (est): ~180.
+
+### M7 — Agent prompts + QCA payload drafts (COMPLETE locally; deployment BLOCKED)
+- Four agent prompts plus a cheap-tier coordinator; stage-1 human approval, missing-evidence
+  HOLD, submitted-not-filled discipline, order-history fallback and soft-stop steps included.
+- scripts/qca_payloads.py generates 5 templates and 7 manual-create/cron-patch schedule pairs.
+  Real model IDs/efforts validated against the read-only live catalog snapshot. No API writes.
+- agents/schedules.md: ET cron table, manual-first deployment, corrected effective-config and
+  archive endpoints. Session budget confirmed; no budget field invented for schedules.
+- Draft deployment explicitly blocked on exact MCP tool names, dangerous-tool enumeration,
+  OAuth/account pinning, sandbox persistence and permission smoke tests. No new trading access.
+- Fixed fastjudge log location to runs/<date>/fastjudge.jsonl rather than repository root.
+- **Tests: 165 passed** (+11 payload tests). src/ unchanged; trading_enabled remains false.
+- Credits: no meter available; prior ~180 was an unverified estimate. Current billed total is
+  unknown; no extra cloud sessions launched. Do not treat model price factors as measured spend.

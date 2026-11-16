@@ -7,7 +7,9 @@ with the default you chose, and continue"). Newest decisions at the bottom of ea
 
 **The Moomoo OpenAPI MCP connector is NOT installed in this Qoder session.** A full scan of
 the 145 available MCP tools found zero `quote_*` / `sim_trade_*` / Moomoo tools. The Qoder
-Cloud Agents (QCA) connector is also absent, and there is no `.env.local` / `QODER_PAT`.
+Cloud Agents (QCA) connector is also absent. The user subsequently supplied `.env.local` with
+QODER_PAT and TYPESAFE_API_KEY; M7 queried the read-only model catalog. Keys are never printed.
+Moomoo OAuth/account discovery remain blocked, so **NO orders tonight** still applies.
 
 Consequences, and the defaults I chose:
 - **M0a (enumerate live tools):** cannot be done live. Default: discover tool names from the
@@ -100,6 +102,16 @@ on all other templates; the CLI is the local alternative. Neither is installed t
 - D7: Friction model = $0.99 platform fee/order + sell-side activity fee
   min($0.000166 × shares_sold, **$8.30**) + 2 bps slippage/side (backtest). Round-trip cost
   baseline for R19 edge test ≈ $1.98 + slippage, with the activity-fee cap applied on large sells.
-- D8: `budget.max_credit_cost` is **NOT documented** on QCA template/schedule create. Default:
-  treat ~225 credits/day as a *target*, mark the field UNCONFIRMED in agents/schedules.md, and
-  verify against sessions/create + the console in the morning. Do not send an undocumented field.
+- D8 (resolved M7): `budget:{type:"limit",max_credit_cost:"100.00"}` exists on sessions only,
+  not templates/schedules. Default: ~225 credits/day remains a target; scheduled runs use model,
+  tool-round, timeout and concurrency limits. No invented schedule-budget field.
+- D9: All schedules are manual-trigger drafts. The API creates schedules active and has no
+  create-paused field; cron is enabled only by a human after smoke testing. Actual model IDs and
+  supported efforts are validated against docs/qca-models.json.
+- D10: MCP tool config names and unenumerated live/crypto/futures tools remain UNCONFIRMED.
+  Default: deployment BLOCKED until all dangerous tools are explicitly hidden, and permissions
+  checked. Bash access and a prompt are not credential isolation. Never give non-Guard agents an
+  order-capable CLI credential. No live-securities/crypto/futures calls even for verification.
+- D11: ORB cron from the plan is 09:36, but unsupported resting stops select a 15-minute opening
+  range and 09:46 entry check. Default: keep the documented plan cron as a draft; before go-live,
+  align it to 09:46. Keep stops manual with no positions (96 sessions/day otherwise).

@@ -1,0 +1,29 @@
+{
+ "identity_id": "<IDENTITY_ID>",
+ "template_id": "<TEMPLATE_ID:veto-desk-chief-lite>",
+ "name": "veto-stops",
+ "description": "VETO stops phase (every 5min 09:00-16:55 ET, Mon-Fri)",
+ "initial_events": [
+  {
+   "type": "user.message",
+   "content": "VETO scheduled phase: stops. Follow your system prompt. Start with: cd /data/workspace/veto && python3 scripts/cycle.py --phase stops --account-state state/account.json. The script refuses on holidays and outside the competition window; if it prints NO_ACTION, stop there. Print compact JSON only."
+  }
+ ],
+ "trigger_policy": {
+  "type": "manual"
+ },
+ "execution": {
+  "session_mode": "new_session",
+  "max_concurrent_runs": 1,
+  "max_attempts": 1,
+  "timeout_ms": 120000
+ },
+ "environment_id": "<ENV_ID>",
+ "metadata": {
+  "project": "veto",
+  "phase": "stops",
+  "model_tier": "cheapest",
+  "live_cron": "*/5 9-16 * * 1-5",
+  "delete_after": "2026-11-27T13:15:00-05:00"
+ }
+}

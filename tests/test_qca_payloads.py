@@ -1,0 +1,98 @@
+import json
+import re
+
+import pytest
+
+import qca_payloads as qp
+
+
+@pytest.fixture(scope="module")
+def built():
+    templates, sch, errs = qp.build(write=False)
+    return templates, sch, errs
+
+
+def test_no_validation_errors(built):
+    assert built[2] == []
+
+
+def test_models_in_live_catalog(built):
+    catalog = {m["id"]: m for m in json.loads((qp.ROOT / "docs" / "qca-models.json").read_text())["models"]}
+    for name, t in built[0].items():
+        m = t["model"]
+        assert m["id"] in catalog, name
+        assert m["effort"] in catalog[m["id"]]["efforts"], name
+        assert catalog[m["id"]]["price_factor"] <= 1, f"{name} uses an expensive model"
+
+
+def test_order_tools_hidden_except_guard(built):
+    for name, t in built[0].items():
+        mcp = next(x for x in t["tools"] if x["type"] == "mcp_toolset")
+        cfg = {c["name"]: c for c in mcp["configs"]}
+        for tool in qp.ORDER_TOOLS:
+            if name == "veto-guard":
+                assert cfg[tool]["enabled"] and cfg[tool]["permission_policy"]["type"] == "always_ask"
+            else:
+                assert not cfg[tool]["enabled"] and cfg[tool]["permission_policy"]["type"] == "always_deny"
+
+
+def test_guard_and_analysts_cannot_browse_or_write(built):
+    t = built[0]
+    off = lambda name: {c["name"] for c in t[name]["tools"][0]["configs"] if not c["enabled"]}  # noqa: E731
+    assert {"Write", "Edit"} <= off("veto-analyst")
+    assert {"Write", "Edit"} <= off("veto-red-team")
+    assert {"WebFetch", "WebSearch"} <= off("veto-guard")
+
+
+def test_coordinators_have_roster(built):
+    for name in ("veto-desk-chief", "veto-desk-chief-lite"):
+        ma = built[0][name]["multiagent"]
+        assert ma["type"] == "coordinator"
+        assert [a["name"] for a in ma["agents"]] == qp.ROSTER
+    assert "multiagent" not in built[0]["veto-guard"]
+
+
+def test_different_families(built):
+    assert built[0]["veto-analyst"]["model"]["id"][0] != built[0]["veto-red-team"]["model"]["id"][0]
+
+
+def test_system_prompts_present_and_bounded(built):
+    for name, t in built[0].items():
+        assert 500 < len(t["system"]) <= 100000, name
+        assert "Paper only" in t["system"] or "paper" in t["system"].lower()
+
+
+def test_no_secrets_only_placeholders(built):
+    blob = json.dumps(built[0]) + json.dumps({k: v["create"] for k, v in built[1].items()})
+    assert "<GITHUB_TOKEN>" in blob and "<ENV_ID>" in blob
+    assert not re.search(r"(ghp_[A-Za-z0-9]{20}|github_pat_|\bsk-[A-Za-z0-9]{16}|Bearer [A-Za-z0-9])", blob)
+
+
+def test_schedules_created_manual_then_cron(built):
+    sch = built[1]
+    assert set(sch) == {"premarket", "orb", "monitor", "swing", "flatten", "postmortem", "stops"}
+    for phase, s in sch.items():
+        c = s["create"]
+        assert c["trigger_policy"] == {"type": "manual"}, phase
+        assert c["execution"]["max_attempts"] in (1, 2)
+        assert c["execution"]["max_concurrent_runs"] == 1
+        assert c["initial_events"][0]["type"] == "user.message"
+        assert f"--phase {phase}" in c["initial_events"][0]["content"]
+        tp = s["go_live"]["trigger_policy"]
+        assert tp["type"] == "cron" and tp["timezone"] == "America/New_York"
+        assert len(tp["expression"].split()) == 5
+        assert tp["expression"].endswith("1-5")
+
+
+def test_strong_phases_use_strong_template(built):
+    sch = built[1]
+    for phase in ("premarket", "orb", "swing"):
+        assert sch[phase]["template"] == "veto-desk-chief"
+    for phase in ("monitor", "stops", "flatten", "postmortem"):
+        assert sch[phase]["template"] == "veto-desk-chief-lite"
+
+
+def test_written_files_match_build(built):
+    for name, t in built[0].items():
+        on_disk = json.loads((qp.OUT / f"{name}.template.json").read_text())
+        assert on_disk == t, f"{name}: regenerate with python scripts/qca_payloads.py"
