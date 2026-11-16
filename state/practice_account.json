@@ -1,0 +1,15 @@
+{
+ "account_id": "5297175",
+ "source": "mcp sim_trade_cash_info",
+ "fetched_at": "2026-11-16T18:44:51+00:00",
+ "total_asset": 999998.74,
+ "cash_balance": 999554.908,
+ "market_value": -739.72,
+ "positions": [
+  {
+   "symbol": "SPY",
+   "qty": -1.0,
+   "cost_price": 742.4
+  }
+ ]
+}

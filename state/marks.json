@@ -1,9 +1,9 @@
 {
- "generated_at": "2026-11-16T18:41:10+00:00",
+ "generated_at": "2026-11-16T18:44:52+00:00",
  "synthetic": false,
  "marks": {
   "QQQ": {
-   "price": 661.49,
+   "price": 662.195,
    "as_of": "2026-11-16T13:45:00-05:00",
    "session_date": "2026-11-16",
    "session_open": 671.05,
@@ -72,7 +72,7 @@
    ]
   },
   "SPY": {
-   "price": 739.31,
+   "price": 739.78,
    "as_of": "2026-11-16T13:45:00-05:00",
    "session_date": "2026-11-16",
    "session_open": 749.66,

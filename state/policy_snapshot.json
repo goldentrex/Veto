@@ -1,0 +1,205 @@
+{
+ "version": "v1.1",
+ "trading_enabled": false,
+ "paper_only": true,
+ "autonomy_stage": 1,
+ "stop_orders_supported": false,
+ "accounts": {
+  "market": "US",
+  "competition_id": "PENDING_DISCOVERY",
+  "practice_id": "5297175",
+  "practice_market_id": 100,
+  "competition_market_id": 100,
+  "competition_title_match": "Qoder AI Trading Agent Challenge"
+ },
+ "limits": {
+  "orders_competition_cap": 200,
+  "orders_soft_stop": 60,
+  "single_notional_absolute_pct": 38.0,
+  "single_notional_competition_cap_pct": 40.0,
+  "portfolio_heat_max_pct": 3.0,
+  "daily_loss_halt_pct": -1.0,
+  "daily_loss_flatten_pct": -1.5
+ },
+ "friction": {
+  "commission_per_order": 0.0,
+  "platform_fee_per_order": 0.99,
+  "activity_fee_per_share_sold": 0.000166,
+  "activity_fee_cap_per_trade": 8.3,
+  "slippage_bps_per_side": 2,
+  "round_trip_fee_base": 1.98,
+  "margin_interest_long_pa": 0.048,
+  "margin_interest_short_pa": 0.06,
+  "intraday_round_trip_interest": 0.0,
+  "options": {
+   "commission_per_contract_premium_gt_010": 0.65,
+   "commission_per_contract_premium_le_010": 0.15,
+   "min_commission_per_order": 1.99,
+   "platform_fee_per_contract": 0.3,
+   "activity_fee_per_contract": 0.00279,
+   "regulatory_fee_per_contract": 0.015
+  }
+ },
+ "sleeves": {
+  "A": {
+   "name": "Opening-range breakout (stocks in play)",
+   "weight": 1.0,
+   "enabled": true
+  },
+  "B": {
+   "name": "Index intraday momentum (QQQ/SPY)",
+   "weight": 0.0,
+   "enabled": true
+  },
+  "C": {
+   "name": "Swing trend (2-5 day holds, small)",
+   "weight": 0.0,
+   "enabled": true
+  },
+  "D": {
+   "name": "Post-earnings drift (event)",
+   "weight": 1.0,
+   "enabled": true
+  }
+ },
+ "changelog": [
+  {
+   "version": "v1.1",
+   "date": "2026-11-16",
+   "change": "Sleeve weights from the real-data backtest (docs/backtest-report.md): B 1.0->0.0, C 1.0->0.0, A stays 1.0, D unchanged (not backtestable).",
+   "reason": "Out-of-sample expectancy over the last 20 sessions: A +2.90R (2 trades), B -0.47R (16), C -0.68R (5). Negative OOS expectancy => weight 0. No parameter re-tuned on the test window. Evidence is weak (tiny samples)."
+  },
+  {
+   "version": "v1",
+   "date": "2026-11-16",
+   "change": "Initial policy from WINNING_PLAN.md 3.2-3.4."
+  }
+ ],
+ "calendar": {
+  "competition_window": {
+   "trading_start": "2026-11-17",
+   "trading_end": "2026-11-27",
+   "window_closes": "2026-11-28",
+   "submission_deadline_sgt": "2026-11-30T23:59:00+08:00",
+   "finalists_present": "2026-12-08",
+   "day0_rehearsal": "2026-11-16"
+  },
+  "holidays_closed": [
+   "2026-11-26"
+  ],
+  "half_days": [
+   {
+    "date": "2026-11-27",
+    "regular_close_et": "13:00",
+    "no_new_entries_after_et": "11:30",
+    "flat_by_et": "12:45"
+   }
+  ],
+  "flatten_times_et": {
+   "sleeve_A": "15:50",
+   "sleeve_B": "15:55",
+   "semis_on_nvda_print_day": "15:45",
+   "swing_close_all_by": "2026-11-25T15:45:00",
+   "core_beta_decide": "15:45"
+  },
+  "events": [
+   {
+    "date": "2026-11-17",
+    "time_et": "08:30",
+    "name": "Retail Sales",
+    "rule": "no_premarket_orders",
+    "blackout_premarket": true,
+    "normal_open": true
+   },
+   {
+    "date": "2026-11-17",
+    "time_et": "16:00",
+    "name": "NVDA earnings (after close)",
+    "rule": "semis_zero_by_1545",
+    "flatten_group": "semis",
+    "flatten_by_et": "15:45",
+    "no_options_through_print": true
+   },
+   {
+    "date": "2026-11-18",
+    "time_et": "14:00",
+    "name": "FOMC minutes",
+    "rule": "blackout",
+    "blackout_et": [
+     "13:45",
+     "14:15"
+    ]
+   },
+   {
+    "date": "2026-11-18",
+    "name": "NVDA post-earnings drift (sleeve D)",
+    "rule": "trade_day_after_print",
+    "sleeve": "D"
+   },
+   {
+    "date": "2026-11-25",
+    "time_et": "08:30",
+    "name": "PCE",
+    "rule": "blackout",
+    "blackout_et": [
+     "08:15",
+     "08:45"
+    ]
+   },
+   {
+    "date": "2026-11-25",
+    "time_et": "14:00",
+    "name": "Beige Book",
+    "rule": "blackout",
+    "blackout_et": [
+     "13:45",
+     "14:15"
+    ]
+   },
+   {
+    "date": "2026-11-25",
+    "name": "volume thins PM",
+    "rule": "stop_new_entries",
+    "no_new_entries_after_et": "14:30",
+    "volume_thins_after_et": "13:00"
+   },
+   {
+    "date": "2026-11-27",
+    "name": "half day",
+    "rule": "half_day_flatten",
+    "no_new_entries_after_et": "11:30",
+    "flat_by_et": "12:45"
+   }
+  ],
+  "phases": [
+   {
+    "phase": "premarket",
+    "et": "09:15"
+   },
+   {
+    "phase": "orb",
+    "et": "09:46"
+   },
+   {
+    "phase": "monitor",
+    "et": ":00/:30 10:00-15:30"
+   },
+   {
+    "phase": "swing",
+    "et": "15:30"
+   },
+   {
+    "phase": "flatten",
+    "et": "15:50"
+   },
+   {
+    "phase": "postmortem",
+    "et": "16:10"
+   },
+   {
+    "phase": "stops",
+    "et": "every 5min 09:00-16:55"
+   }
+  ]
+ }
+}

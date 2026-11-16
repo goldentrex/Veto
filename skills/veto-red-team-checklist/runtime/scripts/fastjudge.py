@@ -72,7 +72,9 @@ def deterministic(qid, spec, state, th):
         p = next((x for x in pos if not sym or x.get("symbol") == sym), None)
         if not p or p.get("mark") is None or p.get("stop") is None:
             return _abstain(qt, "no position mark/stop")
-        intact = p["mark"] >= p["stop"] and p.get("trend_ok", True)
+        short = str(p.get("side", "")).upper() in ("SELL", "SHORT") or (p.get("qty") or 0) < 0
+        above = p["mark"] <= p["stop"] if short else p["mark"] >= p["stop"]
+        intact = above and p.get("trend_ok", True)
         noul = 1.0 if intact else 0.0
         return _ans("noul", "deterministic", noul=noul,
                     action=("tighten_or_exit" if noul < th["thesis_exit"] else "hold"))

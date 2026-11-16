@@ -32,6 +32,14 @@ def test_thesis_intact_holds():
     assert r["recommendation"]["action"] == "none"
 
 
+def test_thesis_short_is_side_aware():
+    q = {"thesis_intact": {"type": "noul", "symbol": "US.SPY"}}
+    below = {"positions": [{"symbol": "US.SPY", "qty": -1, "mark": 739.3, "stop": 743.95}]}
+    above = {"positions": [{"symbol": "US.SPY", "side": "SELL", "mark": 745.0, "stop": 743.95}]}
+    assert FJ.judge(below, q, POLICY, log=False)["answers"]["thesis_intact"]["noul"] == 1.0
+    assert FJ.judge(above, q, POLICY, log=False)["answers"]["thesis_intact"]["noul"] == 0.0
+
+
 def test_regime_tiebreak_more_defensive():
     state = {"regime": "CAUTIOUS", "regime_boundary": True}
     r = FJ.judge(state, {"regime_tiebreak": {"type": "choice"}}, POLICY, log=False)

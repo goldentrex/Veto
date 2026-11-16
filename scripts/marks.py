@@ -5,12 +5,14 @@ Symbols: SPY, QQQ plus every symbol in state/orders.json and runs/*/shadow.jsonl
 Synthetic fallbacks are never written; a symbol without real data is listed under "missing".
 """
 from __future__ import annotations
+import argparse
 import json
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
 import pandas as pd
+import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -31,7 +33,53 @@ def symbols() -> list:
     return sorted(out)
 
 
+def policy_snapshot():
+    pol = yaml.safe_load((ROOT / "config" / "policy.yaml").read_text())
+    cal = yaml.safe_load((ROOT / "config" / "calendar.yaml").read_text())
+    r = pol["risk"]
+    snap = {"version": pol["version"], "trading_enabled": pol["trading_enabled"], "paper_only": pol["paper_only"],
+            "autonomy_stage": pol["autonomy_stage"], "stop_orders_supported": pol["stop_orders_supported"],
+            "accounts": pol["accounts"],
+            "limits": {"orders_competition_cap": r["R5"]["competition_cap"], "orders_soft_stop": r["R5"]["orders_soft_stop"],
+                       "single_notional_absolute_pct": r["R3"]["single_notional_absolute_pct"],
+                       "single_notional_competition_cap_pct": r["R3"]["single_notional_competition_cap_pct"],
+                       "portfolio_heat_max_pct": r["R8"]["portfolio_heat_max_pct"],
+                       "daily_loss_halt_pct": r["R10"]["daily_loss_halt_pct"],
+                       "daily_loss_flatten_pct": r["R10"]["daily_loss_flatten_pct"]},
+            "friction": pol["friction"],
+            "sleeves": {k: {"name": v.get("name"), "weight": v.get("weight"), "enabled": v.get("enabled")}
+                        for k, v in pol["sleeves"].items() if k in ("A", "B", "C", "D")},
+            "changelog": pol.get("changelog", []),
+            "calendar": {"competition_window": cal["competition_window"], "holidays_closed": cal["holidays_closed"],
+                         "half_days": cal["half_days"], "flatten_times_et": cal["flatten_times_et"],
+                         "events": cal.get("events", []),
+                         "phases": [{"phase": ph["phase"], "et": ph["et"]} for ph in cal["schedule"]["phases"]]}}
+    (ROOT / "state" / "policy_snapshot.json").write_text(json.dumps(snap, indent=1, default=str) + "\n")
+
+
+def practice_snapshot(cash_file, positions_file):
+    cash = json.loads(Path(cash_file).read_text())
+    cash = cash.get("data", cash)
+    out = {"account_id": yaml.safe_load((ROOT / "config" / "policy.yaml").read_text())["accounts"]["practice_id"],
+           "source": "mcp sim_trade_cash_info", "fetched_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+           "total_asset": float(cash["total_asset"]), "cash_balance": float(cash["balance"]),
+           "market_value": float(cash["mv"])}
+    if positions_file:
+        pos = json.loads(Path(positions_file).read_text())
+        pos = pos.get("data", pos)
+        out["positions"] = [{"symbol": p["symbol"], "qty": float(p["qty"]), "cost_price": float(p.get("cost_price") or 0)}
+                            for p in pos.get("positions", pos if isinstance(pos, list) else [])]
+    (ROOT / "state" / "practice_account.json").write_text(json.dumps(out, indent=1) + "\n")
+
+
 def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--practice-cash", help="raw sim_trade_cash_info JSON for the practice account")
+    ap.add_argument("--practice-positions", help="raw sim_trade_position_list JSON for the practice account")
+    a = ap.parse_args()
+    policy_snapshot()
+    if a.practice_cash:
+        practice_snapshot(a.practice_cash, a.practice_positions)
     marks, missing = {}, []
     for code in symbols():
         sym = f"US.{code}"
