@@ -99,7 +99,7 @@ schedule:
     - {phase: "flatten",    cron: "50 15 * * 1-5", et: "15:50", model_tier: "cheap",    timeout_ms: 300000}
     - {phase: "postmortem", cron: "10 16 * * 1-5", et: "16:10", model_tier: "cheap",    timeout_ms: 300000}
     # stop_orders_supported=false -> add a stops phase every 5 min (script exits w/o LLM unless a stop hits)
-    - {phase: "stops",      cron: "*/5 9-16 * * 1-5", et: "every 5min 09:00-16:55", model_tier: "cheapest", timeout_ms: 120000, session_gated: true}
+    - {phase: "stops",      cron: "*/5 9-15 * * 1-5", et: "every 5min 09:00-15:55", model_tier: "cheapest", timeout_ms: 120000, session_gated: true}
   runs_per_session_estimate: 17
   delete_schedules_after: "2026-11-27T13:15:00-05:00"
   budget_target_credits_per_day: 225   # Session budget exists; no schedule-level credit cap.

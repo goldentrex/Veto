@@ -121,25 +121,45 @@ Create schedules **MANUAL** (no automatic execution); there is no create-paused 
   (merge-patch, `trigger_policy` → cron). Setting `trigger_policy` to `null` reverts it to manual.
 - Lifecycle endpoints: `/pause`, `/unpause`, `/run`, `/archive`.
 
-## Tool hiding — RESOLVED (M7)
+## Tool hiding — RESOLVED (M7, verified N5)
 - `tools[].configs[] = {name, enabled, permission_policy}`. `enabled:false` hides **and** denies the
   tool. An MCP toolset has no deny-by-default, so every dangerous tool must be listed explicitly.
-- Whether MCP config names are bare (`sim_trade_input_order`) or prefixed (`mcp__Moomoo__…`) is
-  still **UNCONFIRMED**. Check after creation with
-  `GET /api/v1/forward/identities/{identity_id}/templates/{template_id}/effective`.
-- `github_repositories.<key>.authorization_token` is **required** (write-only).
+- CONFIRMED N5: config names are the server's **bare** names (`sim_trade_input_order`); sessions
+  display them as `mcp__Moomoo__…`. All 104 tools are listed once per template; the 30 deny tools
+  are `enabled:false` on all five templates; the 3 order tools are `always_ask` on veto-guard only
+  (checked via `GET …/templates/{id}/effective`).
+- An `always_ask` tool call shows `evaluated_permission:"ask"` and the session idles with
+  `stop_reason.type:"requires_action"`; `scripts/qca_session.py` answers with
+  `user.tool_confirmation {result:"deny"}`. Test runs: docs/cloud-test-runs.md rows 1–2.
 
-## Sandbox capabilities — UNCONFIRMED (must test in cloud)
-- Docs confirm `github_repositories` mounts the repo and `Bash` is a built-in tool.
-- **NOT DOCUMENTED:** whether the cloud sandbox has outbound internet, `pip install`, or a
-  persistent filesystem across runs. The 5-min stops phase and yfinance backtest assume these.
-  → Morning test: run one manual session that does `pip --version`, `curl -I https://…`, and
-  writes/reads a file under the repo mount; record results before trusting cron.
+## Sandbox capabilities — CONFIRMED N5 (runs 3–4, 14)
+- Python 3.12.13, pip 26.2.1, `pip install -r requirements.txt` OK, outbound HTTPS OK (yfinance real
+  SPY 5m bars, 0.15 s), `git ls-remote` on public GitHub OK. Home `/root`, 30 GB disk.
+- **Nothing persists between sessions.** Only files attached to the template are mounted, under
+  `/data/workspace/`.
+- The private repo `goldentrex/Veto` cannot be cloned or pushed without a GitHub token, and VETO
+  never handles secrets. Redesign around this:
+  1. Code ships as a template file: `veto-src-<commit>.b64.txt` (tar.gz, base64), id in
+     `agents/qca-ids.json`. Every phase prompt starts with the idempotent bootstrap in
+     `scripts/qca_payloads.py:BOOTSTRAP`. Re-upload and re-point templates on each release.
+  2. State is rebuilt from the broker every run (Moomoo positions + order history → reconcile);
+     no run trusts a file left by a previous run.
+  3. The ledger (decisions, orders) returns in the run output and is pulled into `runs/` locally.
+     To persist it in git from the cloud, the user adds a fine-grained token (contents:write,
+     this repo only) to a QCA vault and attaches `github_repositories` to the templates. This is
+     a user step; it is not done.
+- Moomoo OAuth vault `vault_00volylzu6cqo7jtat7a` is scoped `accid:*`. Narrow it to the practice
+  and competition account ids once the competition id is known.
+- Official Moomoo skills were not uploaded (workspace download policy). User commands:
+  1. `npx skills add -g MoomooOpen/moomoo-agent-hub#main --skill moomoo-sim-trading --skill moomoo-quote --skill moomoo-news-search --skill moomoo-stock-digest --skill moomoo-comment-sentiment --skill moomoo-unusual-capital-flows --skill moomoo-unusual-technical-signal-alerts`
+  2. For each skill dir: `zip -r <name>.zip <name>` then
+     `python3.11 scripts/qca_api.py POST /api/v1/forward/skills --file <name>.zip`
+     (never `moomoo-trading` or `moomoo-crypto`).
 
 ## Multi-agent separation of duties (design)
 - `veto-desk-chief`: `multiagent.type=coordinator`, roster = analyst, red-team, guard.
 - Order tools (`mcp__Moomoo__sim_trade_*`) set `permission_policy: always_deny` on
   desk-chief / analyst / red-team; enabled with `always_ask` ONLY on guard in stage 1.
-- Draft payloads do not yet deny unenumerated live/crypto/futures tools. Do not attach the
-  connector until those tools are explicitly hidden and effective permissions verified.
+- Live-securities / crypto / futures tools are listed explicitly with `enabled:false` on every
+  template (verified N5); `scripts/qca_payloads.py:validate()` fails the build otherwise.
 - Red Team template uses a **different model family** from Analyst (plan §5).

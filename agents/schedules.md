@@ -21,7 +21,7 @@ credentials. Keep the competition account read-only and all schedules manual unt
 | swing | `30 15 * * 1-5` | 15:30 | veto-desk-chief | ultimate/high (0.4) | 600000 | 1 |
 | flatten | `50 15 * * 1-5` | 15:50 | veto-desk-chief-lite | qfmodel/medium (0.04) | 300000 | 1 |
 | postmortem | `10 16 * * 1-5` | 16:10 | veto-desk-chief-lite | qfmodel/medium (0.04) | 300000 | 1 |
-| stops | `*/5 9-16 * * 1-5` | every 5 min | veto-desk-chief-lite | qfmodel/medium (0.04) | 120000 | 96 |
+| stops | `*/5 9-15 * * 1-5` | every 5 min 09:00-15:55 (cut, see docs/cloud-test-runs.md) | veto-desk-chief-lite | qfmodel/low | 120000 | 84 |
 
 Roster templates are invoked by delegation, never by cron: veto-analyst (qmodel_latest_preview,
 0.1), veto-red-team (dmodel, 0.5, different family) and veto-guard (qmodel_38max, 0.2). Slide 24

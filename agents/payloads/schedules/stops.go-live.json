@@ -1,7 +1,7 @@
 {
  "trigger_policy": {
   "type": "cron",
-  "expression": "*/5 9-16 * * 1-5",
+  "expression": "*/5 9-15 * * 1-5",
   "timezone": "America/New_York"
  }
 }

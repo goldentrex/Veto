@@ -1,0 +1,53 @@
+# QCA cloud test runs — 2026-11-17 SGT (2026-11-16 ET)
+
+Source of truth: `runs/cloud/ledger.jsonl` (usage.total_credits read from GET /sessions/{id} after each run).
+All schedules are `manual`; `trading_enabled: false`; no order was placed by any cloud session.
+
+## Runs
+
+| # | label | template | kind | status | duration | credits | output |
+|---|---|---|---|---|---|---|---|
+| 1 | refusal-analyst | veto-analyst | test session | idle | 17.0 s | 1.99 | order tool not exposed; analyst saw 5 read-only sim tools only (PASS) |
+| 2 | ask-guard | veto-guard | test session | idle | 12.2 s | 0.39 | sim_trade_input_order → evaluated_permission=ask → denied by runner; no order in practice history (PASS) |
+| 3 | sandbox-1 | desk-chief-lite | test session | idle | 33.0 s | 0.46 | Python 3.12.13, pip 26.2.1, `pip install -r requirements.txt` rc 0, yfinance real SPY 5m bars |
+| 4 | sandbox-2 | desk-chief-lite | test session | idle | 22.4 s | 0.12 | persistence check: nothing from run 3 survived (see qca-notes.md) |
+| 5 | run-premarket | desk-chief | schedule run | completed | 19.8 s | 0.41 | NO_ACTION, outside competition window |
+| 6 | run-orb | desk-chief | schedule run | completed | 19.9 s | 0.11 | NO_ACTION, outside competition window |
+| 7 | run-monitor | desk-chief-lite | schedule run | completed | 15.4 s | 0.39 | NO_ACTION, outside competition window |
+| 8 | run-stops | desk-chief-lite | schedule run | completed | 21.4 s | 0.12 | NO_ACTION, outside competition window |
+| 9 | run-swing | desk-chief | schedule run | completed | 20.8 s | 0.15 | NO_ACTION, outside competition window |
+| 10 | run-flatten | desk-chief-lite | schedule run | completed | 18.4 s | 0.11 | NO_ACTION, outside competition window |
+| 11 | run-postmortem | desk-chief-lite | schedule run | completed | 15.3 s | 0.10 | NO_ACTION, outside competition window |
+| 12 | costprobe-fullpath | desk-chief | test session | idle | 59.5 s | 1.15 | full ORB cycle, 0 proposals (offline synthetic fixture), guard dry-run |
+| 13 | costprobe-fanout | desk-chief | test session | idle | 181.9 s | 8.42 | real P0001 SPY SELL → analyst HOLD, red-team VETO, guard dry-run VETO; found fastjudge short-side bug (fixed b0a6960) |
+| 14 | costprobe-stops-lite | desk-chief-lite | test session | idle | 27.9 s | 0.43 | stops cycle incl. bootstrap + pip; still window-gated |
+
+**Total spent: 14.35 credits of the 150 authorised.**
+
+## Unit costs used for projection (measured, not estimated)
+
+- Light cycle, lite template, bootstrap + pip + cycle: **0.43** (run 14).
+- Full cycle on chief, no proposals: **1.15** (run 12). Used as the conservative upper bound for any in-window cycle.
+- Cycle with a proposal fanned out to analyst + red team + guard: **8.42** (run 13).
+- Not measurable today: a true in-window run (window opens 2026-11-17 ET), so real in-window cost may differ.
+
+## Projection per trading day vs 225 credits/day
+
+Original cadence: premarket 1, orb 1, monitor 12 (:00/:30 10:00–15:30), swing 1, flatten 1, postmortem 1, stops every 5 min 09:00–16:55 (96).
+
+| scenario | stops | other cycles | fan-outs | credits/day |
+|---|---|---|---|---|
+| original, low (lite 0.43, chief 1.15, no proposals) | 96 × 0.43 = 41.3 | 14 lite × 0.43 + 3 chief × 1.15 = 9.5 | 0 | **50.8** |
+| original, high (every cycle 1.15, orb+swing+12 monitor fan out) | 96 × 1.15 = 110.4 | 3 × 1.15 = 3.5 | 14 × 8.42 = 117.9 | **231.8 — OVER 225** |
+
+Cut applied (keeps the R16 5-minute soft-stop poll during RTH; cron `*/5 9-15 * * 1-5` in config/calendar.yaml):
+- stops 09:00–15:55 ET every 5 min → 84 runs; the 16:00–16:55 polls are dropped (flatten at 15:50 leaves nothing to poll).
+- at most 6 analyst/red-team fan-outs per day; further proposals that day → HOLD and log `fanout_cap`.
+
+| scenario | stops | other cycles | fan-outs | credits/day |
+|---|---|---|---|---|
+| cut, low | 84 × 0.43 = 36.1 | 14 × 0.43 + 3 × 1.15 = 9.5 | 0 | **45.6** |
+| cut, high | 84 × 1.15 = 96.6 | (17 − 6 fanned out) = 11 × 1.15 = 12.7 | 6 × 8.42 = 50.5 | **159.8** |
+
+Cut high case = 71 % of the 225/day budget. Over the 8 trading days (Nov 17–20, 23–25, 27 half day) the high case is about 1,278 credits.
+The fan-out cap is a deployment rule for the chief prompt; it is not yet enforced in `scripts/cycle.py` (open item).
