@@ -115,3 +115,11 @@ on all other templates; the CLI is the local alternative. Neither is installed t
 - D11: ORB cron from the plan is 09:36, but unsupported resting stops select a 15-minute opening
   range and 09:46 entry check. Default: keep the documented plan cron as a draft; before go-live,
   align it to 09:46. Keep stops manual with no positions (96 sessions/day otherwise).
+- D12 (M8 BLOCKED): downloading the official Moomoo skill tarball was denied by workspace
+  security policy (Untrusted Code Integration). Do not retry through another channel. Default:
+  package only the six local custom skills; require human confirmation for official packages.
+  Official source revision discovered read-only: 9e4554621f03f266cb495abec16261b34f565ae1.
+  Exclude moomoo-trading and moomoo-crypto; never run their commands. No official ZIPs fabricated.
+- D13: M8 commit/push also denied by the classifier, which described external extraction despite
+  the generator only packaging canonical local VETO files. No staging or commit occurred. Default:
+  retain custom sources/ZIPs locally and do not retry the denied publication; report the blocker.

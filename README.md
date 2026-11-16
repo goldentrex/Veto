@@ -14,8 +14,9 @@ them, and a deterministic risk gate has the final word.*
 
 Every indicator, position size and rule check is **deterministic Python**. LLM agents only
 *judge* (regime posture, thesis quality, adversarial review) and may **veto or downsize — never
-upsize**. Only the **Guard** agent holds order tools; separation of duties is enforced by QCA
-`permission_policy: always_deny` on every other template. The risk gate fail-closes: missing
+upsize**. Only the **Guard** role may execute; draft QCA templates hide paper order tools on other
+roles, but actual MCP names/permissions still require verification before deployment. The risk gate
+fail-closes: missing
 evidence, an unpinned account, or a stale quote ⇒ **HOLD/VETO**, never an automatic order.
 
 ## The four sleeves (from published work, not curve-fitted)
@@ -28,8 +29,9 @@ evidence, an unpinned account, or a stale quote ⇒ **HOLD/VETO**, never an auto
 | **D — Event drift** | Post-earnings drift (e.g. NVDA day after) | PEAD literature |
 
 Mostly intraday, **flat by close**. Regime postures FULL / CAUTIOUS / DEFENSE / LOCKDOWN scale risk
-1.0 / 0.5 / 0.25 / 0. A real **shadow book** (unfiltered proposals) and **SPY buy-and-hold** baseline
-measure what the gate actually saved — no fabricated "capital saved" numbers.
+1.0 / 0.5 / 0.25 / 0. A **shadow book** (unfiltered proposals) and **SPY buy-and-hold** functions
+support signed attribution when complete verified marks exist. No live attribution is established
+and no "capital saved" claim is made.
 
 ## Risk gate R1–R20
 
@@ -88,7 +90,9 @@ The cockpit UI (separate, Node): `npm install && npm run dev` → http://localho
 ## Status & honest limitations
 
 This repo was built autonomously overnight (Day 0, Mon 16 Nov 2026) **without live Moomoo/QCA
-connectors** (none installed; no PAT). Consequently: no orders were placed, accounts are
+connectors**. QCA/Jev keys were subsequently supplied, but cloud deployment remains blocked;
+M8 official downloads and custom-package publication were denied by workspace policy. Custom
+packages exist locally and may be absent from a remote clone. No orders were placed, accounts are
 `PENDING_DISCOVERY`, the order smoke test and model bake-off were not run live, and backtest
 numbers are only reported from real data where available (otherwise clearly labelled). See
 [QUESTIONS.md](QUESTIONS.md), [PROGRESS.md](PROGRESS.md) and the morning report for exact manual

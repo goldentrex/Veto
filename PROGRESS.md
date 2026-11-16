@@ -166,3 +166,27 @@ Committed 07cacdb; pushed (success).
 - **Tests: 165 passed** (+11 payload tests). src/ unchanged; trading_enabled remains false.
 - Credits: no meter available; prior ~180 was an unverified estimate. Current billed total is
   unknown; no extra cloud sessions launched. Do not treat model price factors as measured spend.
+
+### M8 — Skills (PARTIAL: custom COMPLETE; official packaging BLOCKED)
+- Six custom SKILL.md folders with minimal disabled runtime snapshots, deterministic ZIPs and
+  SHA-256 manifest. Each ZIP contains one matching top-level directory; largest is <50 KB.
+- scripts/package_skills.py regenerates packages and checks source/archive staleness. Extracted
+  archives run independently without the repository. No secrets, caches or third-party code bundled.
+- Read-only official repository tree pinned revision 9e4554621f03f266cb495abec16261b34f565ae1.
+  Tarball download denied by workspace security policy; no alternate download attempted. Official
+  ZIPs are NOT produced; manual confirmation required. moomoo-trading/crypto remain excluded.
+- **Tests: 179 passed** (+14 package tests: structure, snapshots, extraction, manifest, reproducibility).
+- Credits: billed total unknown; no cloud agent sessions or broker calls. src/ unchanged.
+- M8 commit/push was also denied; nothing staged or committed. Custom packages remain local.
+  No alternate publication attempted. See QUESTIONS D13.
+
+### M9 — Product, risk, setups and runbook documentation (COMPLETE)
+- docs/PRD.md: scope, architecture, approval hierarchy, failure handling and release checklist.
+- docs/risk-policy.v1.md: R1-R20 if/then rules matched to executable checks, binding limits and
+  known gaps (emergency exits, supplied account defaults, discipline flags vs actual fill parser).
+- docs/setups.md: actual signal definitions versus intended position-management behavior.
+- docs/runbook.md: clean-clone validation, offline phases, backtests, secret handling and manual
+  release steps; explicitly notes that blocked M8 packages are local/unpublished.
+- README corrected: permission separation and live attribution are not yet verified claims.
+- **Validation: full suite 179 passed; all R1-R20 documented; canonical references checked.**
+- Credits: unknown; no cloud sessions or broker calls. src/ unchanged.
