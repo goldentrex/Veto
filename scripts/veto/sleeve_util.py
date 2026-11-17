@@ -98,7 +98,7 @@ def get_quote(market: dict, code: str) -> dict:
     return {
         "price": q.get("price", last),
         "market_cap": q.get("market_cap"),
-        "quote_ts": q.get("quote_ts", market.get("state", {}).get("now_ts")),
+        "quote_ts": q.get("quote_ts"),
         "asset_class": q.get("asset_class", meta.get("asset_class", "stock")),
         "leveraged_inverse": q.get("leveraged_inverse", meta.get("leveraged_inverse", False)),
     }

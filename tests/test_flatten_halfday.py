@@ -2,11 +2,13 @@
 import argparse
 import json
 import shutil
+from datetime import datetime
 from pathlib import Path
 
 import pytest
 import yaml
 
+import broker_bridge
 import cycle
 import risk_gate as rg
 import qca_payloads as qp
@@ -37,7 +39,7 @@ def env(tmp_path, monkeypatch):
     return root, pfile, afile
 
 
-def broker_dir_with_positions(root):
+def broker_dir_with_positions(root, observed_at):
     """Three filled sleeves (A intraday, C and E swing) known only to the broker."""
     b = MockBroker(ACC)
     b.price.update({"SPY": 100.0, "QQQ": 100.0, "XLK": 100.0})
@@ -50,9 +52,9 @@ def broker_dir_with_positions(root):
     b.step(10**9)
     scratch.ingest_history(b.history_order_list(ACC, 100)["data"]["orders"])
     bdir = root / "state" / "broker"
-    bdir.mkdir(parents=True, exist_ok=True)
-    (bdir / "positions.json").write_text(json.dumps(b.position_list(ACC, 100)["data"]))
-    (bdir / "orders.json").write_text(json.dumps(b.history_order_list(ACC, 100)["data"]))
+    broker_bridge.write_snapshot(bdir, ACC, observed_at, b.position_list(ACC, 100),
+                                 b.history_order_list(ACC, 100),
+                                 {"ret_code": 0, "data": {"total_asset": 100000.0}})
     (root / "scratch_orders.json").unlink(missing_ok=True)   # no local ledger survives
     return bdir
 
@@ -65,9 +67,11 @@ def args_for(phase, now, env, broker=None, scope="intraday"):
                               label=None, broker=str(broker) if broker else None, flatten_scope=scope)
 
 
-def test_halfday_flatten_from_broker_state_alone(env):
+def test_halfday_flatten_from_broker_state_alone(env, monkeypatch):
     root, _, _ = env
-    bdir = broker_dir_with_positions(root)
+    observed_at = datetime.fromisoformat("2026-11-27T12:45:00-05:00").timestamp()
+    monkeypatch.setattr(broker_bridge.time, "time", lambda: observed_at)
+    bdir = broker_dir_with_positions(root, observed_at)
     assert not (root / "fresh_orders.json").exists()
     r = cycle.run_phase(args_for("flatten", "2026-11-27T12:45:00-05:00", env, broker=bdir, scope="all"))
     assert r["n_proposals"] == 3                       # A + C + E, all from broker remarks
@@ -76,9 +80,11 @@ def test_halfday_flatten_from_broker_state_alone(env):
     assert r["trading_enabled"] is False               # nothing can actually send
 
 
-def test_normal_day_intraday_flatten_spares_swing_sleeves(env):
+def test_normal_day_intraday_flatten_spares_swing_sleeves(env, monkeypatch):
     root, _, _ = env
-    bdir = broker_dir_with_positions(root)
+    observed_at = datetime.fromisoformat("2026-11-17T15:50:00-05:00").timestamp()
+    monkeypatch.setattr(broker_bridge.time, "time", lambda: observed_at)
+    bdir = broker_dir_with_positions(root, observed_at)
     r = cycle.run_phase(args_for("flatten", "2026-11-17T15:50:00-05:00", env, broker=bdir))
     assert r["n_proposals"] == 1
     assert r["verdicts"][0]["symbol"] == "US.SPY"

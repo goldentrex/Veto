@@ -21,6 +21,8 @@ def env(tmp_path, monkeypatch):
     (root / "runs" / DATE).mkdir(parents=True)
     (root / "state" / "preclear").mkdir(parents=True)
     (root / "runs" / DATE / "decisions.jsonl").write_text('{"action":"NO_ACTION"}\n')
+    (root / "runs" / DATE / "notifications.jsonl").write_text('{"kind":"RECONCILE"}\n')
+    (root / "state" / "notifications.json").write_text("[]\n")
     (root / "state" / "lessons.md").write_text("# Lessons\n- one\n")
     (root / "state" / "preclear" / f"{DATE}-shadow.json").write_text('{"intents":{}}')
     return tmp_path, root
@@ -46,7 +48,8 @@ def test_sync_pushes_ledger_lessons_preclear(env):
     _git(tmp, "clone", str(bare), str(mount))
     rec = cs.sync(root=root, mount=mount, et_date=DATE)
     assert rec["status"] == "PUSHED", rec
-    assert set(rec["files"]) == {f"runs/{DATE}/decisions.jsonl", "state/lessons.md",
+    assert set(rec["files"]) == {f"runs/{DATE}/decisions.jsonl", f"runs/{DATE}/notifications.jsonl",
+                                 "state/notifications.json", "state/lessons.md",
                                  f"state/preclear/{DATE}-shadow.json"}
     listed = _git(bare, "ls-tree", "-r", "--name-only", "HEAD").stdout
     for f in rec["files"]:

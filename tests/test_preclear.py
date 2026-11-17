@@ -291,9 +291,9 @@ def test_preclear_then_orb_through_cycle(tmp_path, monkeypatch, policy):
         vp.review(doc, "1117-orb-NVDA", by, "CLEAR",
                   output=RED_KEEP if by == "red_team" else analyst_out(score=2 if by == "chart_analyst" else 1))
     vp.save(path, doc)
-    r2 = cycle.run_phase(args_for("orb", "2026-11-17T09:51:00-05:00", tmp_path, pinned=True))
+    r2 = cycle.run_phase(args_for("orb", "2026-11-17T09:51:00-05:00", tmp_path, label="TEST", pinned=True))
     assert r2["n_proposals"] == 1 and r2["preclear"]["counts"] == {vp.TRIGGERED: 1}   # 09:45-09:50 bar closed
-    r3 = cycle.run_phase(args_for("stops", "2026-11-17T09:56:00-05:00", tmp_path, pinned=True))
+    r3 = cycle.run_phase(args_for("stops", "2026-11-17T09:56:00-05:00", tmp_path, label="TEST", pinned=True))
     assert r3["n_proposals"] == 0 and r3["preclear"]["counts"] == {vp.TRIGGERED: 1}   # one hand-off per intent
     rows = ledger.read(date="2026-11-17")
     assert any(x["action"] == "PRECLEAR_TRIGGERED" for x in rows)
@@ -350,3 +350,15 @@ def test_top_n_cut_among_simultaneous_breakouts(policy):
     assert [p["symbol"] for p in got] == ["US.NVDA"]
     amd = next(i for i in doc["intents"] if i["symbol"] == "AMD")
     assert amd["handed"] is False and amd["reason"].startswith("top_n")
+
+
+def test_preclear_compatibility_rejects_synthetic_wrong_account_and_mode():
+    doc = {"et_date": "2026-11-18", "account_id": "5830147", "mode": "competition",
+           "synthetic_data": False, "label": None}
+    assert vp.compatible(doc, "2026-11-18", "5830147")
+    assert not vp.compatible({**doc, "synthetic_data": True}, "2026-11-18", "5830147")
+    assert not vp.compatible(doc, "2026-11-18", "5297175")
+    assert not vp.compatible(doc, "2026-11-18", "5830147", rehearsal=True)
+    shadow = {**doc, "account_id": "SHADOW_PLACEHOLDER", "synthetic_data": True, "label": "SHADOW",
+              "mode": "competition"}
+    assert vp.compatible(shadow, "2026-11-18", "SHADOW_PLACEHOLDER", label="SHADOW")

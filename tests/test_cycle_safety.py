@@ -106,6 +106,39 @@ def test_market_inputs_exclude_future_and_uncompleted_bars(monkeypatch):
     assert market["quotes"]["SPY"]["quote_ts"] <= now.timestamp()
 
 
+def test_daily_only_market_uses_fresh_quote_and_market_cap(monkeypatch):
+    monkeypatch.setattr(cycle, "ALLOW_NETWORK", True)
+    index = pd.date_range("2026-10-01", periods=20, tz="America/New_York")
+    frame = pd.DataFrame({"open": 100.0, "high": 101.0, "low": 99.0, "close": 100.0,
+                          "volume": 1000.0}, index=index)
+    monkeypatch.setattr(data, "get_candles", lambda *a, **k: (frame, {"synthetic": False, "source": "test"}))
+    now = datetime.fromisoformat("2026-11-18T15:30:00-05:00")
+    monkeypatch.setattr(data, "live_quotes", lambda codes, now_ts, max_age: {
+        "SPY": {"price": 600.0, "quote_ts": now_ts - 1, "quote_source": "test"}})
+    monkeypatch.setattr(data, "market_caps", lambda codes: {"SPY": 3e12})
+    market = cycle.load_market(["SPY"], active_policy(), want_intraday=False, now=now)
+    assert market["quotes"]["SPY"]["price"] == 600.0
+    assert market["quotes"]["SPY"]["market_cap"] == 3e12
+
+
+def test_event_reporting_is_calendar_driven_and_uses_latest_completed_daily_close():
+    policy = active_policy()
+    cal = yaml.safe_load((cycle.ROOT / "config" / "calendar.yaml").read_text())
+    assert cycle.reporting_symbols(cal, policy, "2026-11-18") == ["NVDA"]
+    intraday = pd.DataFrame({"open": [110.0], "high": [112.0], "low": [109.0], "close": [111.0],
+                             "volume": [1000.0]},
+                            index=pd.DatetimeIndex([datetime.fromisoformat("2026-11-18T09:30:00-05:00")]))
+    daily = pd.DataFrame({"open": [100.0] * 20, "high": [102.0] * 20, "low": [98.0] * 20,
+                          "close": [100.0] * 19 + [105.0], "volume": [1000.0] * 20},
+                         index=pd.date_range("2026-10-21", periods=20, tz="America/New_York"))
+    market = {"intraday": {"NVDA": intraday}, "daily": {"NVDA": daily},
+              "quotes": {"NVDA": {"price": 111.0, "quote_ts": intraday.index[0].timestamp(),
+                                    "market_cap": 3e12}}, "universe_meta": {}}
+    event = cycle.event_candidates(market, policy, ["NVDA"])[0]
+    assert event["gap_atr"] > 0
+    assert event["holds_5min_or"] is False
+
+
 def test_synthetic_cycle_blocks_even_with_active_policy_and_fresh_proposal(tmp_path, monkeypatch):
     policy_file = tmp_path / "policy.yaml"
     policy_file.write_text(yaml.safe_dump(active_policy()))

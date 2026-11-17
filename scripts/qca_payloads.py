@@ -70,8 +70,10 @@ AGENTS = {
 ROSTER = ["veto-chart-analyst", "veto-flow-analyst", "veto-red-team", "veto-red-team-challenger", "veto-guard"]
 TIER_TEMPLATE = {"strong": "veto-desk-chief", "cheap": "veto-desk-chief-lite", "cheapest": "veto-desk-chief-lite"}
 SRC = IDS["source_file"]
-BOOTSTRAP = (f"[ -f /data/workspace/veto/scripts/cycle.py ] || (mkdir -p /data/workspace/veto && "
-             f"base64 -d /data/workspace/{SRC['name']} | tar xz -C /data/workspace/veto)")
+BOOTSTRAP = (f"mkdir -p /data/workspace/veto && "
+             f"([ -f /data/workspace/veto/.source-{SRC['name']} ] || "
+             f"(base64 -d /data/workspace/{SRC['name']} | tar xz -C /data/workspace/veto && "
+             f"rm -f /data/workspace/veto/.source-* && touch /data/workspace/veto/.source-{SRC['name']}))")
 
 
 def _id(kind: str, key: str) -> str:
@@ -127,10 +129,10 @@ def template(name: str) -> dict:
         "skills": [{"type": "custom", "skill_id": _id("skills", s), "enabled": True} for s in spec["skills"]],
         "vaults": {IDS["moomoo_oauth_vault_id"]: {"enabled": True}},
         "files": {SRC["id"]: {"enabled": True}},
-        "environment_variables": {"VETO_TRADING_ENABLED": "false"},
+        "environment_variables": {"VETO_TRADING_ENABLED": str(bool(POLICY.get("trading_enabled"))).lower()},
         "metadata": {"project": "veto", "policy_version": POLICY.get("version"), "source_commit": SRC["commit"],
                      "autonomy_stage": int(POLICY.get("autonomy_stage", 1)),
-                     "deployment_status": "MANUAL_ONLY_TRADING_DISABLED"},
+                     "deployment_status": "MANUAL_STAGE1" if POLICY.get("trading_enabled") else "MANUAL_ONLY_TRADING_DISABLED"},
     }
     if spec.get("coordinator"):
         body["multiagent"] = {"type": "coordinator", "agents": [
@@ -140,7 +142,17 @@ def template(name: str) -> dict:
 
 def phase_prompt(phase: str, entry: dict | None = None) -> str:
     entry = entry or {}
-    pre, acct, extra = "", "", ""
+    pre, acct, extra = "", "", " --broker state/broker --quotes /tmp/quotes.json"
+    broker = ("Before the cycle, run risk_gate.py --print-config and use its pinned competition_id only. "
+              "Record fetch_start = current Unix time, then call sim_trade_position_list, "
+              "sim_trade_history_order_list (all pages), and sim_trade_cash_info for that exact paper account; "
+              "write the successful raw JSON responses to /tmp/positions.json, /tmp/orders.json and "
+              "/tmp/funds.json. Run python3 scripts/broker_bridge.py --account <PIN> snapshot "
+              "@/tmp/positions.json @/tmp/orders.json @/tmp/funds.json --observed-at <fetch_start>. "
+              "Also call quote_stock_quote for the phase's symbols from universe.yaml plus configured sleeve ETFs, "
+              "and write the untouched raw response to /tmp/quotes.json; a missing/stale quote or market value "
+              "must HOLD that proposal. If any broker read, pagination, account check or snapshot validation fails, "
+              "do not run an entry phase; report HOLD. Never refresh a file timestamp to make old data look current. ")
     if phase == "premarket":
         pre = ("First call mcp__Moomoo__sim_trade_account_list and write its raw JSON result to "
                "/tmp/accounts.json (accounts preflight; never pin or trade an account from it). ")
@@ -158,15 +170,9 @@ def phase_prompt(phase: str, entry: dict | None = None) -> str:
     elif phase == "orb":
         pre = ("No analyst or red-team call in this phase: the script checks pre-cleared intents on closed bars; "
                "hand only TRIGGERED intents with may_send to veto-guard. ")
-    if entry.get("broker_state"):
-        pre = ("Work from broker state alone: call mcp__Moomoo__sim_trade_position_list and "
-               "mcp__Moomoo__sim_trade_history_order_list and write their raw JSON results to "
-               "state/broker/positions.json and state/broker/orders.json (mkdir -p state/broker first). "
-               "Do not read any other local state. ")
-        extra = " --broker state/broker"
     if entry.get("flatten_scope") == "all":
         extra += " --flatten-scope all"
-    return (f"VETO scheduled phase: {phase}. Follow your system prompt. {pre}Start with: "
+    return (f"VETO scheduled phase: {phase}. Follow your system prompt. {broker}{pre}Start with: "
             f"{BOOTSTRAP} && cd /data/workspace/veto && python3 scripts/cycle.py --phase {phase} "
             f"--account-state state/account.json{acct}{extra}. The script refuses on holidays and outside the "
             f"competition window; if it prints NO_ACTION, stop there, but always report "

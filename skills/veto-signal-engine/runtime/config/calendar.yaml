@@ -64,6 +64,7 @@ events:
   - date: "2026-11-18"
     name: "NVDA post-earnings drift (sleeve D)"
     rule: "trade_day_after_print"
+    symbol: "NVDA"
     sleeve: "D"
   - date: "2026-11-25"
     time_et: "08:30"

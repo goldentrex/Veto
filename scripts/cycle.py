@@ -27,6 +27,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import risk_gate                                   # noqa: E402
 import sentinel                                    # noqa: E402
 import cloud_sync                                  # noqa: E402
+import broker_bridge                               # noqa: E402
 from veto import calendar as vcal                  # noqa: E402
 from veto import data, indicators, regime, ledger, shadow, attribution, sleeve_util as U  # noqa: E402
 from veto import sleeve_orb, sleeve_index_momentum, sleeve_swing, sleeve_event  # noqa: E402
@@ -96,7 +97,7 @@ def compute_regime(daily, universe_meta, policy, state):
     return regime.determine_posture(inp, policy)
 
 
-def load_market(symbols, policy, want_intraday=True, want_daily=True, moomoo_dir=None, now=None):
+def load_market(symbols, policy, want_intraday=True, want_daily=True, moomoo_dir=None, now=None, quotes_file=None):
     intraday, daily, quotes, sources = {}, {}, {}, {"real": 0, "synthetic": 0}
     for code in symbols:
         sym = f"US.{code}"
@@ -132,15 +133,27 @@ def load_market(symbols, policy, want_intraday=True, want_daily=True, moomoo_dir
                         and 0 <= now_ts - live["quote_ts"] <= policy["risk"]["R15"]["quote_max_age_seconds"]:
                     quotes[code] = {"price": float(live["price"]), "quote_ts": float(live["quote_ts"]),
                                     "quote_source": "yahoo_regular_market"}
-    if quotes and sources["real"]:
+    if not want_intraday and sources["real"] and ALLOW_NETWORK and now is not None:
+        quotes.update(data.live_quotes(symbols, now.timestamp(), policy["risk"]["R15"]["quote_max_age_seconds"]))
+    if quotes_file:
+        quotes.update(moomoo_quotes(quotes_file, vcal.calendar_state(now, _load_yaml(ROOT / "config" / "calendar.yaml"))["session"]))
+    if quotes and sources["real"] and ALLOW_NETWORK:
         try:
             caps = data.market_caps(list(quotes.keys()))
         except Exception:
             caps = {}
         for code, cap in caps.items():
-            if cap:
+            if cap and not quotes[code].get("market_cap"):
                 quotes[code]["market_cap"] = cap
     return {"intraday": intraday, "daily": daily, "quotes": quotes, "sources": sources}
+
+
+def reporting_symbols(cal, policy, et_date, explicit=None):
+    if explicit is not None:
+        return [c.strip().upper() for c in explicit.split(",") if c.strip()]
+    return list(dict.fromkeys(e.get("symbol") or policy.get("sleeves", {}).get("D", {}).get("primary_symbol")
+                             for e in cal.get("events", [])
+                             if str(e.get("date")) == et_date and e.get("rule") == "trade_day_after_print"))
 
 
 def event_candidates(market, policy, reporting_codes):
@@ -149,10 +162,10 @@ def event_candidates(market, policy, reporting_codes):
     for code in reporting_codes:
         t = U.today_session(market["intraday"].get(code))
         d = market["daily"].get(code)
-        if len(t) < 2 or d is None or len(d) < 2:
+        if len(t) < 1 or d is None or len(d) < 1:
             continue
         atr14 = indicators.atr(d, 14)
-        prior_close = float(d["close"].iloc[-2])
+        prior_close = float(d["close"].iloc[-1])
         open0 = float(t["open"].iloc[0])
         gap_atr = (open0 - prior_close) / atr14 if atr14 else 0.0
         orc = indicators.opening_range(t, 5)
@@ -206,20 +219,21 @@ def _unwrap(payload, key):
 
 
 def moomoo_quotes(path, session):
-    """quote_stock_quote -> {code: quote}. Extended-hours sub-objects carry no timestamp of their own,
-    so their quote_ts is the snapshot file's fetch time (mtime); the source label says so."""
     path = Path(path)
-    fetched = path.stat().st_mtime
+    payload = json.loads(path.read_text())
+    fetched = payload.get("observed_at") if isinstance(payload, dict) else None
     out = {}
-    for q in _unwrap(json.loads(path.read_text()), "quote_list"):
+    for q in _unwrap(payload, "quote_list"):
         code = str(q.get("code", "")).split(".")[-1]
         sub = {"afterhours": "after_market", "premarket": "pre_market"}.get(session)
         ext = (q.get(sub) or {}) if sub else {}
-        if ext.get("price"):
-            out[code] = {"price": float(ext["price"]), "quote_ts": fetched, "quote_source": f"moomoo_{sub}_fetch_time"}
-        elif q.get("last_price"):
+        if ext.get("price") and fetched:
+            out[code] = {"price": float(ext["price"]), "quote_ts": float(fetched), "quote_source": f"moomoo_{sub}_fetch_time"}
+        elif q.get("last_price") and q.get("data_time"):
             out[code] = {"price": float(q["last_price"]), "quote_ts": float(q["data_time"]) / 1000.0,
                          "quote_source": "moomoo_quote"}
+        if code in out and q.get("total_market_val"):
+            out[code]["market_cap"] = float(q["total_market_val"])
     return out
 
 
@@ -456,16 +470,23 @@ def run_phase(args):
         if et_date == str(cal["competition_window"].get("day0_rehearsal")):
             cs["outside_window"] = False
             state["outside_window"] = False
+    if not rehearsal and str(state.get("account_id")) in ("", "None", "PENDING_DISCOVERY"):
+        state["account_id"] = risk_gate.pinned_account(policy) or state.get("account_id")
     acct = str(state.get("account_id"))
-    recovery = None
+    recovery, broker_snapshot = None, None
     recon_path = ROOT / "state" / "reconcile.json"
     if getattr(args, "broker", None):
-        bdir = Path(args.broker)
-        b_pos = _unwrap(json.loads((bdir / "positions.json").read_text()), "positions")
-        b_ord = _unwrap(json.loads((bdir / "orders.json").read_text()), "orders")
-        book, recovery = execution.recover(acct, b_pos, b_ord, path=book.path)
-        recon_path.parent.mkdir(parents=True, exist_ok=True)
-        recon_path.write_text(json.dumps({**recovery["reconcile"], "ts": time.time(), "source": "cycle_recover"}, indent=1))
+        b_pos, b_ord, broker_snapshot = broker_bridge.load_snapshot(args.broker, acct, dt.timestamp())
+        if broker_snapshot["status"] == "FRESH":
+            if not rehearsal or practice_size != "competition":
+                state["total_equity"] = broker_snapshot["total_equity"]
+                state["peak_equity"] = max(float(state.get("peak_equity") or 0), state["total_equity"])
+            book, recovery = execution.recover(acct, b_pos, b_ord, path=book.path, clock=lambda: dt.timestamp())
+            recon_path.parent.mkdir(parents=True, exist_ok=True)
+            recon_path.write_text(json.dumps({**recovery["reconcile"], "ts": broker_snapshot["observed_at"],
+                                              "source": "fresh_broker_snapshot"}, indent=1))
+        else:
+            state["reconcile_hold"] = True
     if book.intents:
         state["positions"] = book.state_positions(acct)
     if recovery:
@@ -484,6 +505,9 @@ def run_phase(args):
     phase = args.phase
     pc_path = Path(getattr(args, "preclear_file", None) or vpre.path_for(ledger.ROOT, et_date))
     pc_doc = vpre.load(pc_path) if phase not in ("premarket", "preclear") else None
+    if pc_doc and not vpre.compatible(pc_doc, et_date, acct, rehearsal, getattr(args, "label", None)):
+        pc_doc = None
+        state["reconcile_hold"] = True
     pc_watch = [i["symbol"] for i in (pc_doc or {}).get("intents", []) if i["status"] in (vpre.ARMED, vpre.VETOED)
                 and i.get("would_trigger") is None]
     proposals, extra = [], {}
@@ -496,7 +520,7 @@ def run_phase(args):
         extra = {"skip_reason": skip_reason}
     elif phase == "premarket":
         syms = list(umeta.keys()) + ["VIX"]
-        market = load_market(syms, policy, want_intraday=True, want_daily=True, moomoo_dir=args.moomoo_dir, now=dt)
+        market = load_market(syms, policy, want_intraday=True, want_daily=True, moomoo_dir=args.moomoo_dir, now=dt, quotes_file=getattr(args, "quotes", None))
         market["universe_meta"] = umeta
         state["regime"] = compute_regime(market["daily"], umeta, policy, state)
         baselines = {c: U.avg_first5_volume(market["intraday"].get(c), 14) for c in U.stock_codes(universe)}
@@ -507,7 +531,7 @@ def run_phase(args):
         wide = universe.get("groups", {}).get("orb_wide") or leaders
         regime_syms = list(dict.fromkeys(leaders + ["SPY", "QQQ", "VIX"]))
         syms = list(dict.fromkeys(wide + regime_syms))
-        market = load_market(syms, policy, want_intraday=True, want_daily=True, moomoo_dir=args.moomoo_dir, now=dt)
+        market = load_market(syms, policy, want_intraday=True, want_daily=True, moomoo_dir=args.moomoo_dir, now=dt, quotes_file=getattr(args, "quotes", None))
         market.update({"universe": universe, "universe_meta": umeta, "state": state})
         # regime stays on the pre-adoption symbol set so adding ORB candidates cannot move breadth
         state["regime"] = compute_regime({s: market["daily"][s] for s in regime_syms if s in market["daily"]},
@@ -515,14 +539,14 @@ def run_phase(args):
         market["state"] = state
         market["orb_candidates"] = wide
         proposals += vpre.candidates(market, policy)
-        reporting = args.reporting.split(",") if args.reporting else []
+        reporting = reporting_symbols(cal, policy, et_date, getattr(args, "reporting", None))
         if reporting:
             market["event_candidates"] = event_candidates(market, policy, reporting)
             proposals += sleeve_event.generate(market, policy)
     elif phase in ("orb", "monitor"):
         syms = U.stock_codes(universe) + policy["sleeves"]["B"]["symbols"] + ["QQQ", "VIX"]
         syms = list(dict.fromkeys(syms))
-        market = load_market(syms, policy, want_intraday=True, want_daily=True, moomoo_dir=args.moomoo_dir, now=dt)
+        market = load_market(syms, policy, want_intraday=True, want_daily=True, moomoo_dir=args.moomoo_dir, now=dt, quotes_file=getattr(args, "quotes", None))
         market.update({"universe": universe, "universe_meta": umeta, "state": state})
         state["regime"] = compute_regime(market["daily"], umeta, policy, state)
         market["state"] = state
@@ -533,7 +557,7 @@ def run_phase(args):
         e_syms = e_cfg.get("symbols", []) if e_cfg.get("enabled") and float(e_cfg.get("weight", 0)) > 0 else []
         syms = U.stock_codes(universe) + ["SPY", "QQQ", "VIX"] + universe.get("groups", {}).get("spdr_sectors", []) + e_syms
         syms = list(dict.fromkeys(syms))
-        market = load_market(syms, policy, want_intraday=False, want_daily=True, moomoo_dir=args.moomoo_dir, now=dt)
+        market = load_market(syms, policy, want_intraday=False, want_daily=True, moomoo_dir=args.moomoo_dir, now=dt, quotes_file=getattr(args, "quotes", None))
         market.update({"universe": universe, "universe_meta": umeta, "state": state})
         # breadth stays on the pre-E symbol set so the core's ETFs cannot move the regime
         base_daily = {s: df for s, df in market["daily"].items() if s not in e_syms or s in ("SPY", "QQQ")}
@@ -552,12 +576,12 @@ def run_phase(args):
                                                 due=sleeve_etf_rs.rebalance_due(book, acct, et_date))
     elif phase == "flatten" and book.intents:
         market = load_market([risk_gate.split_symbol(p.get("symbol"))[1] for p in state["positions"]] or ["SPY"],
-                             policy, want_intraday=True, want_daily=False, moomoo_dir=args.moomoo_dir, now=dt)
+                             policy, want_intraday=True, want_daily=False, moomoo_dir=args.moomoo_dir, now=dt, quotes_file=getattr(args, "quotes", None))
         market["universe_meta"] = umeta
         extra = {"flatten_deadline_et": vcal.flatten_deadline_et(dt, cal, "A")}
     elif phase == "flatten":
         market = load_market([risk_gate.split_symbol(p.get("symbol"))[1] for p in state["positions"]] or ["SPY"],
-                             policy, want_intraday=True, want_daily=False, moomoo_dir=args.moomoo_dir, now=dt)
+                             policy, want_intraday=True, want_daily=False, moomoo_dir=args.moomoo_dir, now=dt, quotes_file=getattr(args, "quotes", None))
         market["universe_meta"] = umeta
         scope_all = getattr(args, "flatten_scope", "intraday") == "all"
         for p in state["positions"]:
@@ -573,7 +597,7 @@ def run_phase(args):
     elif phase == "stops" and book.intents:
         codes = list(dict.fromkeys([risk_gate.split_symbol(p.get("symbol"))[1] for p in state["positions"]]
                                    + pc_watch)) or ["SPY"]
-        market = load_market(codes, policy, want_intraday=True, want_daily=False, moomoo_dir=args.moomoo_dir, now=dt)
+        market = load_market(codes, policy, want_intraday=True, want_daily=False, moomoo_dir=args.moomoo_dir, now=dt, quotes_file=getattr(args, "quotes", None))
         market["universe_meta"] = umeta
         extra = {"stops_checked": len(book.soft_stops(acct)), "soft_stops": book.soft_stops(acct),
                  "note": "soft stops from ledger FILLED qty"}
@@ -581,7 +605,7 @@ def run_phase(args):
         stops_file = Path(getattr(args, "stops_file", None) or ROOT / "state" / "stops.json")
         stops = json.loads(stops_file.read_text()) if stops_file.exists() else []
         codes = list(dict.fromkeys([risk_gate.split_symbol(s.get("symbol"))[1] for s in stops] + pc_watch)) or ["SPY"]
-        market = load_market(codes, policy, want_intraday=True, want_daily=False, moomoo_dir=args.moomoo_dir, now=dt)
+        market = load_market(codes, policy, want_intraday=True, want_daily=False, moomoo_dir=args.moomoo_dir, now=dt, quotes_file=getattr(args, "quotes", None))
         market["universe_meta"] = umeta
         triggered = []
         for s in stops:
@@ -600,7 +624,7 @@ def run_phase(args):
         extra = {"stops_checked": len(stops), "stops_triggered": triggered,
                  "note": "resting stops unsupported -> soft-stop poll (CONFIRMED)"}
     elif phase == "postmortem":
-        market = load_market(["SPY"], policy, want_intraday=False, want_daily=True, moomoo_dir=args.moomoo_dir, now=dt)
+        market = load_market(["SPY"], policy, want_intraday=False, want_daily=True, moomoo_dir=args.moomoo_dir, now=dt, quotes_file=getattr(args, "quotes", None))
         extra = {"decisions_today": len(ledger.read(date=date))}
         try:
             npath = ledger.runs_dir(date) / "notifications.jsonl"
@@ -694,10 +718,13 @@ def run_phase(args):
     if phase == "preclear" and not skip_reason:
         cond = [p for p in proposals if (p.get("meta") or {}).get("conditional")]
         prior = vpre.load(pc_path)
-        if prior and prior.get("intents"):
-            extra["preclear"] = {**vpre.summary(prior), "note": "already armed today; not re-armed"}
+        if prior and prior.get("intents") and vpre.compatible(prior, et_date, acct, rehearsal,
+                                                               getattr(args, "label", None)):
+            extra["preclear"] = {**vpre.summary(prior), "note": "compatible intents already armed today; not re-armed"}
         else:
-            pc_doc = {"et_date": et_date, "armed_now_et": state["now_et"], "label": getattr(args, "label", None),
+            pc_doc = {"et_date": et_date, "account_id": acct,
+                      "mode": "rehearsal" if rehearsal else "competition",
+                      "armed_now_et": state["now_et"], "label": getattr(args, "label", None),
                       "regime": state["regime"], "synthetic_data": synthetic_data,
                       "review_cap": (policy.get("fanout") or {}).get("max_per_day"),
                       "intents": vpre.arm(cond, verdicts, et_date, dt, policy, synthetic_data,
@@ -747,7 +774,8 @@ def run_phase(args):
                       "new_intents": new_intents,
                       "outbox": book.outbox(policy["accounts"].get("practice_market_id")),
                       "exits_due": due, "ledger_positions": book.net_positions(acct),
-                      "reconcile_hold": bool(state.get("reconcile_hold"))})
+                      "reconcile_hold": bool(state.get("reconcile_hold")),
+                      "broker_snapshot": broker_snapshot})
     if not skip_reason and not synthetic_data and not getattr(args, "offline", False):
         extra["attribution"] = mark_books(et_date, dt, book.path, acct, cal, phase,
                                           getattr(args, "label", None), final=phase == "postmortem")
@@ -781,6 +809,8 @@ def run_phase(args):
            "ledger": str(ledger.runs_dir(date) / "decisions.jsonl"), "proposals_file": str(proposals_path), **extra}
     if preflight is not None:
         out["accounts_preflight"] = preflight
+    if broker_snapshot is not None:
+        out["broker_snapshot"] = broker_snapshot
     if recovery is not None:
         out["recovery"] = {"cold_start": recovery["cold_start"], "entries": recovery["entries"],
                            "exits": recovery["exits"], "stops": recovery["stops"],

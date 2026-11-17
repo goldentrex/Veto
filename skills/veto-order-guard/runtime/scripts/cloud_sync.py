@@ -25,7 +25,8 @@ DEFAULT_MOUNT = "/data/workspace/veto-repo"
 def targets(root, et_date):
     runs = root / "runs" / et_date
     out = [runs / "decisions.jsonl", runs / "dryrun.jsonl", runs / "shadow.jsonl",
-           runs / "marks.jsonl", runs / "attribution.json", root / "state" / "lessons.md"]
+           runs / "marks.jsonl", runs / "attribution.json", runs / "notifications.jsonl",
+           root / "state" / "notifications.json", root / "state" / "lessons.md"]
     pc = root / "state" / "preclear"
     if pc.exists():
         out += sorted(pc.glob(f"{et_date}*.json"))

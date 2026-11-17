@@ -10,7 +10,7 @@ sha256), not by the git commit: a commit touching only docs/reports/payloads/ids
 make the cloud stale. The commit rides along as informational metadata only.
 
 Never sets cron (every schedule stays trigger_policy=manual; go-live bodies are never read).
-Never enables trading (VETO_TRADING_ENABLED stays "false"; policy trading_enabled must be false).
+Trading stays disabled unless the user explicitly passes --activate-stage1 with a stage-1 policy.
 QODER_PAT is read from .env.local by qca_api and never printed.
 """
 from __future__ import annotations
@@ -50,13 +50,14 @@ def head_commit() -> str:
                           capture_output=True, text=True, check=True).stdout.strip()
 
 
-def assert_safe(body: dict, where: str):
+def assert_safe(body: dict, where: str, allow_stage1=False):
     tp = body.get("trigger_policy")
     if tp is not None and tp != {"type": "manual"}:
         raise SystemExit(f"{where}: refusing non-manual trigger_policy {tp}; this script never sets cron")
     env = body.get("environment_variables") or {}
-    if env.get("VETO_TRADING_ENABLED", "false") != "false":
-        raise SystemExit(f"{where}: refusing VETO_TRADING_ENABLED != false")
+    value = env.get("VETO_TRADING_ENABLED", "false")
+    if value not in ("false", "true") or value == "true" and not allow_stage1:
+        raise SystemExit(f"{where}: refusing VETO_TRADING_ENABLED={value} without --activate-stage1")
 
 
 def released_files() -> list:
@@ -102,10 +103,14 @@ def _bootstrap(chash: str) -> str:
     return qp.BOOTSTRAP.replace(qp.SRC["name"], src_name(chash))
 
 
-def build_plan(ids: dict, commit: str, templates: dict, sch: dict, manifest: dict, chash: str) -> list:
+def build_plan(ids: dict, commit: str, templates: dict, sch: dict, manifest: dict, chash: str,
+               allow_stage1=False) -> list:
     """Pure: the exact ordered operations --apply would perform. No API calls, no writes."""
-    if qp.POLICY.get("trading_enabled"):
-        raise SystemExit("policy trading_enabled is true; release refuses")
+    if qp.POLICY.get("trading_enabled") and not allow_stage1:
+        raise SystemExit("policy trading_enabled is true; pass --activate-stage1 explicitly")
+    if allow_stage1 and (not qp.POLICY.get("trading_enabled") or int(qp.POLICY.get("autonomy_stage", 0)) != 1
+                         or not qp.POLICY.get("accounts", {}).get("competition_id")):
+        raise SystemExit("--activate-stage1 requires trading_enabled true, autonomy_stage 1 and a pinned account")
     ops = []
     for rec in manifest["custom"]:
         ops.append({"kind": "skill_upload", "name": rec["name"], "method": "POST",
@@ -124,7 +129,7 @@ def build_plan(ids: dict, commit: str, templates: dict, sch: dict, manifest: dic
             s["skill_id"] = NEW_SKILL.format(name=skill_name)
         body["metadata"]["source_commit"] = commit          # informational only
         body["metadata"]["source_content_hash"] = chash     # the release identity
-        assert_safe(body, f"template {name}")
+        assert_safe(body, f"template {name}", allow_stage1)
         ops.append({"kind": "template_create", "name": name, "method": "POST",
                     "path": "/api/v1/forward/templates", "id": None, "body": body})
     for name, body in templates.items():
@@ -137,7 +142,7 @@ def build_plan(ids: dict, commit: str, templates: dict, sch: dict, manifest: dic
             s["skill_id"] = NEW_SKILL.format(name=skill_name)
         body["metadata"]["source_commit"] = commit          # informational only
         body["metadata"]["source_content_hash"] = chash     # the release identity
-        assert_safe(body, f"template {name}")
+        assert_safe(body, f"template {name}", allow_stage1)
         ops.append({"kind": "template_update", "name": name, "method": "POST",
                     "path": f"/api/v1/forward/templates/{tid}", "id": tid, "body": body})
     for key, s in sch.items():
@@ -195,10 +200,11 @@ def compare(cloud: dict, ids: dict, commit: str, templates: dict, sch: dict, cha
             mismatches.append({"resource": f"template {name}", "field": "files",
                                "cloud": sorted((got.get("files") or {}).keys()),
                                "head": [ids["source_file"]["id"]]})
-        if (got.get("environment_variables") or {}).get("VETO_TRADING_ENABLED") != "false":
+        expected_trading = str(bool(qp.POLICY.get("trading_enabled"))).lower()
+        if (got.get("environment_variables") or {}).get("VETO_TRADING_ENABLED") != expected_trading:
             mismatches.append({"resource": f"template {name}", "field": "VETO_TRADING_ENABLED",
                                "cloud": (got.get("environment_variables") or {}).get("VETO_TRADING_ENABLED"),
-                               "head": "false"})
+                               "head": expected_trading})
     for key, s in sch.items():
         got = cloud["schedules"].get(key)
         if not got:
@@ -232,7 +238,7 @@ def _idem(prefix: str, body: dict) -> str:
     return f"{prefix}-{digest}"
 
 
-def _apply_ops(ops: list, ids: dict, commit: str, chash: str) -> dict:
+def _apply_ops(ops: list, ids: dict, commit: str, chash: str, allow_stage1=False) -> dict:
     """Execute the plan in order; stop at the first blocked/failed op (no alternate route)."""
     skill_ids, src_id, log, created_templates = {}, None, [], {}
     for op in ops:
@@ -265,7 +271,7 @@ def _apply_ops(ops: list, ids: dict, commit: str, chash: str) -> dict:
                         return {"stopped_at": op, "log": log,
                                 "response": {"error": f"roster template {m.group(1)} has no id yet"}}
                     a["template_id"] = resolved
-            assert_safe(body, op["name"])
+            assert_safe(body, op["name"], allow_stage1)
             st, r = api.call("POST", op["path"], body=body, idem=_idem(f"veto-rel-tmpl-{op['name']}", body))
             log.append({"op": op["kind"], "name": op["name"], "http": st})
             if st >= 300:
@@ -288,13 +294,13 @@ def _apply_ops(ops: list, ids: dict, commit: str, chash: str) -> dict:
     ids["source_file"] = {"id": src_id, "name": src_name(chash), "commit": commit, "content_hash": chash}
     ids["deployed_source_file"] = {"id": src_id, "commit": commit, "content_hash": chash,
                                    "policy_version": qp.POLICY.get("version")}
-    ids["deployment_status"] = "RELEASED_MANUAL_TRADING_DISABLED"
+    ids["deployment_status"] = "RELEASED_MANUAL_STAGE1" if allow_stage1 else "RELEASED_MANUAL_TRADING_DISABLED"
     for nm, v in skill_ids.items():
         if v["id"]:
             ids["skills"][nm] = v["id"]
     ids["note"] = (f"Released content {chash[:16]} (commit {commit}, informational) via "
                    f"scripts/qca_release.py --apply on {datetime.now(timezone.utc).date()}; "
-                   "all schedules manual; trading disabled.")
+                   f"all schedules manual; {'stage 1 active' if allow_stage1 else 'trading disabled'}.")
     IDS_PATH.write_text(json.dumps(ids, indent=1) + "\n")
     return {"log": log, "source_file_id": src_id, "skill_ids": skill_ids}
 
@@ -356,7 +362,8 @@ def _append_doc(records: list, commit: str, applied: dict, chash: str):
         lines.append(f"| {r['label']} | {r.get('status')} | {r.get('duration_s')} s | "
                      f"{r.get('total_credits')} | {r.get('denied_confirmations', 0)} |")
     lines += ["", f"- Cumulative measured test credits: {qs.spent():.2f}. All schedules manual; "
-              "trading_enabled false; every always_ask confirmation denied."]
+              f"trading_enabled {str(bool(qp.POLICY.get('trading_enabled'))).lower()}; release-test "
+              "always_ask confirmations denied."]
     for r in records:
         if r.get("lesson_visibility"):
             lines.append(f"- Lesson visibility: {r['lesson_visibility']} (sandbox sha256 vs released "
@@ -374,6 +381,8 @@ def main(argv=None):
     mode.add_argument("--apply", action="store_true", help="USER ONLY: perform the release and manual test runs")
     mode.add_argument("--verify", action="store_true", help="read-only comparison of cloud state vs HEAD")
     ap.add_argument("--cap", type=float, default=150.0, help="total credit cap for --apply test runs")
+    ap.add_argument("--activate-stage1", action="store_true",
+                    help="USER ONLY: release trading_enabled=true with autonomy_stage=1; schedules stay manual")
     a = ap.parse_args(argv)
     ids = json.loads(IDS_PATH.read_text())
     commit = head_commit()
@@ -382,7 +391,7 @@ def main(argv=None):
     if errs:
         raise SystemExit(f"payload validation failed: {errs}")
     manifest = package_skills.build(write=False)
-    ops = build_plan(ids, commit, templates, sch, manifest, chash)
+    ops = build_plan(ids, commit, templates, sch, manifest, chash, allow_stage1=a.activate_stage1)
 
     if a.verify:
         rep = verify(ids, commit, templates, sch, chash)
@@ -405,15 +414,15 @@ def main(argv=None):
                                "message_chars": len((op["body"].get("initial_events") or [{}])[0].get("content", ""))}}
              if "body" in op else {})
             for op in ops], "cloud_diff": diff,
-            "apply_command": "python3.11 scripts/qca_release.py --apply",
-            "never": ["cron", "trading_enabled=true", "go-live payloads"]}, indent=1))
+            "apply_command": "python3.11 scripts/qca_release.py --apply" + (" --activate-stage1" if a.activate_stage1 else ""),
+            "never": ["cron", "interval schedules", "implicit activation"]}, indent=1))
         return 0
 
     dirty = subprocess.run(["git", "status", "--porcelain", "--", *SRC_PATHS], cwd=ROOT,
                            capture_output=True, text=True, check=True).stdout.strip()
     if dirty:
         raise SystemExit("released paths have uncommitted changes; commit them before --apply:\n" + dirty)
-    applied = _apply_ops(ops, ids, commit, chash)
+    applied = _apply_ops(ops, ids, commit, chash, allow_stage1=a.activate_stage1)
     if applied.get("stopped_at"):
         print(json.dumps({"mode": "APPLY", "result": "BLOCKED", **applied}, indent=1))
         _append_doc([], commit, applied, chash)

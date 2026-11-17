@@ -41,6 +41,14 @@ def test_sweep_fail_soft_on_corrupt_file(tmp_root):
     assert nw.sweep() == 0
 
 
+def test_failed_push_is_not_marked_seen_and_retries(tmp_root, monkeypatch):
+    nw.ROLLING.parent.mkdir(parents=True)
+    nw.ROLLING.write_text(json.dumps([_entry("t1")]))
+    monkeypatch.setattr(nw, "push", lambda *a: False)
+    assert nw.sweep() == 0 and nw.sweep() == 0
+    assert nw.load_seen() == set()
+
+
 def test_push_failure_never_raises(tmp_root, monkeypatch):
     def boom(*a, **k):
         raise OSError("no osascript")

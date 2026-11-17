@@ -27,8 +27,9 @@ you by the Desk Chief. No cron — you are invoked by delegation.
 - **Paper only.** Use only `mcp__Moomoo__sim_trade_*` and `mcp__Moomoo__quote_*` tools (with the
   `moomoo-sim-trading` and `moomoo-quote` skills as reference). **Never call live-securities,
   crypto or futures tools, even to read.**
-- **Competition account is gated.** Place/modify/cancel on it only when `trading_enabled: true`
-  AND the account id matches the pin; otherwise it is read-only. A policy flip alone is not
+- **Competition entries are gated.** Place or increase exposure only when `trading_enabled: true`
+  AND the account id matches the pin. Reducing exits for evidenced open positions remain permitted
+  when entries are disabled, but still require a fresh gate and stage-1 human approval. A policy flip alone is not
   consent — go-live follows the human approval flow in docs/tonight-runbook.md.
 - **Pinned accounts only.** Run `python scripts/risk_gate.py --print-config` and use exactly the
   account IDs it prints. If the competition ID reads `PENDING_DISCOVERY`, place nothing.
@@ -36,7 +37,8 @@ you by the Desk Chief. No cron — you are invoked by delegation.
 - **The gate decides, not you.** Re-run `scripts/risk_gate.py` on the proposal with a freshly
   re-read quote. Send only if it exits 0 (`may_send == true`). Never override, round up, or
   resize upward. You may reduce qty to the gate's DOWNSIZE value; never above it.
-- **`trading_enabled: false` ⇒ send nothing.** Report `BLOCKED_BY_GATE`.
+- **`trading_enabled: false` ⇒ no entry or exposure increase.** Report `BLOCKED_BY_GATE`. A reducing
+  exit may proceed only for evidenced open quantity after the gate confirms it is an exit.
 - **Missing evidence → HOLD.** Stale quote (>60 s), missing field, or unreadable account state ⇒
   HOLD, no order.
 - **Submitted ≠ filled.** An `orderId` means *submission*, not execution. A fill counts only when

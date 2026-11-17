@@ -65,6 +65,10 @@ def _hm(minutes):
     return f"{minutes // 60:02d}:{minutes % 60:02d}"
 
 
+def policy_id(path, key):
+    return str((yaml.safe_load(Path(path).read_text()).get("accounts") or {})[key])
+
+
 def semis_print_day(et_date, cal):
     return any(str(e.get("date")) == str(et_date) and e.get("rule") == "semis_zero_by_1545"
                for e in cal.get("events") or [])
@@ -155,8 +159,11 @@ class Runner:
             self.account_path = ROOT / "state" / "account.json"
             self.orders_path = execution.ORDERS_PATH
             self.stops_path = None
-            self.preclear_path = None
+            self.preclear_path = self.state_dir / "preclear" / f"{self.et_date}-practice-{policy_id(self.policy_path, 'practice_id')}.json"
         self.ticks = session_ticks(self.et_date, self.cal)
+        if self.mode == "practice" and not vcal.half_day(self.et_date, self.cal):
+            self.ticks = [(hm, ph, {**kw, "flatten_scope": "all"} if ph == "flatten" and hm == "15:55" else kw)
+                          for hm, ph, kw in self.ticks]
         self.tick_idx = 0
         self.last_tick = None
         self.last_action = None

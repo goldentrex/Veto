@@ -11,7 +11,9 @@ JSON args may be inline or @path. Prints compact JSON only; never prints secrets
 """
 from __future__ import annotations
 import argparse
+import hashlib
 import json
+import math
 import sys
 import time
 from datetime import datetime, timezone
@@ -41,6 +43,72 @@ def _unwrap(payload, key):
     return payload or []
 
 
+def load_snapshot(directory, account_id, now_ts=None, max_age=60):
+    directory = Path(directory)
+    now_ts = time.time() if now_ts is None else now_ts
+    try:
+        meta = json.loads((directory / "snapshot.json").read_text())
+        age = now_ts - float(meta["observed_at"])
+        if str(meta["account_id"]) != str(account_id):
+            raise ValueError("broker snapshot account does not match target")
+        if not math.isfinite(age) or not 0 <= age <= max_age:
+            raise ValueError("broker snapshot is stale or future-dated")
+        payloads = {}
+        for name in ("positions", "orders", "funds"):
+            blob = (directory / f"{name}.json").read_bytes()
+            if hashlib.sha256(blob).hexdigest() != meta["sha256"][name]:
+                raise ValueError(f"broker {name} changed without a complete snapshot")
+            payloads[name] = json.loads(blob)
+        positions = _unwrap(payloads["positions"], "positions")
+        orders = _unwrap(payloads["orders"], "orders")
+        funds = payloads["funds"].get("data", payloads["funds"])
+        if not isinstance(positions, list) or not isinstance(orders, list) or not isinstance(funds, dict):
+            raise ValueError("malformed broker snapshot")
+        equity = float(funds["total_asset"])
+        if not math.isfinite(equity) or equity <= 0:
+            raise ValueError("broker equity missing or nonpositive")
+        return positions, orders, {"status": "FRESH", "account_id": str(account_id),
+                                   "observed_at": meta["observed_at"], "age_seconds": age,
+                                   "total_equity": equity}
+    except (OSError, ValueError, TypeError, KeyError) as error:
+        return [], [], {"status": "HOLD", "account_id": str(account_id), "reason": str(error)[:200]}
+
+
+def write_snapshot(directory, account_id, observed_at, positions, orders, funds):
+    age = time.time() - observed_at
+    if not math.isfinite(age) or not 0 <= age <= 60:
+        raise ValueError("observed-at must be the actual recent API fetch start, not a refreshed file time")
+    payloads = {"positions": positions, "orders": orders, "funds": funds}
+    for name, payload in payloads.items():
+        if not isinstance(payload, dict) or payload.get("ret_code") != 0:
+            raise ValueError(f"{name}: successful raw paper API response required")
+        if (payload.get("pagination") or {}).get("has_more"):
+            raise ValueError(f"{name}: collect complete broker history before snapshot")
+        claimed = payload.get("account_id") or (payload.get("data") or {}).get("acc_id")
+        if claimed is not None and str(claimed) != str(account_id):
+            raise ValueError(f"{name}: account mismatch")
+    if not isinstance(_unwrap(positions, "positions"), list) or not isinstance(_unwrap(orders, "orders"), list):
+        raise ValueError("positions and orders must contain explicit lists, including when empty")
+    equity = float(funds["data"]["total_asset"])
+    if not math.isfinite(equity) or equity <= 0:
+        raise ValueError("funds: positive total_asset required")
+    directory = Path(directory)
+    directory.mkdir(parents=True, exist_ok=True)
+    hashes = {}
+    for name, payload in payloads.items():
+        blob = (json.dumps(payload, separators=(",", ":")) + "\n").encode()
+        hashes[name] = hashlib.sha256(blob).hexdigest()
+        tmp = directory / f"{name}.json.tmp"
+        tmp.write_bytes(blob)
+        tmp.replace(directory / f"{name}.json")
+    meta = {"account_id": str(account_id), "observed_at": observed_at,
+            "source": "paper_api", "sha256": hashes}
+    tmp = directory / "snapshot.json.tmp"
+    tmp.write_text(json.dumps(meta))
+    tmp.replace(directory / "snapshot.json")
+    return meta
+
+
 def rehearsal_log(event, log_dir=None):
     et_date = vcal.to_et(datetime.now(timezone.utc)).date().isoformat()
     path = Path(log_dir or ROOT / "runs" / et_date) / "rehearsal.jsonl"
@@ -58,14 +126,31 @@ def main(argv=None):
     ap.add_argument("--market-id", type=int, default=100)
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("outbox")
+    snap = sub.add_parser("snapshot")
+    snap.add_argument("positions")
+    snap.add_argument("history")
+    snap.add_argument("funds")
+    snap.add_argument("--observed-at", type=float, required=True)
+    snap.add_argument("--directory", default=str(ROOT / "state" / "broker"))
+    sub.add_parser("check")
     s = sub.add_parser("submitted"); s.add_argument("key"); s.add_argument("response")
     i = sub.add_parser("ingest"); i.add_argument("history"); i.add_argument("positions")
     i.add_argument("--order-list-error", default=None)
     lg = sub.add_parser("log"); lg.add_argument("event")
     a = ap.parse_args(argv)
     book = execution.Ledger(a.orders)
-    if a.cmd == "outbox":
-        out = book.outbox(a.market_id)
+    if a.cmd in ("snapshot", "check", "outbox") and not a.account:
+        ap.error("explicit --account is required")
+    if a.cmd == "snapshot":
+        out = write_snapshot(a.directory, a.account, a.observed_at,
+                             _load(a.positions), _load(a.history), _load(a.funds))
+    elif a.cmd == "check":
+        _, _, out = load_snapshot(ROOT / "state" / "broker", a.account)
+    elif a.cmd == "outbox":
+        _, _, freshness = load_snapshot(ROOT / "state" / "broker", a.account)
+        calls = book.outbox(a.market_id)
+        out = [c for c in calls if str(c["arguments"]["acc_id"]) == str(a.account)
+               and freshness["status"] == "FRESH"]
     elif a.cmd == "submitted":
         it = book.record_submit(a.key, _load(a.response))
         book.save()

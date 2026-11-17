@@ -111,6 +111,7 @@ def test_refuses_cron_and_trading(built):
                                             "timezone": "America/New_York"}}, "x")
     with pytest.raises(SystemExit):
         rel.assert_safe({"environment_variables": {"VETO_TRADING_ENABLED": "true"}}, "x")
+    rel.assert_safe({"environment_variables": {"VETO_TRADING_ENABLED": "true"}}, "x", allow_stage1=True)
     rel.assert_safe({"trigger_policy": {"type": "manual"}}, "x")
     rel.assert_safe({}, "x")
     bad = copy.deepcopy(sch)
@@ -118,6 +119,22 @@ def test_refuses_cron_and_trading(built):
                                               "timezone": "America/New_York"}
     with pytest.raises(SystemExit):
         rel.build_plan(copy.deepcopy(ids), COMMIT, templates, bad, manifest, CHASH)
+
+
+def test_stage1_release_requires_explicit_flag_and_stage1_policy(built, monkeypatch):
+    templates, sch, ids, manifest = built
+    templates = copy.deepcopy(templates)
+    for template in templates.values():
+        template["environment_variables"]["VETO_TRADING_ENABLED"] = "true"
+    policy = copy.deepcopy(qp.POLICY)
+    monkeypatch.setattr(qp, "POLICY", {**policy, "trading_enabled": True, "autonomy_stage": 1})
+    with pytest.raises(SystemExit, match="activate-stage1"):
+        rel.build_plan(copy.deepcopy(ids), COMMIT, templates, sch, manifest, CHASH)
+    ops = rel.build_plan(copy.deepcopy(ids), COMMIT, templates, sch, manifest, CHASH, allow_stage1=True)
+    assert ops
+    monkeypatch.setattr(qp, "POLICY", {**policy, "trading_enabled": True, "autonomy_stage": 2})
+    with pytest.raises(SystemExit, match="autonomy_stage 1"):
+        rel.build_plan(copy.deepcopy(ids), COMMIT, templates, sch, manifest, CHASH, allow_stage1=True)
 
 
 def _clean_cloud(ids, sch, chash, commit):
@@ -278,6 +295,22 @@ def test_post_apply_tests_wire_lesson_check_and_ceiling_probe(monkeypatch, capsy
     assert ("release-fanout-probe", rel.FANOUT_CEILING, rel.FANOUT_CEILING,
             f"veto-sess-release-fanout-probe-{CHASH[:16]}") in seen
     capsys.readouterr()
+
+
+def test_stage1_confirmation_requires_exact_terminal_token(monkeypatch):
+    event = {"id": "tool-1", "type": "agent.mcp_tool_use", "evaluated_permission": "ask",
+             "name": f"mcp__Moomoo__{qp.ORDER_TOOLS[0]}", "arguments": {"acc_id": 5830147}}
+    monkeypatch.setattr(qs, "events", lambda sid: [event])
+    calls = []
+    monkeypatch.setattr(qs.api, "call", lambda method, path, **kw: calls.append(kw["body"]) or (200, {}))
+    monkeypatch.setattr("builtins.input", lambda prompt: "no")
+    assert qs._confirm_stage1("sess", set()) == {"tool-1"}
+    assert calls[-1]["events"][0]["result"] == "deny"
+    calls.clear()
+    monkeypatch.setattr("builtins.input", lambda prompt: "APPROVE tool-1")
+    qs._confirm_stage1("sess", set())
+    assert calls[-1]["events"][0]["result"] == "approve"
+    assert "deny_message" not in calls[-1]["events"][0]
 
 
 def test_session_idem_is_release_scoped_not_replayed(tmp_path, monkeypatch):

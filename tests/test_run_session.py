@@ -31,6 +31,14 @@ def test_full_day_ticks_match_the_calendar():
     assert at1530 == ["stops", "monitor", "swing"]
 
 
+def test_practice_runner_uses_isolated_preclear_and_ends_flat(tmp_path, monkeypatch):
+    monkeypatch.setattr(RS.execution, "ORDERS_PATH", tmp_path / "orders.json")
+    runner = RS.Runner(_ns(_dry_args(tmp_path, date="2026-11-17", mode="practice")))
+    assert runner.preclear_path.name == "2026-11-17-practice-5297175.json"
+    assert ("15:55", "flatten", {"flatten_scope": "all"}) in runner.ticks
+    runner.release("EXITED")
+
+
 def test_half_day_ticks_flatten_all_at_1245():
     ticks = RS.session_ticks("2026-11-27", cal())
     assert ("12:45", "flatten", {"flatten_scope": "all"}) in ticks

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Create the VETO schedules as MANUAL (never cron/interval) and trigger one manual run per phase.
+"""Deny-only release tests on MANUAL schedules; never use this as the live stage-1 runner.
 
 Every `always_ask` confirmation on a run's session is denied. Results append to runs/cloud/ledger.jsonl.
 Refuses any create payload whose trigger_policy is not {"type": "manual"}.
@@ -11,6 +11,8 @@ import sys
 import time
 from datetime import datetime, timezone
 from pathlib import Path
+
+import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import qca_api as api  # noqa: E402
@@ -125,6 +127,9 @@ def main():
     if a.apply and not a.stop_all:
         ap.error("--apply requires --stop-all")
     ids = json.loads(IDS_PATH.read_text())
+    policy = yaml.safe_load((ROOT / "config" / "policy.yaml").read_text())
+    if policy.get("trading_enabled") and not a.stop_all:
+        raise SystemExit("qca_schedules.py is deny-all release testing only; use qca_session.py stage1-start/phase")
     if a.stop_all:
         out = stop_all(ids, a.apply)
         print(json.dumps(out))

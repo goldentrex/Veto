@@ -69,11 +69,11 @@ def sweep() -> int:
     fresh = new_high(entries, seen)
     for e in fresh:
         subject = e.get("symbol") or e.get("proposal_id") or e.get("phase") or "portfolio"
-        push(f"VETO {e.get('kind')} — {subject}", e.get("reason") or "high-severity exception")
-        seen.add(key(e))
+        if push(f"VETO {e.get('kind')} — {subject}", e.get("reason") or "high-severity exception"):
+            seen.add(key(e))
     if fresh:
         save_seen(seen)
-    return len(fresh)
+    return sum(key(e) in seen for e in fresh)
 
 
 def main(argv=None):

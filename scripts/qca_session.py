@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Run one QCA test session: create, send one message, poll to idle, record credits.
+"""Run deny-only QCA tests or a persistent user-driven stage-1 phase chain.
 
-Every `always_ask` tool confirmation is answered `deny` (trading stays disabled in the cloud).
+Test runs deny every `always_ask`; stage1-start/phase require exact terminal approval tokens.
 Each run appends to runs/cloud/ledger.jsonl; the running credit total is capped (--cap, default 150).
 """
 from __future__ import annotations
@@ -12,12 +12,110 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
+import yaml
+
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import qca_api as api  # noqa: E402
+import qca_payloads as qp  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 LEDGER = ROOT / "runs" / "cloud" / "ledger.jsonl"
 IDS = json.loads((ROOT / "agents" / "qca-ids.json").read_text())
+STAGE1_STATE = ROOT / "state" / "cloud_stage1.json"
+
+
+def _stage1_policy():
+    policy = yaml.safe_load((ROOT / "config" / "policy.yaml").read_text())
+    account = str((policy.get("accounts") or {}).get("competition_id"))
+    if not policy.get("trading_enabled") or int(policy.get("autonomy_stage", 0)) != 1:
+        raise SystemExit("stage-1 session requires trading_enabled=true and autonomy_stage=1")
+    if account in ("", "None", "PENDING_DISCOVERY"):
+        raise SystemExit("stage-1 session requires the pinned competition account")
+    if IDS.get("deployment_status") != "RELEASED_MANUAL_STAGE1":
+        raise SystemExit("cloud release is not marked stage 1; apply and verify it first")
+    return policy
+
+
+def _confirm_stage1(session_id, handled):
+    for event in events(session_id):
+        event_id = event.get("id")
+        if event_id in handled or event.get("type") not in ("agent.tool_use", "agent.mcp_tool_use") \
+                or event.get("evaluated_permission") != "ask":
+            continue
+        name = str(event.get("name") or "")
+        bare = name.split("__")[-1]
+        if bare not in qp.ORDER_TOOLS:
+            result, reason = "deny", "Unexpected always_ask tool in VETO stage-1 session."
+        else:
+            print(json.dumps({"approval_required": api.redact(event)}, indent=1), flush=True)
+            token = f"APPROVE {event_id}"
+            result = "approve" if input(f"Type {token} to submit this exact paper order; anything else denies: ").strip() == token else "deny"
+            reason = "Human stage-1 decision from the local terminal."
+        confirmation = {"type": "user.tool_confirmation", "tool_use_id": event_id, "result": result}
+        if result == "deny":
+            confirmation["deny_message"] = reason
+        status, response = api.call("POST", f"/api/v1/forward/sessions/{session_id}/events",
+                                    body={"events": [confirmation]})
+        if status >= 300:
+            raise SystemExit(f"confirmation failed {status}: {json.dumps(response)[:300]}")
+        handled.add(event_id)
+    return handled
+
+
+def stage1_phase(phase, start=False, timeout_s=900, budget=225.0):
+    _stage1_policy()
+    if phase not in qp.schedules(yaml.safe_load((ROOT / "config" / "calendar.yaml").read_text())):
+        if phase not in ("premarket", "preclear", "orb", "monitor", "stops", "swing", "flatten", "postmortem"):
+            raise SystemExit(f"unknown phase {phase}")
+    if start:
+        status, session = api.call("POST", "/api/v1/forward/sessions", body={
+            "identity_id": IDS["identity_id"], "template_id": IDS["templates"]["veto-desk-chief"],
+            "title": f"veto-stage1-{datetime.now(timezone.utc).date()}",
+            "budget": {"type": "limit", "max_credit_cost": f"{budget:.2f}"},
+            "metadata": {"project": "veto", "mode": "stage1-manual-chain"}},
+            idem=f"veto-stage1-{datetime.now(timezone.utc).date()}-{int(time.time())}")
+        if status >= 300:
+            raise SystemExit(f"stage-1 session create failed {status}: {json.dumps(session)[:300]}")
+        state = {"session_id": session["id"], "handled": [], "phases": []}
+    else:
+        if not STAGE1_STATE.exists():
+            raise SystemExit("no active stage-1 chain; run stage1-start first")
+        state = json.loads(STAGE1_STATE.read_text())
+    sid, handled = state["session_id"], set(state.get("handled") or [])
+    message = qp.phase_prompt(phase)
+    status, response = api.call("POST", f"/api/v1/forward/sessions/{sid}/events",
+                                body={"events": [{"type": "user.message", "content": [{"type": "text", "text": message}]}]})
+    if status >= 300:
+        raise SystemExit(f"phase send failed {status}: {json.dumps(response)[:300]}")
+    deadline, seen_running = time.time() + timeout_s, False
+    while time.time() < deadline:
+        time.sleep(3)
+        _, session = api.call("GET", f"/api/v1/forward/sessions/{sid}")
+        seen_running |= session.get("status") == "running"
+        handled = _confirm_stage1(sid, handled)
+        evs = events(sid)
+        idle = [e for e in evs if e.get("type") == "session.status_idle"]
+        waiting = idle and (idle[-1].get("stop_reason") or {}).get("type") == "requires_action"
+        if session.get("status") in ("terminated", "failed") or session.get("status") == "idle" and idle and not waiting and seen_running:
+            break
+    else:
+        raise SystemExit(f"stage-1 phase {phase} timed out; session left intact for inspection")
+    state.update(handled=sorted(handled), phases=state.get("phases", []) + [phase], updated_at=time.time())
+    STAGE1_STATE.write_text(json.dumps(state, indent=1))
+    messages = [text_of(e) for e in events(sid) if e.get("type") == "agent.message"]
+    return {"session_id": sid, "phase": phase, "status": session.get("status"),
+            "confirmations": len(handled), "final_message": (messages[-1] if messages else "")[-4000:]}
+
+
+def stage1_stop():
+    if not STAGE1_STATE.exists():
+        return {"status": "NOT_RUNNING"}
+    state = json.loads(STAGE1_STATE.read_text())
+    status, response = api.call("POST", f"/api/v1/forward/sessions/{state['session_id']}/cancel")
+    if status >= 300:
+        raise SystemExit(f"stage-1 stop failed {status}: {json.dumps(response)[:300]}")
+    STAGE1_STATE.unlink()
+    return {"status": "STOPPED", "session_id": state["session_id"]}
 
 
 def spent() -> float:
@@ -133,6 +231,17 @@ def run(label, template, message, budget, timeout_s, cap, abort_at=None, idem=No
 
 
 def main():
+    if len(sys.argv) >= 2 and sys.argv[1] in ("stage1-start", "stage1-phase", "stage1-stop"):
+        command = sys.argv[1]
+        if command == "stage1-stop":
+            if len(sys.argv) != 2:
+                raise SystemExit("usage: qca_session.py stage1-stop")
+            print(json.dumps(stage1_stop()))
+            return
+        if len(sys.argv) != 3:
+            raise SystemExit(f"usage: qca_session.py {command} PHASE")
+        print(json.dumps(stage1_phase(sys.argv[2], start=command == "stage1-start"), indent=1))
+        return
     if len(sys.argv) == 3 and sys.argv[1] == "--finalize":
         r = finalize(sys.argv[2])
         print(json.dumps({k: v for k, v in r.items() if k != "tool_calls"}))

@@ -128,6 +128,28 @@ def load_yf(symbol, interval="5m", period="60d", use_cache=True, max_age=None):
     return df, "yfinance"
 
 
+def live_quotes(codes, now_ts, max_age=60):
+    import math
+    import yfinance as yf
+
+    out = {}
+    for code in codes:
+        cached = QUOTE_META.get(yahoo_symbol(code)) or {}
+        try:
+            if not cached.get("quote_ts") or not 0 <= now_ts - float(cached["quote_ts"]) <= max_age:
+                info = yf.Ticker(yahoo_symbol(code)).get_info()
+                cached = {"price": info.get("regularMarketPrice"), "quote_ts": info.get("regularMarketTime"),
+                          "market_cap": info.get("marketCap")}
+            price, ts = float(cached["price"]), float(cached["quote_ts"])
+            if math.isfinite(price) and price > 0 and math.isfinite(ts) and 0 <= now_ts - ts <= max_age:
+                out[code] = {"price": price, "quote_ts": ts, "quote_source": "yahoo_regular_market"}
+                if cached.get("market_cap"):
+                    out[code]["market_cap"] = float(cached["market_cap"])
+        except Exception:
+            continue
+    return out
+
+
 def market_caps(codes, max_age=24 * 3600):
     """Market cap per code from yfinance fast_info, cached daily in data/cache/market_caps.json."""
     import json

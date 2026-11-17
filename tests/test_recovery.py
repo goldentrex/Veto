@@ -4,6 +4,7 @@ from datetime import datetime
 import pytest
 import yaml
 
+import broker_bridge
 import risk_gate as rg
 from veto import execution as ex, exits as vx, calendar as vcal
 from mock_broker import MockBroker
@@ -172,3 +173,33 @@ def test_closed_legacy_history_does_not_hold(tmp_path):
     _, rep = ex.recover(ACC, *broker_view(b), path=tmp_path / "orders.json", clock=CLOCK)
     assert rep["reconcile"]["status"] == "CLEAN"
     assert len(rep["merge"]["kept_history"]) == 2 and rep["merge"]["ledger_only"] == []
+
+
+def _snapshot_payloads():
+    return ({"ret_code": 0, "data": {"positions": []}},
+            {"ret_code": 0, "data": {"orders": []}, "pagination": {"has_more": False}},
+            {"ret_code": 0, "data": {"total_asset": 100000.0}})
+
+
+def test_broker_snapshot_requires_recent_atomic_account_evidence(tmp_path, monkeypatch):
+    monkeypatch.setattr(broker_bridge.time, "time", lambda: 1000.0)
+    positions, orders, funds = _snapshot_payloads()
+    broker_bridge.write_snapshot(tmp_path, ACC, 990.0, positions, orders, funds)
+    got_positions, got_orders, info = broker_bridge.load_snapshot(tmp_path, ACC, now_ts=1000.0)
+    assert got_positions == [] and got_orders == []
+    assert info["status"] == "FRESH" and info["total_equity"] == 100000.0
+    assert broker_bridge.load_snapshot(tmp_path, "OTHER", now_ts=1000.0)[2]["status"] == "HOLD"
+    assert broker_bridge.load_snapshot(tmp_path, ACC, now_ts=1060.1)[2]["status"] == "HOLD"
+    assert broker_bridge.load_snapshot(tmp_path, ACC, now_ts=980.0)[2]["status"] == "HOLD"
+    (tmp_path / "positions.json").write_text('{"ret_code":0,"data":{"positions":[{}]}}')
+    assert broker_bridge.load_snapshot(tmp_path, ACC, now_ts=1000.0)[2]["status"] == "HOLD"
+
+
+def test_broker_snapshot_rejects_failed_or_paginated_reads(tmp_path, monkeypatch):
+    monkeypatch.setattr(broker_bridge.time, "time", lambda: 1000.0)
+    positions, orders, funds = _snapshot_payloads()
+    bad = dict(orders, pagination={"has_more": True})
+    with pytest.raises(ValueError, match="complete broker history"):
+        broker_bridge.write_snapshot(tmp_path, ACC, 999.0, positions, bad, funds)
+    with pytest.raises(ValueError, match="successful raw"):
+        broker_bridge.write_snapshot(tmp_path, ACC, 999.0, {"ret_code": -1}, orders, funds)
