@@ -248,3 +248,14 @@ on all other templates; the CLI is the local alternative. Neither is installed t
   with no live point), fallback orders.json realized per ET date. Default: never a local step file.
 - D6 tier backtest: linear risk rescale of committed real-data sleeve series (K3 methodology); R10
   intraday truncation not modelled from daily series. Default: disclosed approximation, both tiers.
+
+## Prompt 06 (tonight prep, 2026-11-17)
+- T5 treasury feed: old /news/press-releases/rss 404; ?format=rss returns HTML. Default: official
+  https://home.treasury.gov/rss.xml (200, RSS verified). white_house -> /news/feed/ (200).
+- T3a cleanup: DELETE template/schedule returns 405 (host-blocked). Default: schedule paused (200),
+  throwaway template left inert (manual-only, no active schedule); recorded, not retried.
+- T3a reuse_session: PERSISTS but reuses ONE session (conversation continues). Default: keep schedules
+  manual; preclear->orb cron only after adopting reuse_session chain or git sync (docs/qca-notes.md T3c).
+- T2 bridge cost: no local credit hook. Default: reported as not measurable, 0 cloud credits.
+- Mode A tonight: account still PENDING_DISCOVERY at prep time. Default: NO-GO; Mode C ready, Mode B
+  ready after user applies the release; runbook documents the user-only go-live steps.
