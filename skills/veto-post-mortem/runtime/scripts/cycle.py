@@ -307,6 +307,26 @@ def postmortem_scorecards(dt, allow_network=True):
         return {"error": str(e)[:200]}
 
 
+def postmortem_lessons(et_date, dt, allow_network=True):
+    """D3: merge today's ledger evidence into state/lessons.md (tighten-only, <=10, newest first).
+    Loosening ideas go to QUESTIONS.md as proposed policy changes for the user. Never raises."""
+    try:
+        from veto import lessons as vlessons
+        lessons, proposals, added = vlessons.postmortem(
+            et_date, lessons_path=ledger.ROOT / "state" / "lessons.md",
+            runs_root=ledger.ROOT / "runs", orders_path=ledger.ROOT / "state" / "orders.json",
+            now=dt, allow_network=allow_network)
+        if proposals:
+            q = ledger.ROOT / "QUESTIONS.md"
+            with open(q, "a") as fh:
+                fh.write(f"\n## Proposed policy changes from postmortem {et_date} (user-only)\n")
+                for pr in proposals:
+                    fh.write(f"- [{pr['tag']}] {pr['text']} ({pr['ref']})\n")
+        return {"added": added, "n_lessons": len(lessons), "policy_change_proposals": len(proposals)}
+    except Exception as e:
+        return {"error": str(e)[:200]}
+
+
 def gate_all(proposals, state, policy, phase, date, dry_run):
     verdicts, decisions = [], []
     cap = (policy.get("fanout") or {}).get("max_per_day")
@@ -682,6 +702,7 @@ def run_phase(args):
                                           getattr(args, "label", None), final=phase == "postmortem")
     if phase == "postmortem" and not skip_reason:
         extra["scorecards"] = postmortem_scorecards(dt, allow_network=ALLOW_NETWORK and not getattr(args, "offline", False))
+        extra["lessons"] = postmortem_lessons(et_date, dt, allow_network=ALLOW_NETWORK and not getattr(args, "offline", False))
 
     if not decisions:
         ledger.append(ledger.decision(phase, action, reason=skip_reason or "no proposals this cycle",
