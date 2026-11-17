@@ -49,6 +49,7 @@ python3.11 scripts/risk_gate.py --print-config
 python3.11 -m pytest tests/ -q
 python3.11 scripts/qca_payloads.py --check
 python3.11 scripts/package_skills.py --check
+python3.11 scripts/qca_release.py --verify   # read-only cloud vs HEAD; --apply is user-only
 npm run dev
 ```
 - Cockpit: http://localhost:3000; reads repository state/runs through a server-side adapter, not mock market/account metrics.

@@ -1,0 +1,310 @@
+#!/usr/bin/env python3
+"""One release script for the VETO cloud desk. Dry-run by default; the user runs --apply.
+
+  python3.11 scripts/qca_release.py            # dry-run: print the exact diff it would apply
+  python3.11 scripts/qca_release.py --verify   # read-only: compare current cloud state with HEAD
+  python3.11 scripts/qca_release.py --apply    # USER ONLY: upload, re-point, manual test runs
+
+Never sets cron (every schedule stays trigger_policy=manual; go-live bodies are never read).
+Never enables trading (VETO_TRADING_ENABLED stays "false"; policy trading_enabled must be false).
+QODER_PAT is read from .env.local by qca_api and never printed.
+"""
+from __future__ import annotations
+import argparse
+import base64
+import json
+import subprocess
+import sys
+import tempfile
+from datetime import datetime, timezone
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import package_skills  # noqa: E402
+import qca_api as api  # noqa: E402
+import qca_payloads as qp  # noqa: E402
+import qca_schedules as qsch  # noqa: E402
+import qca_session as qs  # noqa: E402
+
+ROOT = Path(__file__).resolve().parent.parent
+IDS_PATH = ROOT / "agents" / "qca-ids.json"
+SRC_PATHS = ["scripts", "config", "requirements.txt", "state/account.json", "state/policy_snapshot.json"]
+NEW_SRC = "<NEW_SOURCE_FILE_ID>"
+NEW_SKILL = "<NEW_SKILL_ID:{name}>"
+PROBE_BUDGET = 12.0
+
+
+def head_commit() -> str:
+    return subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT,
+                          capture_output=True, text=True, check=True).stdout.strip()
+
+
+def assert_safe(body: dict, where: str):
+    tp = body.get("trigger_policy")
+    if tp is not None and tp != {"type": "manual"}:
+        raise SystemExit(f"{where}: refusing non-manual trigger_policy {tp}; this script never sets cron")
+    env = body.get("environment_variables") or {}
+    if env.get("VETO_TRADING_ENABLED", "false") != "false":
+        raise SystemExit(f"{where}: refusing VETO_TRADING_ENABLED != false")
+
+
+def source_archive(commit: str) -> Path:
+    """tar.gz of the committed runtime subset at HEAD, base64-encoded (the template file format)."""
+    tar = subprocess.run(["git", "archive", "--format=tar.gz", "HEAD", "--", *SRC_PATHS],
+                         cwd=ROOT, capture_output=True, check=True).stdout
+    out = Path(tempfile.gettempdir()) / f"veto-src-{commit}.b64.txt"
+    out.write_bytes(base64.b64encode(tar))
+    return out
+
+
+def build_plan(ids: dict, commit: str, templates: dict, sch: dict, manifest: dict) -> list:
+    """Pure: the exact ordered operations --apply would perform. No API calls, no writes."""
+    if qp.POLICY.get("trading_enabled"):
+        raise SystemExit("policy trading_enabled is true; release refuses")
+    ops = []
+    for rec in manifest["custom"]:
+        ops.append({"kind": "skill_upload", "name": rec["name"], "method": "POST",
+                    "path": "/api/v1/forward/skills", "file": str(ROOT / "skill-packages" / rec["file"]),
+                    "sha256": rec["sha256"]})
+    ops.append({"kind": "source_upload", "name": f"veto-src-{commit}.b64.txt", "method": "POST",
+                "path": "/api/v1/forward/files", "file": f"<tmp>/veto-src-{commit}.b64.txt",
+                "contents": SRC_PATHS, "commit": commit})
+    for name, body in templates.items():
+        body = json.loads(json.dumps(body))
+        body["files"] = {NEW_SRC: {"enabled": True}}
+        for s, skill_name in zip(body["skills"], qp.AGENTS[name]["skills"]):
+            s["skill_id"] = NEW_SKILL.format(name=skill_name)
+        body["metadata"]["source_commit"] = commit
+        assert_safe(body, f"template {name}")
+        tid = ids["templates"][name]
+        ops.append({"kind": "template_update", "name": name, "method": "POST",
+                    "path": f"/api/v1/forward/templates/{tid}", "id": tid, "body": body})
+    for key, s in sch.items():
+        create = s["create"]
+        assert_safe(create, f"schedule {key}")
+        sid = ids.get("schedules", {}).get(key)
+        if sid:
+            body = {"template_id": create["template_id"], "initial_events": create["initial_events"],
+                    "execution": create["execution"], "metadata": create["metadata"],
+                    "trigger_policy": {"type": "manual"}}
+            ops.append({"kind": "schedule_update", "name": key, "method": "POST",
+                        "path": f"/api/v1/forward/schedules/{sid}", "id": sid, "body": body})
+        else:
+            ops.append({"kind": "schedule_create", "name": key, "method": "POST",
+                        "path": "/api/v1/forward/schedules", "id": None, "body": create})
+    return ops
+
+
+def _cloud_state(ids: dict) -> dict:
+    """Read-only GETs of the deployed templates and schedules."""
+    out = {"templates": {}, "schedules": {}, "errors": []}
+    for name, tid in ids["templates"].items():
+        st, r = api.call("GET", f"/api/v1/forward/templates/{tid}")
+        if st == 200:
+            out["templates"][name] = r
+        else:
+            out["errors"].append({"resource": f"template {name}", "http": st})
+    for key, sid in ids.get("schedules", {}).items():
+        st, r = api.call("GET", f"/api/v1/forward/schedules/{sid}")
+        if st == 200:
+            out["schedules"][key] = r
+        else:
+            out["errors"].append({"resource": f"schedule {key}", "http": st})
+    return out
+
+
+def compare(cloud: dict, ids: dict, commit: str, templates: dict, sch: dict) -> dict:
+    """Pure field-level comparison of cloud state vs HEAD payloads."""
+    mismatches, missing = [], []
+    for name, want in templates.items():
+        got = cloud["templates"].get(name)
+        if not got:
+            missing.append(f"template {name}")
+            continue
+        if (got.get("metadata") or {}).get("source_commit") != commit:
+            mismatches.append({"resource": f"template {name}", "field": "metadata.source_commit",
+                               "cloud": (got.get("metadata") or {}).get("source_commit"), "head": commit})
+        if (got.get("metadata") or {}).get("policy_version") != qp.POLICY.get("version"):
+            mismatches.append({"resource": f"template {name}", "field": "metadata.policy_version",
+                               "cloud": (got.get("metadata") or {}).get("policy_version"),
+                               "head": qp.POLICY.get("version")})
+        if list((got.get("files") or {}).keys()) != [ids["source_file"]["id"]]:
+            mismatches.append({"resource": f"template {name}", "field": "files",
+                               "cloud": sorted((got.get("files") or {}).keys()),
+                               "head": [ids["source_file"]["id"]]})
+        if (got.get("environment_variables") or {}).get("VETO_TRADING_ENABLED") != "false":
+            mismatches.append({"resource": f"template {name}", "field": "VETO_TRADING_ENABLED",
+                               "cloud": (got.get("environment_variables") or {}).get("VETO_TRADING_ENABLED"),
+                               "head": "false"})
+    for key, s in sch.items():
+        got = cloud["schedules"].get(key)
+        if not got:
+            missing.append(f"schedule {key}")
+            continue
+        if (got.get("trigger_policy") or {}).get("type") != "manual":
+            mismatches.append({"resource": f"schedule {key}", "field": "trigger_policy",
+                               "cloud": got.get("trigger_policy"), "head": {"type": "manual"}})
+        want_msg = s["create"]["initial_events"][0]["content"]
+        got_msg = ((got.get("initial_events") or [{}])[0]).get("content")
+        if got_msg != want_msg:
+            mismatches.append({"resource": f"schedule {key}", "field": "initial_events[0].content",
+                               "cloud": "differs", "head": "HEAD phase prompt"})
+        if got.get("template_id") != s["create"]["template_id"]:
+            mismatches.append({"resource": f"schedule {key}", "field": "template_id",
+                               "cloud": got.get("template_id"), "head": s["create"]["template_id"]})
+    return {"head_commit": commit, "policy_version": qp.POLICY.get("version"),
+            "matches": not mismatches and not missing and not cloud["errors"],
+            "mismatches": mismatches, "missing": missing, "read_errors": cloud["errors"],
+            "cloud_credits_spent_local_ledger": round(qs.spent(), 2)}
+
+
+def verify(ids: dict, commit: str, templates: dict, sch: dict) -> dict:
+    return compare(_cloud_state(ids), ids, commit, templates, sch)
+
+
+def _apply_ops(ops: list, ids: dict, commit: str) -> dict:
+    """Execute the plan in order; stop at the first blocked/failed op (no alternate route)."""
+    skill_ids, src_id, log = {}, None, []
+    for op in ops:
+        if op["kind"] == "skill_upload":
+            st, r = api.call("POST", op["path"], file=op["file"], idem=f"veto-rel-skill-{op['name']}-{commit}")
+            log.append({"op": op["kind"], "name": op["name"], "http": st})
+            if st >= 300:
+                return {"stopped_at": op, "log": log, "response": r}
+            skill_ids[op["name"]] = {"id": r.get("id"), "version": r.get("version") or r.get("latest_version")}
+        elif op["kind"] == "source_upload":
+            archive = source_archive(commit)
+            st, r = api.call("POST", op["path"], file=str(archive), idem=f"veto-rel-src-{commit}")
+            log.append({"op": op["kind"], "name": op["name"], "http": st, "bytes": archive.stat().st_size})
+            if st >= 300:
+                return {"stopped_at": op, "log": log, "response": r}
+            src_id = r.get("id")
+        elif op["kind"] == "template_update":
+            body = json.loads(json.dumps(op["body"]))
+            body["files"] = {src_id: {"enabled": True}}
+            for s in body["skills"]:
+                nm = next(n for n, v in skill_ids.items() if s["skill_id"] == NEW_SKILL.format(name=n))
+                s["skill_id"] = skill_ids[nm]["id"]
+                if skill_ids[nm]["version"]:
+                    s["version"] = skill_ids[nm]["version"]
+            assert_safe(body, op["name"])
+            st, r = api.call("POST", op["path"], body=body, idem=f"veto-rel-tmpl-{op['name']}-{commit}")
+            log.append({"op": op["kind"], "name": op["name"], "http": st})
+            if st >= 300:
+                return {"stopped_at": op, "log": log, "response": r}
+        elif op["kind"] in ("schedule_update", "schedule_create"):
+            assert_safe(op["body"], op["name"])
+            st, r = api.call("POST", op["path"], body=op["body"], idem=f"veto-rel-sched-{op['name']}-{commit}")
+            log.append({"op": op["kind"], "name": op["name"], "http": st})
+            if st >= 300:
+                return {"stopped_at": op, "log": log, "response": r}
+            if op["kind"] == "schedule_create":
+                if (r.get("trigger_policy") or {}).get("type") != "manual":
+                    return {"stopped_at": op, "log": log, "response": r,
+                            "error": "server reports non-manual trigger"}
+                ids.setdefault("schedules", {})[op["name"]] = r["id"]
+    ids["source_file"] = {"id": src_id, "name": f"veto-src-{commit}.b64.txt", "commit": commit}
+    ids["deployed_source_file"] = {"id": src_id, "commit": commit, "policy_version": qp.POLICY.get("version")}
+    ids["deployment_status"] = "RELEASED_MANUAL_TRADING_DISABLED"
+    for nm, v in skill_ids.items():
+        if v["id"]:
+            ids["skills"][nm] = v["id"]
+    ids["note"] = (f"Released {commit} via scripts/qca_release.py --apply on "
+                   f"{datetime.now(timezone.utc).date()}; all schedules manual; trading disabled.")
+    IDS_PATH.write_text(json.dumps(ids, indent=1) + "\n")
+    return {"log": log, "source_file_id": src_id, "skill_ids": skill_ids}
+
+
+def _test_runs(ids: dict, sch: dict, cap: float) -> list:
+    records = []
+    for key, s in sch.items():
+        sid = ids["schedules"][key]
+        timeout = int(s["create"]["execution"]["timeout_ms"] / 1000) + 120
+        rec = qsch.run_once(key, sid, timeout, cap)
+        records.append(rec)
+        print(json.dumps({"run": key, "status": rec["status"], "credits": rec["total_credits"]}), flush=True)
+    probe_msg = (
+        "VETO release fan-out probe (plumbing test on labelled synthetic data, not a strategy result). "
+        f"{qp.BOOTSTRAP} && cd /data/workspace/veto && python3 scripts/cycle.py --phase preclear --offline "
+        "--label PROBE. For each ARMED intent, have veto-analyst and veto-red-team review it and record each "
+        "verdict with python3 scripts/preclear.py review --id <ID> --by analyst|red_team --verdict "
+        "CLEAR|DOWNSIZE|VETO --note '...'. If nothing is armed, say so and stop. Hand any TRIGGERED may_send "
+        "intent to veto-guard for a dry-run gate only. Never place a broker order. Print compact JSON: "
+        "armed, reviews, fan_out_count, guard_verdicts.")
+    rec = qs.run("release-fanout-probe", "veto-desk-chief", probe_msg, PROBE_BUDGET, 900, cap)
+    records.append(rec)
+    print(json.dumps({"run": "release-fanout-probe", "status": rec["status"],
+                      "credits": rec["total_credits"]}), flush=True)
+    return records
+
+
+def _append_doc(records: list, commit: str, applied: dict):
+    lines = ["", f"## Release {commit} (scripts/qca_release.py --apply, "
+             f"{datetime.now(timezone.utc).isoformat(timespec='seconds')})", ""]
+    if applied.get("stopped_at"):
+        lines.append(f"- BLOCKED at {applied['stopped_at']['kind']} {applied['stopped_at'].get('name')}; "
+                     "no alternate route attempted; remaining ops not run.")
+    lines += ["| label | status | duration | credits | denied asks |", "|---|---|---|---|---|"]
+    for r in records:
+        lines.append(f"| {r['label']} | {r.get('status')} | {r.get('duration_s')} s | "
+                     f"{r.get('total_credits')} | {r.get('denied_confirmations', 0)} |")
+    lines += ["", f"- Cumulative measured test credits: {qs.spent():.2f}. All schedules manual; "
+              "trading_enabled false; every always_ask confirmation denied.", ""]
+    with (ROOT / "docs" / "cloud-test-runs.md").open("a") as f:
+        f.write("\n".join(lines))
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    mode = ap.add_mutually_exclusive_group()
+    mode.add_argument("--apply", action="store_true", help="USER ONLY: perform the release and manual test runs")
+    mode.add_argument("--verify", action="store_true", help="read-only comparison of cloud state vs HEAD")
+    ap.add_argument("--cap", type=float, default=150.0, help="total credit cap for --apply test runs")
+    a = ap.parse_args(argv)
+    ids = json.loads(IDS_PATH.read_text())
+    commit = head_commit()
+    templates, sch, errs = qp.build(write=False)
+    if errs:
+        raise SystemExit(f"payload validation failed: {errs}")
+    manifest = package_skills.build(write=False)
+    ops = build_plan(ids, commit, templates, sch, manifest)
+
+    if a.verify:
+        rep = verify(ids, commit, templates, sch)
+        print(json.dumps(rep, indent=1))
+        return 0 if rep["matches"] else 1
+    if not a.apply:
+        try:
+            cloud = _cloud_state(ids)
+            diff = compare(cloud, ids, commit, templates, sch)
+        except SystemExit as e:
+            cloud, diff = None, {"note": f"cloud read unavailable: {e}"}
+        print(json.dumps({"mode": "DRY_RUN", "head_commit": commit, "operations": [
+            {k: v for k, v in op.items() if k != "body"} |
+            ({"body_summary": {"trigger_policy": op["body"].get("trigger_policy"),
+                               "template_id": op["body"].get("template_id"),
+                               "files": list((op["body"].get("files") or {}).keys()),
+                               "source_commit": (op["body"].get("metadata") or {}).get("source_commit"),
+                               "VETO_TRADING_ENABLED": (op["body"].get("environment_variables") or {}).get("VETO_TRADING_ENABLED"),
+                               "message_chars": len((op["body"].get("initial_events") or [{}])[0].get("content", ""))}}
+             if "body" in op else {})
+            for op in ops], "cloud_diff": diff,
+            "apply_command": "python3.11 scripts/qca_release.py --apply",
+            "never": ["cron", "trading_enabled=true", "go-live payloads"]}, indent=1))
+        return 0
+
+    applied = _apply_ops(ops, ids, commit)
+    if applied.get("stopped_at"):
+        print(json.dumps({"mode": "APPLY", "result": "BLOCKED", **applied}, indent=1))
+        _append_doc([], commit, applied)
+        return 1
+    records = _test_runs(ids, sch, a.cap)
+    _append_doc(records, commit, applied)
+    print(json.dumps({"mode": "APPLY", "result": "DONE", "log": applied["log"],
+                      "runs": [{k: r.get(k) for k in ("label", "status", "total_credits")} for r in records],
+                      "credits_total": round(qs.spent(), 2)}, indent=1))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
