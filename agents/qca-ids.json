@@ -1,26 +1,26 @@
 {
- "note": "Released c0a0972 via scripts/qca_release.py --apply on 2026-11-17; all schedules manual; trading disabled.",
+ "note": "Released af769c7 via scripts/qca_release.py --apply on 2026-11-17; all schedules manual; trading disabled.",
  "deployment_status": "RELEASED_MANUAL_TRADING_DISABLED",
  "deployed_source_file": {
-  "id": "file_00vqjwz8xh79co78m9h2",
-  "commit": "c0a0972",
+  "id": "file_00vqonywxv8xslnlohy0",
+  "commit": "af769c7",
   "policy_version": "v1.4"
  },
  "identity_id": "idn_64deb1b25f2db2d259417839",
  "environment_id": "env_00vp043td53408zps5c8",
  "moomoo_oauth_vault_id": "vault_00volylzu6cqo7jtat7a",
  "source_file": {
-  "id": "file_00vqjwz8xh79co78m9h2",
-  "name": "veto-src-c0a0972.b64.txt",
-  "commit": "c0a0972"
+  "id": "file_00vqonywxv8xslnlohy0",
+  "name": "veto-src-af769c7.b64.txt",
+  "commit": "af769c7"
  },
  "skills": {
-  "veto-order-guard": "skill_00vqjot8z7mdcx4bm6z5",
-  "veto-post-mortem": "skill_00vqjotuys7pc3ws5fld",
-  "veto-red-team-checklist": "skill_00vqjosp4y3uona7sas7",
-  "veto-regime-radar": "skill_00vqjorwhmwowmhh2n62",
-  "veto-risk-gate": "skill_00vqjosyflzwh8xt4n3e",
-  "veto-signal-engine": "skill_00vqjos9t38qom1xsi7f"
+  "veto-order-guard": "skill_00vqony9zaxoghqcetb4",
+  "veto-post-mortem": "skill_00vqonyk3vri8es30od8",
+  "veto-red-team-checklist": "skill_00vqonxklc000u418jtq",
+  "veto-regime-radar": "skill_00vqonwnko8aoxurpyfb",
+  "veto-risk-gate": "skill_00vqonxtbzk74v1lqdoz",
+  "veto-signal-engine": "skill_00vqonx8ntq0wduc3l0q"
  },
  "templates": {
   "veto-analyst": "tmpl_a884aef298c140baf9a1c491",

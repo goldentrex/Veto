@@ -2,6 +2,7 @@ import argparse
 import json
 
 import pytest
+import yaml
 
 import cycle
 import risk_gate
@@ -102,17 +103,21 @@ def test_discover_cli_accepts_raw_envelope(tmp_path, capsys):
                                              ([PRACTICE, acct("9001", NEW)], "FOUND")])
 def test_premarket_reports_accounts_preflight(tmp_path, monkeypatch, accounts, status):
     monkeypatch.setattr(ledger, "ROOT", tmp_path)
+    policy = yaml.safe_load((cycle.ROOT / "config" / "policy.yaml").read_text())
+    policy["accounts"]["competition_id"] = "PENDING_DISCOVERY"
+    policy_path = tmp_path / "policy.yaml"
+    policy_path.write_text(yaml.safe_dump(policy))
     path = None
     if accounts is not None:
         path = tmp_path / "accounts.json"
         path.write_text(json.dumps({"data": {"accounts": accounts}}))
     args = argparse.Namespace(phase="premarket", now="2026-11-28T08:00:00-05:00", offline=True, dry_run=True,
                               account_state=str(cycle.ROOT / "state" / "account.json"),
-                              policy=str(cycle.ROOT / "config" / "policy.yaml"), moomoo_dir=None,
+                              policy=str(policy_path), moomoo_dir=None,
                               reporting=None, day1_end=False, accounts=str(path) if path else None)
     out = cycle.run_phase(args)
     assert out["accounts_preflight"]["status"] == status
     assert out["accounts_preflight"]["competition_account_exists"] is (status == "FOUND")
     saved = json.loads((tmp_path / "state" / "accounts_discovery.json").read_text())
     assert saved["status"] == status
-    assert out["account_pinned"] is False
+    assert out["account_pinned"] is False   # this test forces an unpinned temp policy

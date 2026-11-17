@@ -65,15 +65,17 @@ def finalize(sid):
     return out
 
 
-def run(label, template, message, budget, timeout_s, cap, abort_at=None):
+def run(label, template, message, budget, timeout_s, cap, abort_at=None, idem=None):
     before = spent()
     if before + budget > cap:
         raise SystemExit(f"credit cap: spent {before:.2f} + budget {budget} > {cap}")
     t0 = time.time()
+    # A fixed per-label key would replay the PREVIOUS release's session, whose skill snapshot
+    # collides with the updated template (same install name, two skill ids). Scope it per release.
     st, sess = api.call("POST", "/api/v1/forward/sessions", body={
         "identity_id": IDS["identity_id"], "template_id": IDS["templates"][template], "title": f"veto-test-{label}",
         "budget": {"type": "limit", "max_credit_cost": f"{budget:.2f}"},
-        "metadata": {"project": "veto", "test": label}}, idem=f"veto-sess-{label}")
+        "metadata": {"project": "veto", "test": label}}, idem=idem or f"veto-sess-{label}")
     if st >= 300:
         raise SystemExit(f"create failed {st}: {json.dumps(sess)[:500]}")
     sid = sess["id"]

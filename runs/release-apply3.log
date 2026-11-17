@@ -1,0 +1,11 @@
+{"run": "premarket", "status": "completed", "credits": 1.08}
+{"run": "preclear", "status": "completed", "credits": 0.41}
+{"run": "orb", "status": "completed", "credits": 1.19}
+{"run": "monitor", "status": "completed", "credits": 0.31}
+{"run": "swing", "status": "completed", "credits": 0.2}
+{"run": "flatten", "status": "completed", "credits": 0.23}
+{"run": "flatten-halfday", "status": "completed", "credits": 0.78}
+{"run": "postmortem", "status": "completed", "credits": 0.71}
+{"run": "stops", "status": "completed", "credits": 0.23}
+send failed 400: {"error": {"message": "skills \"skill_00vqonxtbzk74v1lqdoz\" and \"skill_00vqjosyflzwh8xt4n3e\" resolve to the same sandbox installation name \"veto-risk-gate\".", "type": "invalid_request_error"}, "request_id": "1e05fc86-935c-4ef4-8c95-2101f5008065", "type": "error"}
+APPLY_RC=1

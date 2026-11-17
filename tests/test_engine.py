@@ -5,6 +5,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import pytest
+import yaml
 
 import risk_gate
 from veto import data, ledger, shadow, sleeve_util as U
@@ -272,21 +273,25 @@ def test_cycle_premarket_fail_closed(tmp_path, monkeypatch):
     assert out["action"] == "NO_ACTION"
     assert out["n_may_send"] == 0
     assert out["trading_enabled"] is False
-    assert out["account_pinned"] is False
+    assert out["account_pinned"] is True    # user pinned 5830147; trading switch still off
     assert out["synthetic_data"] is True
 
 
 def test_cycle_orb_blocks_unpinned(tmp_path, monkeypatch):
     import cycle
     monkeypatch.setattr(ledger, "ROOT", tmp_path)
+    pol = yaml.safe_load((ROOT / "config" / "policy.yaml").read_text())
+    pol["accounts"]["competition_id"] = "PENDING_DISCOVERY"
+    policy_path = tmp_path / "policy.yaml"
+    policy_path.write_text(yaml.safe_dump(pol))
     args = cycle.argparse.Namespace(phase="orb", account_state=str(ROOT / "state" / "account.json"),
-                                    policy=str(ROOT / "config" / "policy.yaml"), now="2026-11-17T09:51:00-05:00",
+                                    policy=str(policy_path), now="2026-11-17T09:51:00-05:00",
                                     moomoo_dir=None, reporting=None, day1_end=False, offline=True, dry_run=True)
     out = cycle.run_phase(args)
     assert out["n_may_send"] == 0
     for v in out["verdicts"]:
         assert v["may_send"] is False
-        assert "R1" in v["failed_rules"]   # shipped policy account PENDING_DISCOVERY -> fail-closed
+        assert "R1" in v["failed_rules"]   # unpinned account -> fail-closed
 
 def test_zero_weight_sleeve_generates_nothing():
     pol = _policy()

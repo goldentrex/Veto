@@ -44,11 +44,22 @@ def sources(kind):
     return paths
 
 
+def sanitize_policy(blob):
+    # Cloud bundles always ship unpinned; the deploy operator pins the competition id.
+    text = re.sub(r'(?m)^  competition_id:.*$',
+                  '  competition_id: "PENDING_DISCOVERY"  # sanitized bundle; pin at deploy',
+                  blob.decode())
+    return text.encode()
+
+
 def contents(name):
     skill = ROOT / "skills" / name / "SKILL.md"
     entries = {"SKILL.md": skill.read_bytes()}
     for path in sources(CUSTOM[name]):
         entries["runtime/" + path.relative_to(ROOT).as_posix()] = path.read_bytes()
+    key = "runtime/config/policy.yaml"
+    if key in entries:
+        entries[key] = sanitize_policy(entries[key])
     return entries
 
 
@@ -66,8 +77,9 @@ def validate(name, entries):
     if len(parts[2].splitlines()) >= 500 or "TODO:" in text:
         raise ValueError(f"{name}: unfinished or excessive instructions")
     policy = yaml.safe_load(entries["runtime/config/policy.yaml"])
-    if policy["trading_enabled"] is not False or policy["accounts"]["competition_id"] != "PENDING_DISCOVERY":
-        raise ValueError(f"{name}: bundled policy must be disabled and unpinned")
+    cid = str(policy["accounts"]["competition_id"])
+    if policy["trading_enabled"] is not False or not (cid == "PENDING_DISCOVERY" or re.fullmatch(r"\d+", cid)):
+        raise ValueError(f"{name}: bundled policy must be disabled; account unpinned or user-pinned numeric id")
     if sum(map(len, entries.values())) > MAX_BYTES:
         raise ValueError(f"{name}: package exceeds 50 MB")
     for entry in entries:

@@ -47,7 +47,7 @@ def test_extracted_package_runs_without_repo(name, tmp_path):
     if kind == "judge":
         assert output["recommendation"]["action"] in ("none", "veto", "downsize")
     elif kind == "gate":
-        assert output["competition_id"] == "PENDING_DISCOVERY"
+        assert output["competition_id"] == "PENDING_DISCOVERY"  # bundles ship sanitized; pin at deploy
         assert output["trading_enabled"] is False
     else:
         assert output["n_may_send"] == 0

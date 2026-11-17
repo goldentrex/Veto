@@ -265,7 +265,8 @@ def _lesson_check(ids: dict, commit: str, cap: float) -> dict:
                                          capture_output=True, check=True).stdout).hexdigest()
     msg = (f"{_bootstrap(commit)} && cd /data/workspace/veto && sha256sum state/lessons.md && wc -l state/lessons.md. "
            'Then print only compact JSON: {"sha256": "<the hash>", "lines": <n>}. Never place a broker order.')
-    rec = qs.run("release-lesson-visibility", "veto-desk-chief-lite", msg, LESSON_BUDGET, 300, cap)
+    rec = qs.run("release-lesson-visibility", "veto-desk-chief-lite", msg, LESSON_BUDGET, 300, cap,
+                 idem=f"veto-sess-release-lesson-visibility-{commit}")
     rec["expected_sha256"] = want
     rec["lesson_visibility"] = "PASS" if want in re.findall(r"[0-9a-f]{64}", rec.get("final_message") or "") else "FAIL"
     print(json.dumps({"run": "release-lesson-visibility", "status": rec["status"],
@@ -298,7 +299,7 @@ def _test_runs(ids: dict, sch: dict, cap: float) -> list:
         "armed, reviews, separation_checks, fan_out_count, guard_verdicts.")
     records.append(_lesson_check(ids, commit, cap))
     rec = qs.run("release-fanout-probe", "veto-desk-chief", probe_msg, FANOUT_CEILING, 900, cap,
-                 abort_at=FANOUT_CEILING)
+                 abort_at=FANOUT_CEILING, idem=f"veto-sess-release-fanout-probe-{commit}")
     rec["ceiling_credits"] = FANOUT_CEILING
     records.append(rec)
     print(json.dumps({"run": "release-fanout-probe", "status": rec["status"],

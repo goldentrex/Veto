@@ -84,7 +84,7 @@ tournament:
 
 accounts:
   market: "US"
-  competition_id: "PENDING_DISCOVERY"     # not in sim_trade_account_list on 2026-11-16 12:40 ET; READ-ONLY
+  competition_id: "5830147"               # "Moomoo x Qoder AI Paper Trading Agent Challenge", $100,000; verified via API + app, user pinned 2026-11-17 ~11:45 SGT
   practice_id: "5297175"                  # "US Margin Account [Paper Trading]", market_id 100, $1,000,000
   practice_market_id: 100
   competition_market_id: 100

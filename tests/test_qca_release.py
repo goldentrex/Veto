@@ -206,17 +206,44 @@ def test_post_apply_tests_wire_lesson_check_and_ceiling_probe(monkeypatch, capsy
     seen = []
     monkeypatch.setattr(rel.qsch, "run_once",
                         lambda key, sid, timeout, cap: {"label": key, "status": "completed", "total_credits": 0.1})
-    def fake_run(label, template, msg, budget, timeout, cap, abort_at=None):
-        seen.append((label, budget, abort_at))
+    def fake_run(label, template, msg, budget, timeout, cap, abort_at=None, idem=None):
+        seen.append((label, budget, abort_at, idem))
         return {"label": label, "status": "idle", "total_credits": 1.0, "final_message": "",
                 "aborted_ceiling": False}
     monkeypatch.setattr(rel.qs, "run", fake_run)
     ids = {"schedules": {"premarket": "sch1"}}
     sch = {"premarket": {"create": {"execution": {"timeout_ms": 60000}}}}
     rel._test_runs(ids, sch, 150.0)
-    assert ("release-lesson-visibility", rel.LESSON_BUDGET, None) in seen
-    assert ("release-fanout-probe", rel.FANOUT_CEILING, rel.FANOUT_CEILING) in seen
+    commit = rel.head_commit()
+    assert ("release-lesson-visibility", rel.LESSON_BUDGET, None,
+            f"veto-sess-release-lesson-visibility-{commit}") in seen
+    assert ("release-fanout-probe", rel.FANOUT_CEILING, rel.FANOUT_CEILING,
+            f"veto-sess-release-fanout-probe-{commit}") in seen
     capsys.readouterr()
+
+
+def test_session_idem_is_release_scoped_not_replayed(tmp_path, monkeypatch):
+    # A fixed per-label key replays the previous release's session; its stale skill snapshot
+    # then collides with the updated template (400: same sandbox installation name).
+    monkeypatch.setattr(qs, "LEDGER", tmp_path / "ledger.jsonl")
+    seen = []
+    def fake(method, path, body=None, idem=None, **kw):
+        if method == "POST" and path == "/api/v1/forward/sessions":
+            seen.append(idem)
+            return 200, {"id": "sess1"}
+        if path.endswith("/events") and method == "POST":
+            return 200, {}
+        if method == "GET" and path == "/api/v1/forward/sessions/sess1":
+            return 200, {"status": "terminated", "usage": {"total_credits": 0.1}}
+        return 200, {"data": [], "has_more": False}
+    monkeypatch.setattr(qs.api, "call", fake)
+    monkeypatch.setattr(qs.time, "sleep", lambda *_: None)
+    qs.run("release-lesson-visibility", "veto-desk-chief-lite", "hi", 1.0, 30, 150.0,
+           idem="veto-sess-release-lesson-visibility-abc1234")
+    qs.run("release-lesson-visibility", "veto-desk-chief-lite", "hi", 1.0, 30, 150.0,
+           idem="veto-sess-release-lesson-visibility-def5678")
+    assert seen == ["veto-sess-release-lesson-visibility-abc1234",
+                    "veto-sess-release-lesson-visibility-def5678"]
 
 
 def test_source_upload_uses_singular_file_field(tmp_path, monkeypatch, built):
