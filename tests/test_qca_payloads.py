@@ -132,6 +132,20 @@ def test_orb_phase_has_no_fanout_and_preclear_records_reviews(built):
     assert "No analyst or red-team call" in orb and "scripts/preclear.py review" in pre
 
 
+def test_orb_and_stops_use_bounded_no_exploration_fast_path(built):
+    schedules = built[1]
+    assert schedules["orb"]["create"]["execution"]["timeout_ms"] == 600000
+    assert schedules["stops"]["create"]["execution"]["timeout_ms"] == 300000
+    for phase in ("orb", "stops"):
+        msg = schedules[phase]["create"]["initial_events"][0]["content"]
+        assert "without exploratory Read, grep, ls, source inspection" in msg
+        assert "in one tool round" in msg and "in parallel" in msg
+        assert f"broker_bridge.py symbols {phase} @/tmp/positions.json" in msg
+        assert "quote_stock_quote exactly once" in msg
+        assert "<PIN>" not in msg
+        assert msg.index("broker_bridge.py symbols") < msg.index(f"scripts/cycle.py --phase {phase}")
+
+
 def test_written_files_match_build(built):
     for name, t in built[0].items():
         on_disk = json.loads((qp.OUT / f"{name}.template.json").read_text())

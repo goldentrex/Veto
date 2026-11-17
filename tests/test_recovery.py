@@ -1,4 +1,6 @@
 """H2: stateless recovery from broker positions + order history remarks."""
+import json
+import shutil
 from datetime import datetime
 
 import pytest
@@ -203,3 +205,27 @@ def test_broker_snapshot_rejects_failed_or_paginated_reads(tmp_path, monkeypatch
         broker_bridge.write_snapshot(tmp_path, ACC, 999.0, positions, bad, funds)
     with pytest.raises(ValueError, match="successful raw"):
         broker_bridge.write_snapshot(tmp_path, ACC, 999.0, {"ret_code": -1}, orders, funds)
+
+
+def test_cloud_phase_quote_symbols_are_deterministic(tmp_path):
+    (tmp_path / "config").mkdir()
+    (tmp_path / "state" / "preclear").mkdir(parents=True)
+    shutil.copy(ROOT / "config" / "universe.yaml", tmp_path / "config" / "universe.yaml")
+    shutil.copy(ROOT / "config" / "policy.yaml", tmp_path / "config" / "policy.yaml")
+    (tmp_path / "state" / "preclear" / "2026-11-18.json").write_text(json.dumps({"intents": [
+        {"symbol": "INTU", "status": "ARMED", "would_trigger": None},
+        {"symbol": "CSCO", "status": "EXPIRED", "would_trigger": None},
+    ]}))
+    (tmp_path / "state" / "stops.json").write_text(json.dumps([
+        {"symbol": "US.XLK", "stop_price": 100.0},
+    ]))
+    positions = {"ret_code": 0, "data": {"positions": [{"code": "US.ADBE"}]}}
+    now = datetime(2026, 11, 18, 10, 0, tzinfo=vcal.ET)
+
+    orb = broker_bridge.quote_symbols("orb", positions, now=now, root=tmp_path)
+    assert orb[:3] == ["US.NVDA", "US.AMD", "US.AVGO"]
+    assert "US.ADBE" in orb and "US.INTU" in orb and "US.VIX" in orb
+    assert len(orb) == len(set(orb))
+    assert broker_bridge.quote_symbols("stops", positions, now=now, root=tmp_path) == [
+        "US.ADBE", "US.INTU", "US.XLK"
+    ]

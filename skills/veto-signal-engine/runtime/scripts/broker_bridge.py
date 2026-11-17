@@ -19,6 +19,8 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
+import yaml
+
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from veto import execution, calendar as vcal   # noqa: E402
 
@@ -109,6 +111,49 @@ def write_snapshot(directory, account_id, observed_at, positions, orders, funds)
     return meta
 
 
+def quote_symbols(phase, positions, now=None, root=None):
+    root = Path(root or ROOT)
+    now = now or datetime.now(timezone.utc)
+    et_date = vcal.to_et(now).date().isoformat()
+    codes = []
+
+    def add(value):
+        code = str(value or "").split(".")[-1].upper()
+        if code and code not in codes:
+            codes.append(code)
+
+    if phase == "orb":
+        universe = yaml.safe_load((root / "config" / "universe.yaml").read_text())
+        policy = yaml.safe_load((root / "config" / "policy.yaml").read_text())
+        for row in universe.get("leaders", []):
+            add(row.get("symbol"))
+        for code in policy.get("sleeves", {}).get("B", {}).get("symbols", []):
+            add(code)
+        add("QQQ")
+        add("VIX")
+    elif phase != "stops":
+        raise ValueError("quote symbols are only defined for orb and stops")
+
+    for position in _unwrap(positions, "positions"):
+        add(position.get("code") or position.get("symbol"))
+
+    preclear = root / "state" / "preclear" / f"{et_date}.json"
+    if preclear.exists():
+        doc = json.loads(preclear.read_text())
+        for intent in doc.get("intents", []):
+            if intent.get("status") in ("ARMED", "VETOED") and intent.get("would_trigger") is None:
+                add(intent.get("symbol"))
+
+    if phase == "stops":
+        stops = root / "state" / "stops.json"
+        if stops.exists():
+            for stop in json.loads(stops.read_text()):
+                add(stop.get("symbol"))
+        if not codes:
+            add("SPY")
+    return [f"US.{code}" for code in codes]
+
+
 def rehearsal_log(event, log_dir=None):
     et_date = vcal.to_et(datetime.now(timezone.utc)).date().isoformat()
     path = Path(log_dir or ROOT / "runs" / et_date) / "rehearsal.jsonl"
@@ -133,6 +178,9 @@ def main(argv=None):
     snap.add_argument("--observed-at", type=float, required=True)
     snap.add_argument("--directory", default=str(ROOT / "state" / "broker"))
     sub.add_parser("check")
+    symbols = sub.add_parser("symbols")
+    symbols.add_argument("phase", choices=("orb", "stops"))
+    symbols.add_argument("positions")
     s = sub.add_parser("submitted"); s.add_argument("key"); s.add_argument("response")
     i = sub.add_parser("ingest"); i.add_argument("history"); i.add_argument("positions")
     i.add_argument("--order-list-error", default=None)
@@ -146,6 +194,8 @@ def main(argv=None):
                              _load(a.positions), _load(a.history), _load(a.funds))
     elif a.cmd == "check":
         _, _, out = load_snapshot(ROOT / "state" / "broker", a.account)
+    elif a.cmd == "symbols":
+        out = {"symbols": quote_symbols(a.phase, _load(a.positions))}
     elif a.cmd == "outbox":
         _, _, freshness = load_snapshot(ROOT / "state" / "broker", a.account)
         calls = book.outbox(a.market_id)

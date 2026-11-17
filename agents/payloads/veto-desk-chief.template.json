@@ -818,17 +818,17 @@
  "skills": [
   {
    "type": "custom",
-   "skill_id": "skill_00vrigijvgj5s7qg4kv7",
+   "skill_id": "skill_00vsdrdqme58g9npo2kl",
    "enabled": true
   },
   {
    "type": "custom",
-   "skill_id": "skill_00vrigjydgh6oob1z1lc",
+   "skill_id": "skill_00vsdrf0h0vep9hpxa73",
    "enabled": true
   },
   {
    "type": "custom",
-   "skill_id": "skill_00vrigkqvt728mv60gzw",
+   "skill_id": "skill_00vsdrfvm8ohsq5kf9rg",
    "enabled": true
   }
  ],
@@ -838,7 +838,7 @@
   }
  },
  "files": {
-  "file_00vrigld7widc0ispzii": {
+  "file_00vse05qe0o3l0b2mbw5": {
    "enabled": true
   }
  },
@@ -848,7 +848,7 @@
  "metadata": {
   "project": "veto",
   "policy_version": "v1.4",
-  "source_commit": "6c74540",
+  "source_commit": "f3c7bf0",
   "autonomy_stage": "1",
   "deployment_status": "MANUAL_ONLY_TRADING_DISABLED"
  },

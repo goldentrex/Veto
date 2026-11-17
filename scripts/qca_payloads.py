@@ -143,6 +143,30 @@ def template(name: str) -> dict:
 def phase_prompt(phase: str, entry: dict | None = None) -> str:
     entry = entry or {}
     pre, acct, extra = "", "", " --broker state/broker --quotes /tmp/quotes.json"
+    if phase in ("orb", "stops"):
+        pin = str(POLICY.get("accounts", {}).get("competition_id"))
+        cycle = (f"cd /data/workspace/veto && python3 scripts/cycle.py --phase {phase} "
+                 f"--account-state state/account.json{extra}")
+        orb = ("No analyst or red-team call in this phase: the script checks pre-cleared intents on closed bars; "
+               "hand only TRIGGERED intents with may_send to veto-guard. ") if phase == "orb" else ""
+        return (
+            f"VETO scheduled phase: {phase}. Execute the following fast path in order without exploratory Read, "
+            f"grep, ls, source inspection, or commentary between steps. (1) Run only this bootstrap command: "
+            f"{BOOTSTRAP}. (2) Target only paper account {pin}; do not discover or substitute another account. "
+            f"Record fetch_start as the current Unix time and, in one tool round, call sim_trade_position_list, "
+            f"sim_trade_history_order_list (all pages), and sim_trade_cash_info for account {pin} in parallel. "
+            f"Immediately write the untouched successful raw responses to /tmp/positions.json, /tmp/orders.json, "
+            f"and /tmp/funds.json. (3) Run `cd /data/workspace/veto && python3 scripts/broker_bridge.py "
+            f"--account {pin} snapshot @/tmp/positions.json @/tmp/orders.json @/tmp/funds.json "
+            f"--observed-at <fetch_start>`. (4) Run `cd /data/workspace/veto && python3 "
+            f"scripts/broker_bridge.py symbols {phase} @/tmp/positions.json`; use only its `symbols` JSON field as "
+            f"the complete quote set. Call quote_stock_quote exactly once for those symbols and immediately write "
+            f"the untouched raw response to /tmp/quotes.json. Do not inspect code to confirm these instructions. "
+            f"If any broker read, pagination, account check, snapshot, symbol selection, or quote validation fails, "
+            f"report HOLD and stop; never refresh a timestamp or invent data. {orb}(5) Immediately run `{cycle}`. "
+            f"The script refuses on holidays and outside the competition window; if it prints NO_ACTION, stop there. "
+            f"Always report accounts_preflight when present and print compact JSON only."
+        )
     broker = ("Before the cycle, run risk_gate.py --print-config and use its pinned competition_id only. "
               "Record fetch_start = current Unix time, then call sim_trade_position_list, "
               "sim_trade_history_order_list (all pages), and sim_trade_cash_info for that exact paper account; "
@@ -167,9 +191,6 @@ def phase_prompt(phase: str, entry: dict | None = None) -> str:
                "challenger never decides). Record each verdict with its full JSON: python3 scripts/preclear.py "
                "review --id <ID> --by chart_analyst|flow_analyst|red_team --verdict CLEAR|DOWNSIZE|VETO "
                "[--qty N] --output '<reviewer JSON>' --note '...'. The code committee combines them at trigger. ")
-    elif phase == "orb":
-        pre = ("No analyst or red-team call in this phase: the script checks pre-cleared intents on closed bars; "
-               "hand only TRIGGERED intents with may_send to veto-guard. ")
     if entry.get("flatten_scope") == "all":
         extra += " --flatten-scope all"
     return (f"VETO scheduled phase: {phase}. Follow your system prompt. {broker}{pre}Start with: "

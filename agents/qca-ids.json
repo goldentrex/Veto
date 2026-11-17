@@ -1,28 +1,28 @@
 {
- "note": "Released content 2cbd874458dd25e3 (commit 6c74540, informational) via scripts/qca_release.py --apply on 2026-11-17; all schedules manual; trading disabled.",
+ "note": "Released content 084caa593dfa14f9 (commit f3c7bf0, informational) via scripts/qca_release.py --apply on 2026-11-17; all schedules manual; trading disabled.",
  "deployment_status": "RELEASED_MANUAL_TRADING_DISABLED",
  "deployed_source_file": {
-  "id": "file_00vrigld7widc0ispzii",
-  "commit": "6c74540",
-  "content_hash": "2cbd874458dd25e37d44917f2d64b0290228d547f5bf21762e4c0c2124e20904",
+  "id": "file_00vse05qe0o3l0b2mbw5",
+  "commit": "f3c7bf0",
+  "content_hash": "084caa593dfa14f9ed74d7cd2fccb770fdf1a3de855c20b3d7a251d6de492aef",
   "policy_version": "v1.4"
  },
  "identity_id": "idn_64deb1b25f2db2d259417839",
  "environment_id": "env_00vp043td53408zps5c8",
  "moomoo_oauth_vault_id": "vault_00volylzu6cqo7jtat7a",
  "source_file": {
-  "id": "file_00vrigld7widc0ispzii",
-  "name": "veto-src-2cbd874458dd25e3.b64.txt",
-  "commit": "6c74540",
-  "content_hash": "2cbd874458dd25e37d44917f2d64b0290228d547f5bf21762e4c0c2124e20904"
+  "id": "file_00vse05qe0o3l0b2mbw5",
+  "name": "veto-src-084caa593dfa14f9.b64.txt",
+  "commit": "f3c7bf0",
+  "content_hash": "084caa593dfa14f9ed74d7cd2fccb770fdf1a3de855c20b3d7a251d6de492aef"
  },
  "skills": {
-  "veto-order-guard": "skill_00vrigkb7fitcfw1xaqd",
-  "veto-post-mortem": "skill_00vrigkqvt728mv60gzw",
-  "veto-red-team-checklist": "skill_00vrigjdu94apuj98q2t",
-  "veto-regime-radar": "skill_00vrigijvgj5s7qg4kv7",
-  "veto-risk-gate": "skill_00vrigjydgh6oob1z1lc",
-  "veto-signal-engine": "skill_00vrigj299h4x6isfsz9"
+  "veto-order-guard": "skill_00vsdrfhedc00zjz22am",
+  "veto-post-mortem": "skill_00vsdrfvm8ohsq5kf9rg",
+  "veto-red-team-checklist": "skill_00vsdremll340uuy9qee",
+  "veto-regime-radar": "skill_00vsdrdqme58g9npo2kl",
+  "veto-risk-gate": "skill_00vsdrf0h0vep9hpxa73",
+  "veto-signal-engine": "skill_00vsdre51t14weenz56y"
  },
  "templates": {
   "veto-analyst": "tmpl_a884aef298c140baf9a1c491",
