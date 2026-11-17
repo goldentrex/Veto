@@ -22,10 +22,48 @@ RULE_IDS = [f"R{i}" for i in range(1, 21)]
 DEFAULT_POLICY_PATH = Path(__file__).resolve().parent.parent / "config" / "policy.yaml"
 
 
-def load_policy(path=None):
+def load_policy(path=None, session_pnls=None):
     p = Path(path) if path else DEFAULT_POLICY_PATH
     with open(p) as fh:
-        return yaml.safe_load(fh)
+        policy = yaml.safe_load(fh)
+    from veto import step as vstep
+    if session_pnls is None:
+        session_pnls = [v for _, v in vstep.session_pnl_series()]
+    return apply_risk_tier(policy, vstep.earn_multiplier(session_pnls, policy))
+
+
+def apply_risk_tier(policy, step_mult):
+    """D6: resolve risk_tier + earn-the-size step into the effective limits. Pure.
+
+    Only R7 (A/C risk per trade), R8 heat and R10 daily halt/flatten change with the tier.
+    Sleeve E, R3 single-symbol, R9 gross, R11 drawdown and R5 order counts never change.
+    The step multiplier scales risk per trade only; R11/R12 halving still applies on top.
+    The agent never sets risk_tier — it is a user-only switch in policy.yaml.
+    """
+    tier = policy.get("risk_tier", "conservative")
+    tiers = policy.get("risk_tiers") or {}
+    if tier not in tiers:
+        raise ValueError(f"unknown risk_tier {tier!r}; expected one of {sorted(tiers)}")
+    t = tiers[tier]
+    p = dict(policy)
+    p["risk"] = {k: (dict(v) if isinstance(v, dict) else v) for k, v in policy["risk"].items()}
+    p["sleeves"] = {k: (dict(v) if isinstance(v, dict) else v) for k, v in policy.get("sleeves", {}).items()}
+    mult = float(step_mult)
+    if not 0 < mult <= 1:
+        raise ValueError(f"earn-the-size multiplier must be in (0, 1], got {mult}")
+    r7 = dict(p["risk"]["R7"])
+    r7["risk_per_trade_pct"] = {**r7.get("risk_per_trade_pct", {}),
+                                **{s: float(v) * mult for s, v in t["risk_per_trade_pct"].items()}}
+    p["risk"]["R7"] = r7
+    p["risk"]["R8"] = {**p["risk"]["R8"], "portfolio_heat_max_pct": float(t["portfolio_heat_max_pct"])}
+    p["risk"]["R10"] = {**p["risk"]["R10"], "daily_loss_halt_pct": float(t["daily_loss_halt_pct"]),
+                        "daily_loss_flatten_pct": float(t["daily_loss_flatten_pct"])}
+    for s, v in t["risk_per_trade_pct"].items():
+        if s in p["sleeves"]:
+            p["sleeves"][s] = {**p["sleeves"][s], "risk_per_trade_pct": float(v) * mult}
+    p["risk_tier_active"] = tier
+    p["earn_step"] = mult
+    return p
 
 
 def _f(x, default=None):
@@ -698,6 +736,8 @@ def print_config(policy):
     return {
         "policy_version": policy.get("version"),
         "trading_enabled": policy.get("trading_enabled"),
+        "risk_tier": policy.get("risk_tier_active", policy.get("risk_tier", "conservative")),
+        "earn_step": policy.get("earn_step"),
         "stop_orders_supported": policy.get("stop_orders_supported"),
         "competition_id": acc.get("competition_id"),
         "practice_id": acc.get("practice_id"),

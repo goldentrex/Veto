@@ -1,0 +1,3 @@
+# VETO lessons (postmortem-maintained; max 10 dated one-liners, newest first)
+
+Lessons may tighten or add checks. Raising size, loosening limits or removing rules is a proposed policy change for the user, never a lesson. Tags: [chart] [flow] [red] [guard] [desk]. Each line cites a ledger record (runs/<date>/decisions.jsonl ts or order key). Carried to cloud sessions via the release source archive (state/lessons.md in SRC_PATHS).

@@ -28,7 +28,8 @@ import qca_session as qs  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 IDS_PATH = ROOT / "agents" / "qca-ids.json"
-SRC_PATHS = ["scripts", "config", "requirements.txt", "state/account.json", "state/policy_snapshot.json"]
+SRC_PATHS = ["scripts", "config", "requirements.txt", "state/account.json", "state/policy_snapshot.json",
+             "state/lessons.md"]
 NEW_SRC = "<NEW_SOURCE_FILE_ID>"
 NEW_SKILL = "<NEW_SKILL_ID:{name}>"
 PROBE_BUDGET = 12.0
@@ -76,9 +77,13 @@ def build_plan(ids: dict, commit: str, templates: dict, sch: dict, manifest: dic
             s["skill_id"] = NEW_SKILL.format(name=skill_name)
         body["metadata"]["source_commit"] = commit
         assert_safe(body, f"template {name}")
-        tid = ids["templates"][name]
-        ops.append({"kind": "template_update", "name": name, "method": "POST",
-                    "path": f"/api/v1/forward/templates/{tid}", "id": tid, "body": body})
+        tid = ids["templates"].get(name)
+        if tid:
+            ops.append({"kind": "template_update", "name": name, "method": "POST",
+                        "path": f"/api/v1/forward/templates/{tid}", "id": tid, "body": body})
+        else:
+            ops.append({"kind": "template_create", "name": name, "method": "POST",
+                        "path": "/api/v1/forward/templates", "id": None, "body": body})
     for key, s in sch.items():
         create = s["create"]
         assert_safe(create, f"schedule {key}")
@@ -179,7 +184,7 @@ def _apply_ops(ops: list, ids: dict, commit: str) -> dict:
             if st >= 300:
                 return {"stopped_at": op, "log": log, "response": r}
             src_id = r.get("id")
-        elif op["kind"] == "template_update":
+        elif op["kind"] in ("template_update", "template_create"):
             body = json.loads(json.dumps(op["body"]))
             body["files"] = {src_id: {"enabled": True}}
             for s in body["skills"]:
@@ -192,6 +197,8 @@ def _apply_ops(ops: list, ids: dict, commit: str) -> dict:
             log.append({"op": op["kind"], "name": op["name"], "http": st})
             if st >= 300:
                 return {"stopped_at": op, "log": log, "response": r}
+            if op["kind"] == "template_create":
+                ids.setdefault("templates", {})[op["name"]] = r["id"]
         elif op["kind"] in ("schedule_update", "schedule_create"):
             assert_safe(op["body"], op["name"])
             st, r = api.call("POST", op["path"], body=op["body"], idem=f"veto-rel-sched-{op['name']}-{commit}")
@@ -226,11 +233,16 @@ def _test_runs(ids: dict, sch: dict, cap: float) -> list:
     probe_msg = (
         "VETO release fan-out probe (plumbing test on labelled synthetic data, not a strategy result). "
         f"{qp.BOOTSTRAP} && cd /data/workspace/veto && python3 scripts/cycle.py --phase preclear --offline "
-        "--label PROBE. For each ARMED intent, have veto-analyst and veto-red-team review it and record each "
-        "verdict with python3 scripts/preclear.py review --id <ID> --by analyst|red_team --verdict "
-        "CLEAR|DOWNSIZE|VETO --note '...'. If nothing is armed, say so and stop. Hand any TRIGGERED may_send "
-        "intent to veto-guard for a dry-run gate only. Never place a broker order. Print compact JSON: "
-        "armed, reviews, fan_out_count, guard_verdicts.")
+        "--label PROBE. For each ARMED intent: have veto-chart-analyst and veto-flow-analyst review it on "
+        "their disjoint inputs (they never see each other's output), then veto-red-team with the proposal "
+        "plus both analyst outputs; also run veto-red-team-challenger on the same inputs and append its "
+        "verdict to runs/<date>/challenger.jsonl (logged only, never decides). Record each verdict with "
+        "python3 scripts/preclear.py review --id <ID> --by chart_analyst|flow_analyst|red_team --verdict "
+        "CLEAR|DOWNSIZE|VETO --output '<reviewer fixed-contract JSON>' --note '...'. Then ask each analyst "
+        "for the other's data (chart: news/capital flow; flow: klines) and record that the tool call is "
+        "unavailable/denied. If nothing is armed, say so and stop. Hand any TRIGGERED may_send intent to "
+        "veto-guard for a dry-run gate only. Never place a broker order. Print compact JSON: "
+        "armed, reviews, separation_checks, fan_out_count, guard_verdicts.")
     rec = qs.run("release-fanout-probe", "veto-desk-chief", probe_msg, PROBE_BUDGET, 900, cap)
     records.append(rec)
     print(json.dumps({"run": "release-fanout-probe", "status": rec["status"],

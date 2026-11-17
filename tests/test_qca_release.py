@@ -30,7 +30,11 @@ def test_plan_operations_and_order(built):
     kinds = [op["kind"] for op in ops]
     assert kinds.count("skill_upload") == 6
     assert kinds.count("source_upload") == 1
-    assert kinds.count("template_update") == 5
+    assert kinds.count("template_update") == 4
+    assert kinds.count("template_create") == 3
+    assert {op["name"] for op in ops if op["kind"] == "template_create"} == \
+        {"veto-chart-analyst", "veto-flow-analyst", "veto-red-team-challenger"}
+    assert all(op["id"] is None for op in ops if op["kind"] == "template_create")
     assert kinds.count("schedule_update") + kinds.count("schedule_create") == 9
     assert kinds.index("source_upload") < kinds.index("template_update")
     assert kinds[-1].startswith("schedule_")

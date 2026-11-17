@@ -28,6 +28,8 @@ def sources(kind):
     paths = [ROOT / "config" / "policy.yaml", ROOT / "requirements.txt"]
     if kind == "gate":
         paths.append(ROOT / "scripts" / "risk_gate.py")
+        paths += [ROOT / "scripts" / "veto" / "__init__.py", ROOT / "scripts" / "veto" / "step.py",
+                  ROOT / "scripts" / "veto" / "calendar.py"]
     elif kind == "judge":
         paths += [ROOT / "scripts" / "fastjudge.py", ROOT / "scripts" / "veto" / "__init__.py",
                   ROOT / "scripts" / "veto" / "ledger.py"]

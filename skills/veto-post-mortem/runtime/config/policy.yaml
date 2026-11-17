@@ -1,10 +1,14 @@
-# VETO policy — version v1.3
+# VETO policy — version v1.4
 # Every threshold from WINNING_PLAN.md sections 3.2-3.4. Deterministic gate reads this file.
 # Code computes; LLMs judge. Judgment may only veto/downsize, never upsize.
 # Ships with trading_enabled=false and stop_orders_supported=false (CONFIRMED: market+limit only).
 
-version: "v1.3"
+version: "v1.4"
 changelog:
+  - version: "v1.4"
+    date: "2026-11-17"
+    change: "Desk v2 (prompt 05): analyst split into veto-chart-analyst / veto-flow-analyst with disjoint tool sets; code combination rule in scripts/veto/committee.py (thresholds below); risk_tier switch (default conservative = v1.3 numbers) with earn-the-size stepping; red-team challenger (logging only); scorecards and lessons. Sleeve weights, R1-R20 structure and all v1.3 limits unchanged at the conservative tier."
+    reason: "Agents that read the same data mostly agree: disjoint inputs instead of different personalities. risk_on is a user-only switch; the agent never changes tier. Challenger promotion is a user-only one-line config change (tournament.promoted)."
   - version: "v1.3"
     date: "2026-11-17"
     change: "K1/K2/C decisions: A 1.0->0.5 on the wider S&P100+leaders universe (config/universe.yaml groups.orb_wide, preclear.max_armed 10->20); C 1.0->0.5; new sleeve E (ETF relative-strength core) weight 1.0; ORB live run moved 09:46->09:51 ET so the first post-range bar is closed. R3/R8/R9 unchanged; E is subject to them."
@@ -26,6 +30,57 @@ stop_orders_supported: false      # CONFIRMED live 2026-11-16: sim_trade_input_o
 stop_poll_interval_minutes: 5     # soft stops polled by the `stops` phase
 paper_only: true
 allowed_asset_classes: ["stock", "etf"]   # no options in v1, no crypto, no futures
+
+# ---------------------------------------------------------------------------
+# D6 risk tiers (USER-ONLY switch; the agent never changes risk_tier).
+# conservative reproduces the v1.3 numbers exactly. Sleeve E, single-symbol (R3),
+# gross (R9), drawdown (R11) and order-count (R5) limits do not change with tier.
+# ---------------------------------------------------------------------------
+risk_tier: conservative
+risk_tiers:
+  conservative:
+    risk_per_trade_pct: {A: 0.25, C: 0.5}
+    portfolio_heat_max_pct: 3.0
+    daily_loss_halt_pct: -1.0
+    daily_loss_flatten_pct: -1.5
+  risk_on:
+    risk_per_trade_pct: {A: 0.5, C: 1.0}
+    portfolio_heat_max_pct: 6.0
+    daily_loss_halt_pct: -1.5
+    daily_loss_flatten_pct: -2.0
+# Earn-the-size stepping inside either tier: start at 0.5x the tier's risk per trade,
+# step to 1.0x after 2 consecutive profitable sessions, back to 0.5x after any losing
+# session. R11/R12 halving still applies on top. Step state is rebuilt every load from
+# the runs ledger (marks.jsonl session P&L) / order ledger, never from a local step file.
+earn_the_size:
+  enabled: true
+  start_multiplier: 0.5
+  full_multiplier: 1.0
+  winning_sessions_to_step_up: 2
+
+# ---------------------------------------------------------------------------
+# D1/D5 committee: code combination of the two analysts + red team (not a vote, not an LLM).
+# Proceed to the gate only if chart score >= chart_min_score AND flow score >= flow_min_score
+# AND neither says "disagree" AND red team keeps. Flow score 0 with "no view" downsizes by
+# half instead of blocking. Any missing/malformed output => HOLD.
+# adaptive (D5, OFF by default): tighten an analyst's min score by 1 when its scorecard
+# shows rank corr <= 0 with n >= adaptive_min_n. It can only make approval harder.
+# ---------------------------------------------------------------------------
+committee:
+  chart_min_score: 2
+  flow_min_score: 1
+  no_view_half_size: true
+  applies_to_sleeves: ["A"]     # LLM-reviewed entries; C/E/core_beta stay deterministic code
+  adaptive: false
+  adaptive_min_n: 20
+  adaptive_rank_corr_max: 0.0
+
+# D4 champion/challenger: challenger output is logged and scored, never affects a decision.
+# promoted is USER-ONLY (one-line change); code never writes it.
+tournament:
+  enabled: true
+  challengers: {red_team: "veto-red-team-challenger"}
+  promoted: null
 
 accounts:
   market: "US"

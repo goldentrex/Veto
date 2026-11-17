@@ -231,3 +231,20 @@ on all other templates; the CLI is the local alternative. Neither is installed t
 - K5 shared state: flatten-halfday needs only broker JSON + packaged config; everything else still depends
   on local files (see DAY1B_REPORT). Default: no autonomous cron until durable shared state exists.
 - K6 deck: skeleton only, blanks for unproduced competition numbers. Default: no slides rendered today.
+
+## Prompt 05 — agent desk v2 (D1–D7, Nov 17)
+- D1 committee scope: applies to sleeve A entries and any proposal carrying meta.committee outputs;
+  C/E/core stay deterministic code. Default: policy committee.applies_to_sleeves ["A"]; preclear arming
+  is exempt (reviews come after arming; the committee combines at trigger); rehearsal probes exempt.
+- D1 require_review=false (backtest/test mode) skips the committee entirely. Default: kept for the
+  top_n/backtest-faithful tests; live policy has require_review true.
+- D1 fan-out cap: unchanged 6/day; now also enforced in code at review time (preclear doc review_cap).
+  Projection 184.8/day high < 225 → no intent cut. Real fan-out measurement NOT RUN (cloud stale).
+- D1 challenger model: gfmodel (GLM-5.3-Flash, 0.1x) vs champion dfmodel (DeepSeek-Flash, 0.1x) —
+  different family, same price factor. Default: cheapest different-family model in docs/qca-models.json.
+- D3 lessons persistence: release source archive (state/lessons.md added to SRC_PATHS). Default: no
+  broker-independent store built; cloud visibility test NOT RUN until release applied.
+- D6 earn-step source: runs/<date>/marks.jsonl last veto P&L per session (REPLAY points only for dates
+  with no live point), fallback orders.json realized per ET date. Default: never a local step file.
+- D6 tier backtest: linear risk rescale of committed real-data sleeve series (K3 methodology); R10
+  intraday truncation not modelled from daily series. Default: disclosed approximation, both tiers.

@@ -38,9 +38,24 @@ def daily():
 
 @pytest.fixture
 def policy():
-    p = rg.load_policy()
+    p = rg.load_policy(session_pnls=[1.0, 1.0])
     p["accounts"]["competition_id"] = "COMP123"
     return p
+
+
+def analyst_out(score=2, direction="agree"):
+    return {"score": score, "direction": direction,
+            "evidence": [{"date": "2026-11-16", "item": f"dated item {i}"} for i in range(3)],
+            "invalidation": "close back inside the opening range", "confidence": 0.6}
+
+
+RED_KEEP = {"decision": "KEEP", "reasons": ["no dated counter-evidence at decision time"]}
+
+
+def clear_all(doc, intent_id):
+    vp.review(doc, intent_id, "chart_analyst", "CLEAR", output=analyst_out())
+    vp.review(doc, intent_id, "flow_analyst", "CLEAR", output=analyst_out(score=1))
+    vp.review(doc, intent_id, "red_team", "CLEAR", output=RED_KEEP)
 
 
 def market(df_by_code, now, regime="FULL"):
@@ -63,8 +78,7 @@ def armed_doc(policy, now="2026-11-17T09:36", bars=(BULL_FIRST,), clear=True):
     doc = {"et_date": "2026-11-17", "intents": vp.arm(props, verdicts, "2026-11-17", et(now), policy)}
     if clear:
         for it in doc["intents"]:
-            vp.review(doc, it["id"], "analyst", "CLEAR")
-            vp.review(doc, it["id"], "red_team", "CLEAR")
+            clear_all(doc, it["id"])
     return doc, m
 
 
@@ -139,18 +153,70 @@ def test_missing_review_blocks_hand_off(policy):
     bars = [BULL_FIRST, (100.9, 101.2, 100.5, 101.1, 900), (101.1, 101.3, 100.8, 101.2, 800),
             (101.2, 102.0, 101.1, 101.9, 900)]
     doc, _ = armed_doc(policy, bars=bars[:1], clear=False)
-    vp.review(doc, "1117-orb-NVDA", "analyst", "CLEAR")
+    vp.review(doc, "1117-orb-NVDA", "chart_analyst", "CLEAR", output=analyst_out())
     m = market({"NVDA": frame(bars)}, et("2026-11-17T09:51"))
     props, _ = vp.step(doc, m, policy, et("2026-11-17T09:51"), m["state"])
-    assert props == [] and doc["intents"][0]["reason"] == "review missing: red_team"
+    assert props == [] and doc["intents"][0]["reason"] == "review missing: flow_analyst,red_team"
+
+
+def test_review_output_validated_on_write(policy):
+    doc, _ = armed_doc(policy, clear=False)
+    with pytest.raises(ValueError):
+        vp.review(doc, "1117-orb-NVDA", "chart_analyst", "CLEAR", output={"score": 9})
+    with pytest.raises(ValueError):
+        vp.review(doc, "1117-orb-NVDA", "red_team", "CLEAR", output={"decision": "KEEP"})  # no reasons
+    assert doc["intents"][0]["review"]["chart_analyst"] is None
+
+
+def test_review_fanout_cap_enforced_in_code(policy):
+    doc, _ = armed_doc(policy, clear=False)
+    doc["review_cap"] = 0
+    with pytest.raises(ValueError, match="fan-out cap"):
+        vp.review(doc, "1117-orb-NVDA", "chart_analyst", "CLEAR", output=analyst_out())
+    doc["review_cap"] = 1
+    vp.review(doc, "1117-orb-NVDA", "chart_analyst", "CLEAR", output=analyst_out())
+    vp.review(doc, "1117-orb-NVDA", "red_team", "CLEAR", output=RED_KEEP)   # same intent: no new fan-out
+
+
+def test_committee_hold_blocks_hand_off_with_reason(policy):
+    bars = [BULL_FIRST, (100.9, 101.2, 100.5, 101.1, 900), (101.1, 101.3, 100.8, 101.2, 800),
+            (101.2, 102.0, 101.1, 101.9, 900)]
+    doc, _ = armed_doc(policy, bars=bars[:1], clear=False)
+    vp.review(doc, "1117-orb-NVDA", "chart_analyst", "CLEAR", output=analyst_out(score=1))
+    vp.review(doc, "1117-orb-NVDA", "flow_analyst", "CLEAR", output=analyst_out(score=2))
+    vp.review(doc, "1117-orb-NVDA", "red_team", "CLEAR", output=RED_KEEP)
+    m = market({"NVDA": frame(bars)}, et("2026-11-17T09:51"))
+    props, ev = vp.step(doc, m, policy, et("2026-11-17T09:51"), m["state"])
+    it = doc["intents"][0]
+    assert props == [] and it["status"] == vp.TRIGGERED and not it["handed"]
+    assert it["reason"].startswith("committee_hold:") and "chart score 1 < 2" in it["reason"]
+    assert it["committee"]["action"] == "HOLD" and ev[0]["handed"] is False
+
+
+def test_committee_no_view_half_size_at_trigger(policy):
+    bars = [BULL_FIRST, (100.9, 101.2, 100.5, 101.1, 900), (101.1, 101.3, 100.8, 101.2, 800),
+            (101.2, 102.0, 101.1, 101.9, 900)]
+    doc, _ = armed_doc(policy, bars=bars[:1], clear=False)
+    vp.review(doc, "1117-orb-NVDA", "chart_analyst", "CLEAR", output=analyst_out(score=2))
+    vp.review(doc, "1117-orb-NVDA", "flow_analyst", "CLEAR", output=analyst_out(score=0, direction="no view"))
+    vp.review(doc, "1117-orb-NVDA", "red_team", "CLEAR", output=RED_KEEP)
+    m = market({"NVDA": frame(bars)}, et("2026-11-17T09:51"))
+    props, _ = vp.step(doc, m, policy, et("2026-11-17T09:51"), m["state"])
+    it = doc["intents"][0]
+    assert it["committee"]["action"] == "PROCEED_HALF"
+    assert len(props) == 1 and props[0]["qty"] == it["entry_qty"] >= 1
+    full, _ = armed_doc(policy, bars=bars[:1])
+    m2 = market({"NVDA": frame(bars)}, et("2026-11-17T09:51"))
+    props_full, _ = vp.step(full, m2, policy, et("2026-11-17T09:51"), m2["state"])
+    assert props[0]["qty"] <= props_full[0]["qty"] // 2 + 1   # half of the full-clear size (floor)
 
 
 def test_reviews_only_veto_or_downsize(policy):
     doc, _ = armed_doc(policy, clear=False)
     q0 = doc["intents"][0]["qty"]
-    vp.review(doc, "1117-orb-NVDA", "analyst", "DOWNSIZE", qty=q0 + 50)
+    vp.review(doc, "1117-orb-NVDA", "chart_analyst", "DOWNSIZE", qty=q0 + 50)
     assert doc["intents"][0]["qty"] == q0
-    vp.review(doc, "1117-orb-NVDA", "analyst", "DOWNSIZE", qty=1)
+    vp.review(doc, "1117-orb-NVDA", "chart_analyst", "DOWNSIZE", qty=1)
     assert doc["intents"][0]["qty"] == 1
     vp.review(doc, "1117-orb-NVDA", "red_team", "VETO", note="earnings tonight")
     assert doc["intents"][0]["status"] == vp.VETOED and "red_team VETO" in doc["intents"][0]["reason"]
@@ -185,7 +251,7 @@ def args_for(phase, now, tmp_path, label=None, pinned=False):
     pol, acct = cycle.ROOT / "config" / "policy.yaml", cycle.ROOT / "state" / "account.json"
     if pinned:
         pol, acct = tmp_path / "policy.yaml", tmp_path / "account.json"
-        p = rg.load_policy()
+        p = rg.load_policy(session_pnls=[1.0, 1.0])
         p["accounts"]["competition_id"] = "COMP123"
         pol.write_text(yaml.safe_dump(p))
         acct.write_text(json.dumps(base_state()))
@@ -222,7 +288,8 @@ def test_preclear_then_orb_through_cycle(tmp_path, monkeypatch, policy):
     path = vp.path_for(tmp_path, "2026-11-17")
     doc = vp.load(path)
     for by in vp.REVIEWERS:
-        vp.review(doc, "1117-orb-NVDA", by, "CLEAR")
+        vp.review(doc, "1117-orb-NVDA", by, "CLEAR",
+                  output=RED_KEEP if by == "red_team" else analyst_out(score=2 if by == "chart_analyst" else 1))
     vp.save(path, doc)
     r2 = cycle.run_phase(args_for("orb", "2026-11-17T09:51:00-05:00", tmp_path, pinned=True))
     assert r2["n_proposals"] == 1 and r2["preclear"]["counts"] == {vp.TRIGGERED: 1}   # 09:45-09:50 bar closed

@@ -16,8 +16,9 @@ from test_risk_gate import base_proposal, base_state
 def env(tmp_path, monkeypatch):
     monkeypatch.setattr(ledger, "ROOT", tmp_path)
     monkeypatch.delenv("TYPESAFE_API_KEY", raising=False)
-    policy = risk_gate.load_policy()
+    policy = risk_gate.load_policy(session_pnls=[1.0, 1.0])
     policy["sentinel"]["feeds"] = {}
+    policy["committee"]["applies_to_sleeves"] = []   # sentinel tests are not committee tests
     universe = yaml.safe_load((sn.ROOT / "config/universe.yaml").read_text())
     return tmp_path, policy, universe
 

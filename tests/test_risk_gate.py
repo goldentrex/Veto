@@ -9,7 +9,8 @@ import risk_gate as rg
 
 @pytest.fixture
 def policy():
-    p = rg.load_policy()
+    # two winning sessions -> full earn step, so R3/R7 expectations are deterministic
+    p = rg.load_policy(session_pnls=[1.0, 1.0])
     p["accounts"]["competition_id"] = "COMP123"
     p["accounts"]["practice_id"] = "PRAC456"
     p["trading_enabled"] = True
@@ -357,7 +358,7 @@ def test_all_20_rules_listed(policy):
 
 def test_print_config(policy):
     cfg = rg.print_config(policy)
-    assert cfg["policy_version"] == "v1.3"
+    assert cfg["policy_version"] == "v1.4"
     assert cfg["competition_id"] == "COMP123"
     assert cfg["stop_orders_supported"] is False
     assert len(cfg["rules"]) == 20
@@ -386,4 +387,4 @@ def test_main_exit_nonzero_when_veto(policy, tmp_path, capsys):
 def test_main_print_config(capsys):
     code = rg.main(["--print-config"])
     out = json.loads(capsys.readouterr().out)
-    assert code == 0 and out["policy_version"] == "v1.3"
+    assert code == 0 and out["policy_version"] == "v1.4"

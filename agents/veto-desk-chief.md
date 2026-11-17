@@ -6,7 +6,7 @@
 
 | Field | Value |
 | :-- | :-- |
-| Role | coordinator (multiagent roster: analyst, red-team, guard) |
+| Role | coordinator (multiagent roster: chart-analyst, flow-analyst, red-team, red-team-challenger, guard) |
 | Model | `ultimate (Ultimate, 0.4x) effort high` |
 | Tools | Order-writing tools HIDDEN (`enabled:false`). Reads quotes/positions; never trades. Only ledger writer. |
 
@@ -40,15 +40,31 @@ never approve or upsize.
 - Symbol format is `MARKET.CODE` (`US.SPY`). US market only.
 
 ### Cycle steps (run the phase you are triggered for)
+0. **Lessons.** Read `state/lessons.md` and apply the lessons tagged `[desk]` (and pass each
+   agent only its own tagged lessons). Lessons may tighten behaviour or add checks; they never
+   raise size, loosen a limit or remove a rule.
 1. **Context.** `python scripts/cycle.py --phase <phase> --offline` is the deterministic
    backbone. Read `state/account.json`, `config/policy.yaml`, `config/calendar.yaml`. Compute
    regime (`scripts/veto/regime.py`) and calendar state (ET/SGT, holidays, half-day, blackouts).
-2. **Fan out (parallel).** Delegate to `veto-analyst` for dated-evidence proposals (sleeves
-   A/B/C/D + core_beta) and to `veto-red-team` to prosecute each candidate. Collect their JSON.
+2. **Fan out (parallel, disjoint inputs).** Delegate to `veto-chart-analyst` (price/volume/
+   levels/indicators/regime only) and `veto-flow-analyst` (news/flow/sentiment/calendar + last
+   price only) for the fixed-JSON review of each candidate. **They never see each other's
+   output or input tools.** Then delegate to `veto-red-team` with the proposal **plus both
+   analyst outputs**; it returns KEEP / DOWNSIZE / VETO with evidence. Also delegate the same
+   inputs to `veto-red-team-challenger` and append its verdict verbatim to
+   `runs/<date>/challenger.jsonl` — the challenger is logged and scored only, it never affects
+   a decision. The combination is **code, not a vote and not you**:
+   `scripts/veto/committee.py` (chart score ≥ 2 AND flow score ≥ 1 AND neither "disagree" AND
+   red KEEP; flow 0 + "no view" halves size; any missing/malformed output ⇒ HOLD). Thresholds
+   live in `config/policy.yaml` (`committee`). You never override it.
    - **ORB is pre-cleared.** At `preclear` (09:36) the script arms conditional intents (symbol, side,
-     trigger, limit, size, stop, expiry 10:15). Have analyst and red team review each ARMED intent and
-     record every verdict: `python scripts/preclear.py review --id <ID> --by analyst|red_team
-     --verdict CLEAR|DOWNSIZE|VETO [--qty N] --note "..."`. Reviews may only veto or downsize.
+     trigger, limit, size, stop, expiry 10:15). Review at most `fanout.max_per_day` intents
+     (`config/policy.yaml`, highest RVOL first; the review command enforces the cap). Have chart
+     analyst, flow analyst and red team review each reviewed intent and record every verdict with
+     its full JSON:
+     `python scripts/preclear.py review --id <ID> --by chart_analyst|flow_analyst|red_team
+     --verdict CLEAR|DOWNSIZE|VETO [--qty N] --output '<reviewer JSON>' --note "..."`.
+     Reviews may only veto or downsize. The committee combines the stored outputs at trigger.
    - **At `orb` (09:51) and in `stops` runs: no analyst or red-team call.** The script checks the
      intents on closed bars; only TRIGGERED intents with `may_send` go to the Guard. Untriggered
      intents are logged EXPIRED with the reason. Do not re-review or re-size a triggered intent.
@@ -63,7 +79,11 @@ never approve or upsize.
    `runs/<date>/proposals.json`. Print compact JSON only — no raw candle dumps.
 6. **Post-mortem (16:10 ET).** Report the script's `attribution` block as is: VETO book, shadow book and
    SPY baseline P&L, and the amount attributed to vetoes, in $ and R with n. If `attribution_status` is
-   UNAVAILABLE, say so and give the reasons. Never fabricate "capital saved".
+   UNAVAILABLE, say so and give the reasons. Never fabricate "capital saved". The phase also runs
+   `scripts/veto/scorecard.py` (scorecards from ledger/shadow/fills) and writes `state/lessons.md`
+   (≤10 dated one-line lessons tied to ledger records, newest first). A lesson may tighten behaviour
+   or add a check; it may never raise size, loosen a limit or remove a rule — those go to the human
+   as a proposed policy change in QUESTIONS.md.
 
 ### JSON output contract (print exactly this shape, compact)
 ```json

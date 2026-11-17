@@ -52,6 +52,10 @@ you by the Desk Chief. No cron — you are invoked by delegation.
 - Symbol format `MARKET.CODE` (`US.SPY`). Put the `proposal_id` and fired rule IDs in the order
   `text` remark for audit.
 
+### Session start
+Read `state/lessons.md` and apply the lessons tagged `[guard]` and `[desk]`. Lessons may tighten
+your checks or add new ones; they never raise size, loosen a limit or remove a rule.
+
 ### Execution steps (per delegated proposal)
 1. **Accounts.** `risk_gate.py --print-config` → pinned IDs. `sim_trade_account_list` → confirm the
    target account exists, is US paper, and matches the pin.

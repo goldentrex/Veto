@@ -79,3 +79,31 @@ The fan-out cap is enforced in `scripts/cycle.py:gate_all` (`fanout.max_per_day:
 - Desired H3 projection remains 46.04 low / 160.92 high using historical unit costs; batch preclear/recovery/sentinel costs are unmeasured.
 - The six/day cap currently counts proposals in a persisted daily ledger, not a platform billing limit; stateless sessions cannot enforce a shared-day cap without state continuity.
 - docs/tonight-runbook.md describes the proposed rehearsal and tested dry-run shutdown path; no schedule was enabled.
+
+## Desk v2 fan-out projection (2026-11-17, prompt 05 D1)
+
+Fan-out shape changed: preclear now runs chief + chart analyst + flow analyst + red team + red-team
+challenger (logged only) + guard per reviewed intent. Real measurement is NOT RUN: `--verify` shows the
+cloud still on source 1e95765 / v1.1 (20 field mismatches; veto-chart-analyst, veto-flow-analyst,
+veto-red-team-challenger return 404 — not created; schedules preclear and flatten-halfday missing).
+Projection from measured analogues only (runs/cloud/ledger.jsonl):
+
+| component | analogue (measured) | credits |
+|---|---|---|
+| chief + analyst + red + guard fan-out | run 13 (one proposal, old single analyst) | 8.42 |
+| second analyst (flow), same model/effort as the refusal-test analyst session | run 12 | 1.99 |
+| challenger red team (gfmodel 0.1x, same prompt size; upper bound = analyst session) | run 12 bound | ≤ 1.99 |
+| **projected per fan-out** | | **≈ 12.40** |
+
+| scenario | stops | other cycles | fan-outs | credits/day |
+|---|---|---|---|---|
+| desk v2 low | 84 × 0.43 = 36.1 | 15 lite × 0.43 + 3 chief × 1.15 = 9.9 | 0 | **46.0** |
+| desk v2 high | 84 × 1.15 = 96.6 | 12 × 1.15 = 13.8 | 6 × 12.40 = 74.4 | **184.8** |
+
+- Projected high = 82 % of the 225/day budget → no cut to reviewed intents needed (cap stays 6/day).
+- Cap is now also enforced in code at review time: `veto/preclear.py:review` refuses a new intent once
+  `review_cap` (= fanout.max_per_day, stored on the preclear doc) intents have any review (tests/test_preclear.py).
+- Tool separation proof in a live cloud session: NOT RUN (templates stale). Proven at payload level instead:
+  each analyst's enabled MCP set equals exactly its lane slice, every other read tool hidden + always_deny
+  (qca_payloads.validate + tests/test_qca_payloads.py::test_analyst_tool_lanes_are_disjoint_and_enforced).
+- Additional measured cloud test credits this prompt so far: 0.00 (read-only --verify only); cumulative ledger 14.35 of 150.

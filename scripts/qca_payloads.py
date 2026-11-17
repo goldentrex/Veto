@@ -27,34 +27,47 @@ PERMS = yaml.safe_load((ROOT / "config" / "tool_permissions.yaml").read_text())
 POLICY = yaml.safe_load((ROOT / "config" / "policy.yaml").read_text())
 _bare = lambda n: n.split("__")[-1]  # noqa: E731
 READ_TOOLS = [_bare(t) for t in PERMS["read"]]
+CHART_TOOLS = [_bare(t) for t in PERMS["chart_read"]]
+FLOW_TOOLS = [_bare(t) for t in PERMS["flow_read"]]
 ORDER_TOOLS = [_bare(t) for t in PERMS["paper_write"]]
 DENY_TOOLS = [_bare(t) for t in PERMS["deny"]]
 BUILTIN = ["Bash", "Read", "Write", "Edit", "Glob", "Grep", "WebFetch", "WebSearch"]
 IDS = json.loads((ROOT / "agents" / "qca-ids.json").read_text())
 
-# Cheapest capable model for chief and guard; analyst (Qwen) and red team (DeepSeek) differ in family.
+# Cheapest capable model for chief and guard; chart/flow analysts (Qwen) and red team (DeepSeek)
+# differ in family; the red-team challenger (GLM) differs from the champion. D1: the analysts
+# have disjoint tool sets (chart_read / flow_read), enforced below in mcp_configs + validate.
 AGENTS = {
     "veto-desk-chief": {"model": {"id": "qfmodel", "effort": "medium"}, "rounds": 40,
                         "builtin_off": [], "coordinator": True,
                         "skills": ["veto-regime-radar", "veto-risk-gate", "veto-post-mortem"],
-                        "description": "VETO coordinator: runs cycle.py, fans out to analyst/red-team, gates, delegates execution to guard."},
+                        "description": "VETO coordinator: runs cycle.py, fans out to chart/flow analysts, red team (+challenger, logged only), gates, delegates execution to guard."},
     "veto-desk-chief-lite": {"model": {"id": "qfmodel", "effort": "low"}, "rounds": 20,
                              "builtin_off": ["WebFetch", "WebSearch"], "coordinator": True,
                              "prompt_from": "veto-desk-chief",
                              "skills": ["veto-risk-gate", "veto-post-mortem"],
                              "description": "Cheap-tier VETO coordinator for monitor/stops/flatten/postmortem phases."},
-    "veto-analyst": {"model": {"id": "qmodel_latest_preview", "effort": "high"}, "rounds": 30,
-                     "builtin_off": ["Write", "Edit"], "skills": ["veto-signal-engine", "veto-regime-radar"],
-                     "description": "VETO Bull analyst: dated-evidence proposals in risk-gate schema. Never trades."},
+    "veto-chart-analyst": {"model": {"id": "qmodel_latest_preview", "effort": "high"}, "rounds": 30,
+                           "builtin_off": ["Write", "Edit"], "tool_scope": "chart",
+                           "skills": ["veto-signal-engine", "veto-regime-radar"],
+                           "description": "VETO Chart Analyst: price/volume/levels/indicators/regime only; fixed-JSON score. No news/flow tools. Never trades."},
+    "veto-flow-analyst": {"model": {"id": "qmodel_latest_preview", "effort": "high"}, "rounds": 30,
+                          "builtin_off": ["Write", "Edit"], "tool_scope": "flow",
+                          "skills": ["veto-signal-engine"],
+                          "description": "VETO Flow Analyst: news/announcements/flow/sentiment/calendar + last price only; fixed-JSON score. No candles. Never trades."},
     "veto-red-team": {"model": {"id": "dfmodel", "effort": "high"}, "rounds": 20,
                       "builtin_off": ["Write", "Edit"], "skills": ["veto-red-team-checklist"],
-                      "description": "VETO Red Team: kill or keep each idea; veto/downsize only. Different model family from analyst."},
+                      "description": "VETO Red Team: kill or keep each idea from both analyst outputs; veto/downsize only. Different model family from the analysts."},
+    "veto-red-team-challenger": {"model": {"id": "gfmodel", "effort": "high"}, "rounds": 20,
+                                 "builtin_off": ["Write", "Edit"], "prompt_from": "veto-red-team",
+                                 "skills": ["veto-red-team-checklist"],
+                                 "description": "D4 red-team challenger (GLM-5.3-Flash): same inputs/contract as champion; output logged and scored only, never decides."},
     "veto-guard": {"model": {"id": "qfmodel", "effort": "medium"}, "rounds": 30,
                    "builtin_off": ["WebFetch", "WebSearch"], "guard": True,
                    "skills": ["veto-risk-gate", "veto-order-guard"],
                    "description": "VETO Guard: sole execution path; never originates trades; human approves every order (stage 1)."},
 }
-ROSTER = ["veto-analyst", "veto-red-team", "veto-guard"]
+ROSTER = ["veto-chart-analyst", "veto-flow-analyst", "veto-red-team", "veto-red-team-challenger", "veto-guard"]
 TIER_TEMPLATE = {"strong": "veto-desk-chief", "cheap": "veto-desk-chief-lite", "cheapest": "veto-desk-chief-lite"}
 SRC = IDS["source_file"]
 BOOTSTRAP = (f"[ -f /data/workspace/veto/scripts/cycle.py ] || (mkdir -p /data/workspace/veto && "
@@ -73,11 +86,12 @@ def system_prompt(name: str) -> str:
     return text.split(marker, 1)[1].strip()
 
 
-def mcp_configs(guard: bool) -> list:
+def mcp_configs(guard: bool, scope: str | None = None) -> list:
     allow = {"enabled": True, "permission_policy": {"type": "always_allow"}}
     deny = {"enabled": False, "permission_policy": {"type": "always_deny"}}
     ask = {"enabled": True, "permission_policy": {"type": "always_ask"}}
-    out = [{"name": t, **allow} for t in READ_TOOLS]
+    granted = {"chart": CHART_TOOLS, "flow": FLOW_TOOLS}.get(scope, READ_TOOLS)
+    out = [{"name": t, **(allow if t in granted else deny)} for t in READ_TOOLS]
     out += [{"name": t, **(ask if guard else deny)} for t in ORDER_TOOLS]
     out += [{"name": t, **deny} for t in DENY_TOOLS]
     return out
@@ -96,7 +110,8 @@ def template(name: str) -> dict:
         "system": system_prompt(spec.get("prompt_from", name)),
         "max_tool_rounds": spec["rounds"],
         "tools": [{"type": "agent_toolset_20260401", "configs": builtin},
-                  {"type": "mcp_toolset", "mcp_server_name": "Moomoo", "configs": mcp_configs(bool(spec.get("guard")))}],
+                  {"type": "mcp_toolset", "mcp_server_name": "Moomoo",
+                   "configs": mcp_configs(bool(spec.get("guard")), spec.get("tool_scope"))}],
         "managed_tool_config": {"enabled_tools": []},
         "mcp_servers": [MOOMOO],
         "skills": [{"type": "custom", "skill_id": _id("skills", s), "enabled": True} for s in spec["skills"]],
@@ -120,9 +135,14 @@ def phase_prompt(phase: str, entry: dict | None = None) -> str:
                "/tmp/accounts.json (accounts preflight; never pin or trade an account from it). ")
         acct = " --accounts /tmp/accounts.json"
     if phase == "preclear":
-        pre = ("This is the only ORB fan-out: after the script arms intents, have veto-analyst and veto-red-team "
-               "review each ARMED intent and record each verdict with python3 scripts/preclear.py review "
-               "--id <ID> --by analyst|red_team --verdict CLEAR|DOWNSIZE|VETO [--qty N] --note '...'. ")
+        pre = ("This is the only ORB fan-out: after the script arms intents, review at most fanout.max_per_day "
+               "intents (policy.yaml; highest RVOL first; the review command enforces the cap). For each, have "
+               "veto-chart-analyst and veto-flow-analyst review it on their disjoint inputs (they never see each "
+               "other's output), then veto-red-team with the proposal plus both analyst outputs, and log "
+               "veto-red-team-challenger's verdict on the same inputs to runs/<date>/challenger.jsonl "
+               "(challenger never decides). Record each verdict with its full JSON: python3 scripts/preclear.py "
+               "review --id <ID> --by chart_analyst|flow_analyst|red_team --verdict CLEAR|DOWNSIZE|VETO "
+               "[--qty N] --output '<reviewer JSON>' --note '...'. The code committee combines them at trigger. ")
     elif phase == "orb":
         pre = ("No analyst or red-team call in this phase: the script checks pre-cleared intents on closed bars; "
                "hand only TRIGGERED intents with may_send to veto-guard. ")
@@ -190,8 +210,21 @@ def validate(templates: dict, catalog: dict) -> list:
         if len(t["system"]) > 100000:
             errs.append(f"{name}: system prompt too long")
     fam = lambda i: i[0]  # noqa: E731 - catalog ids are family-prefixed (q*, d*, ...)
-    if fam(templates["veto-analyst"]["model"]["id"]) == fam(templates["veto-red-team"]["model"]["id"]):
-        errs.append("analyst and red-team must use different model families")
+    red_fam = fam(templates["veto-red-team"]["model"]["id"])
+    for a in ("veto-chart-analyst", "veto-flow-analyst"):
+        if fam(templates[a]["model"]["id"]) == red_fam:
+            errs.append(f"{a} and red-team must use different model families")
+    if fam(templates["veto-red-team-challenger"]["model"]["id"]) == red_fam:
+        errs.append("red-team challenger must use a different model family from the champion")
+    # D1: prove the disjoint tool sets at the payload level (each analyst denied the other's data)
+    for name, granted in (("veto-chart-analyst", CHART_TOOLS), ("veto-flow-analyst", FLOW_TOOLS)):
+        cfg = {c["name"]: c for c in next(x for x in templates[name]["tools"] if x["type"] == "mcp_toolset")["configs"]}
+        enabled = {n for n, c in cfg.items() if c["enabled"]}
+        if enabled != set(granted):
+            errs.append(f"{name}: enabled tools must be exactly its slice; extra={sorted(enabled - set(granted))} missing={sorted(set(granted) - enabled)}")
+        for n, c in cfg.items():
+            if n not in granted and (c["enabled"] or c["permission_policy"]["type"] != "always_deny"):
+                errs.append(f"{name}: {n} outside its slice must be hidden+denied")
     return errs
 
 

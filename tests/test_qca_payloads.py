@@ -39,9 +39,33 @@ def test_order_tools_hidden_except_guard(built):
 def test_guard_and_analysts_cannot_browse_or_write(built):
     t = built[0]
     off = lambda name: {c["name"] for c in t[name]["tools"][0]["configs"] if not c["enabled"]}  # noqa: E731
-    assert {"Write", "Edit"} <= off("veto-analyst")
+    assert {"Write", "Edit"} <= off("veto-chart-analyst")
+    assert {"Write", "Edit"} <= off("veto-flow-analyst")
     assert {"Write", "Edit"} <= off("veto-red-team")
     assert {"WebFetch", "WebSearch"} <= off("veto-guard")
+
+
+def test_analyst_tool_lanes_are_disjoint_and_enforced(built):
+    t = built[0]
+    for name, granted, other in (("veto-chart-analyst", qp.CHART_TOOLS, qp.FLOW_TOOLS),
+                                 ("veto-flow-analyst", qp.FLOW_TOOLS, qp.CHART_TOOLS)):
+        cfg = {c["name"]: c for c in next(x for x in t[name]["tools"] if x["type"] == "mcp_toolset")["configs"]}
+        enabled = {n for n, c in cfg.items() if c["enabled"]}
+        assert enabled == set(granted), name
+        for tool in set(other) - set(granted):
+            assert not cfg[tool]["enabled"] and cfg[tool]["permission_policy"]["type"] == "always_deny", (name, tool)
+    assert "quote_cur_kline" in qp.CHART_TOOLS and "news_search" in qp.FLOW_TOOLS
+    assert "news_search" not in qp.CHART_TOOLS and "quote_cur_kline" not in qp.FLOW_TOOLS
+
+
+def test_challenger_same_prompt_different_cheap_family(built):
+    t = built[0]
+    champ, chall = t["veto-red-team"], t["veto-red-team-challenger"]
+    assert chall["system"] == champ["system"]
+    assert chall["model"]["id"] != champ["model"]["id"]
+    assert chall["model"]["id"][0] != champ["model"]["id"][0]
+    catalog = {m["id"]: m for m in json.loads((qp.ROOT / "docs" / "qca-models.json").read_text())["models"]}
+    assert catalog[chall["model"]["id"]]["price_factor"] <= catalog[champ["model"]["id"]]["price_factor"]
 
 
 def test_coordinators_have_roster(built):
@@ -53,7 +77,8 @@ def test_coordinators_have_roster(built):
 
 
 def test_different_families(built):
-    assert built[0]["veto-analyst"]["model"]["id"][0] != built[0]["veto-red-team"]["model"]["id"][0]
+    assert built[0]["veto-chart-analyst"]["model"]["id"][0] != built[0]["veto-red-team"]["model"]["id"][0]
+    assert built[0]["veto-flow-analyst"]["model"]["id"][0] != built[0]["veto-red-team"]["model"]["id"][0]
 
 
 def test_system_prompts_present_and_bounded(built):

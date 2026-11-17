@@ -1,8 +1,11 @@
 """Pre-cleared ORB entries.
 
-09:36 `preclear`: candidates, trigger levels, size and stop are fixed while the analyst and red team
-review them; the gate rules on each conditional proposal. 09:51 `orb` and the 5-min checks until the
-expiry only test closed bars against those levels: no LLM call. Untriggered intents expire with a reason.
+09:36 `preclear`: candidates, trigger levels, size and stop are fixed while the chart analyst,
+flow analyst and red team review them (disjoint inputs, fixed JSON outputs); the gate rules on
+each conditional proposal. 09:51 `orb` and the 5-min checks until the expiry only test closed
+bars against those levels: no LLM call. The code committee (veto/committee.py) combines the
+stored review outputs at trigger time; missing/malformed output or a HOLD means no hand-off.
+Untriggered intents expire with a reason.
 
 Trigger rule (backtest-faithful, docs/backtest-protocol.md): with soft stops the opening range is 15 min,
 so the breakout bar is the first 5-min bar after the range (09:45-09:50). Its close is first known at
@@ -12,16 +15,17 @@ the marketable limit is the breakout close +/- entry_limit_beyond_pct (the backt
 """
 from __future__ import annotations
 import json
+import math
 from datetime import datetime, time
 from pathlib import Path
 
 import pandas as pd
 
-from . import calendar as vcal, indicators, regime, sizing, sleeve_util as U
+from . import calendar as vcal, committee, indicators, regime, sizing, sleeve_util as U
 from .proposals import build_proposal
 
 ARMED, TRIGGERED, EXPIRED, VETOED = "ARMED", "TRIGGERED", "EXPIRED", "VETOED"
-REVIEWERS = ("analyst", "red_team")
+REVIEWERS = ("chart_analyst", "flow_analyst", "red_team")
 
 
 def path_for(root, et_date):
@@ -143,19 +147,34 @@ def arm(proposals, verdicts, et_date, now, policy, synthetic=False, label=None):
     return out
 
 
-def review(doc, intent_id, by, verdict, qty=None, note=""):
-    """Record an analyst/red-team verdict. Reviews may only veto or downsize."""
+def review(doc, intent_id, by, verdict, qty=None, note="", output=None):
+    """Record a chart-analyst / flow-analyst / red-team verdict. Reviews may only veto or downsize.
+
+    `output` is the reviewer's full fixed-contract JSON (analyst score/direction/evidence/
+    invalidation/confidence, or red-team decision/reasons). It is validated on write; the
+    committee combines the stored outputs at trigger time. A review without a valid output
+    cannot clear the committee (missing output => HOLD).
+    """
     if by not in REVIEWERS:
         raise ValueError(f"reviewer must be one of {REVIEWERS}")
     verdict = verdict.upper()
     if verdict not in ("CLEAR", "DOWNSIZE", "VETO"):
         raise ValueError("verdict must be CLEAR, DOWNSIZE or VETO")
+    parsed = None
+    if output is not None:
+        parsed = committee.parse_red(output) if by == "red_team" else committee.parse_analyst(output)
+        if parsed is None:
+            raise ValueError(f"{by} output is malformed against the fixed JSON contract")
     it = next(i for i in doc["intents"] if i["id"] == intent_id)
+    if doc.get("review_cap") is not None and not any(it["review"].values()):
+        reviewed = sum(1 for i in doc["intents"] if any(i["review"].values()))
+        if reviewed >= int(doc["review_cap"]):
+            raise ValueError(f"fan-out cap: {doc['review_cap']} intents already reviewed today")
     if verdict == "DOWNSIZE":
         if qty is None or int(qty) < 0:
             raise ValueError("DOWNSIZE needs --qty")
         it["qty"] = min(it["qty"], int(qty))
-    it["review"][by] = {"verdict": verdict, "qty": it["qty"], "note": str(note)[:300]}
+    it["review"][by] = {"verdict": verdict, "qty": it["qty"], "note": str(note)[:300], "output": parsed}
     if verdict == "VETO" and it["status"] == ARMED:
         it["status"], it["reason"] = VETOED, f"{by} VETO: {str(note)[:120]}"
     return it
@@ -229,6 +248,15 @@ def step(doc, market, policy, now, state):
             stop = max(stop, it["stop"]) if long_ else min(stop, it["stop"])
             stop = round(min(stop, price - 0.01) if long_ else max(stop, price + 0.01), 2)
             qty = min(it["qty"], _sized(state.get("total_equity"), a_cfg, it.get("risk_mult") or 1.0, price, stop))
+            if cfg["require_review"]:
+                outs = {r: (it["review"].get(r) or {}).get("output") for r in REVIEWERS}
+                comm = committee.combine(outs["chart_analyst"], outs["flow_analyst"], outs["red_team"], policy)
+                it["committee"] = comm
+                if comm["action"] == committee.HOLD:
+                    ok = False
+                    why = why or "committee_hold: " + "; ".join(comm["reasons"])[:160]
+                else:
+                    qty = int(math.floor(qty * comm["size_factor"]))
             beyond = float(a_cfg.get("entry_limit_beyond_pct", 0.1)) / 100.0
             limit = round(price * (1 + beyond) if long_ else price * (1 - beyond), 2)
             it.update(status=TRIGGERED, entry_price=price, entry_stop=stop, entry_qty=qty, entry_limit=limit,

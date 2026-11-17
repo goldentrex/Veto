@@ -1,5 +1,5 @@
 {
- "note": "Non-secret QCA IDs. source_file is uploaded/desired, NOT deployed; H5 template/schedule updates were blocked. No tokens here.",
+ "note": "Non-secret QCA IDs. source_file is uploaded/desired, NOT deployed; H5 template/schedule updates were blocked. No tokens here. veto-analyst is RETIRED (split into veto-chart-analyst + veto-flow-analyst, prompt 05 D1); its cloud template is left untouched and out of the coordinator roster. null template ids are created by qca_release.py --apply.",
  "deployment_status": "BLOCKED_REFRESH",
  "deployed_source_file": {"id": "file_00vp088nyuk8w8uge1es", "commit": "1e95765", "policy_version": "v1.1"},
  "identity_id": "idn_64deb1b25f2db2d259417839",
@@ -20,7 +20,10 @@
  },
  "templates": {
   "veto-analyst": "tmpl_a884aef298c140baf9a1c491",
+  "veto-chart-analyst": null,
+  "veto-flow-analyst": null,
   "veto-red-team": "tmpl_6275d6ddfad8cbbce9951144",
+  "veto-red-team-challenger": null,
   "veto-guard": "tmpl_85c84b3038f8708c82622ac7",
   "veto-desk-chief": "tmpl_7651aa44c7f2615704129be3",
   "veto-desk-chief-lite": "tmpl_a9ff9261855646915f620c82"

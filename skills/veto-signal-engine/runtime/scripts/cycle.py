@@ -32,6 +32,7 @@ from veto import sleeve_orb, sleeve_index_momentum, sleeve_swing, sleeve_event  
 from veto.proposals import exit_proposal, build_proposal  # noqa: E402
 from veto import execution, exits as vexits         # noqa: E402
 from veto import preclear as vpre                   # noqa: E402
+from veto import committee as vcommittee            # noqa: E402
 
 PHASES = ["premarket", "preclear", "orb", "monitor", "swing", "flatten", "postmortem", "stops"]
 ALLOW_NETWORK = True   # set False by --offline for a reproducible synthetic dry run
@@ -295,9 +296,21 @@ def gate_all(proposals, state, policy, phase, date, dry_run):
     verdicts, decisions = [], []
     cap = (policy.get("fanout") or {}).get("max_per_day")
     used = _fanouts_used(date) if cap is not None else 0
+    scorecards = None
+    if (policy.get("committee") or {}).get("adaptive"):
+        sc_path = ROOT / "state" / "scorecards.json"
+        scorecards = json.loads(sc_path.read_text()) if sc_path.exists() else None
     for p in proposals:
+        orig = p
+        comm = None
+        if vcommittee.applies(p, policy) and not p.get("precleared"):
+            p, comm = vcommittee.gate_proposal(p, policy, scorecards)
         v = risk_gate.evaluate(p, state, policy)
         failed = [r["rule"] for r in v["rules"] if not r["passed"]]
+        if p.get("committee_hold"):
+            v = {**v, "verdict": "VETO", "dominant_action": "HOLD", "may_send": False,
+                 "no_send_reason": "committee_hold: " + "; ".join(comm["reasons"])[:160]}
+            failed.append("committee_hold")
         if policy.get("sentinel", {}).get("enabled", False) and v.get("is_entry") and any(sentinel.affects(f, p["symbol"], state.get("universe_meta", {}))
                                      for f in state.get("sentinel_flags", [])):
             v = {**v, "verdict": "VETO", "dominant_action": "HOLD", "may_send": False,
@@ -328,6 +341,7 @@ def gate_all(proposals, state, policy, phase, date, dry_run):
                                          verdict=v["verdict"], dominant_action=v["dominant_action"],
                                          reason=v["no_send_reason"], extra={"sleeve": p.get("sleeve"),
                                                                           "may_send": v["may_send"],
+                                                                          "committee": comm,
                                                                           "synthetic_data": p.get("synthetic_data", False),
                                                                           "precleared": bool(p.get("precleared")),
                                                                           "conditional": bool((p.get("meta") or {}).get("conditional")),
@@ -336,11 +350,12 @@ def gate_all(proposals, state, policy, phase, date, dry_run):
         if (p.get("meta") or {}).get("conditional") or not v.get("is_entry"):
             continue                          # exits are not shadow trades; conditionals shadow on (would-)trigger
         shadow.shadow_append({"proposal_id": p["proposal_id"], "symbol": p["symbol"], "side": p["side"],
-                              "qty": p["qty"], "entry_price": p["price"], "stop": p.get("stop_price"),
+                              "qty": orig["qty"], "entry_price": orig["price"], "stop": orig.get("stop_price"),
                               "sleeve": p.get("sleeve"), "unfiltered": True, "is_entry": True,
                               "verdict": v["verdict"], "adjusted_qty": v["adjusted_qty"],
                               "may_send": v["may_send"], "rules": failed, "phase": phase,
                               "now_ts": state.get("now_ts"),
+                              "committee": comm,
                               "synthetic_data": p.get("synthetic_data", False)}, date=date)
     for d in decisions:
         ledger.append(d, date=date)
@@ -600,6 +615,7 @@ def run_phase(args):
         else:
             pc_doc = {"et_date": et_date, "armed_now_et": state["now_et"], "label": getattr(args, "label", None),
                       "regime": state["regime"], "synthetic_data": synthetic_data,
+                      "review_cap": (policy.get("fanout") or {}).get("max_per_day"),
                       "intents": vpre.arm(cond, verdicts, et_date, dt, policy, synthetic_data,
                                           getattr(args, "label", None))}
             vpre.save(pc_path, pc_doc)

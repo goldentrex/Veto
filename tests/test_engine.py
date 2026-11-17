@@ -11,7 +11,7 @@ from veto import data, ledger, shadow, sleeve_util as U
 from veto import sleeve_orb, sleeve_index_momentum, sleeve_swing, sleeve_event
 
 ROOT = Path(__file__).resolve().parent.parent
-POLICY = risk_gate.load_policy(str(ROOT / "config" / "policy.yaml"))
+POLICY = risk_gate.load_policy(str(ROOT / "config" / "policy.yaml"), session_pnls=[1.0, 1.0])
 UNIVERSE = __import__("yaml").safe_load((ROOT / "config" / "universe.yaml").read_text())
 
 
@@ -192,9 +192,9 @@ def test_weight_half_halves_qty():
     assert U.weighted_qty(7, {"weight": 1.0}) == 7
 
 
-def test_policy_v13_weights():
+def test_policy_v14_weights():
     s = POLICY["sleeves"]
-    assert POLICY["version"] == "v1.3"
+    assert POLICY["version"] == "v1.4"
     assert (s["A"]["weight"], s["B"]["weight"], s["C"]["weight"], s["D"]["weight"], s["E"]["weight"]) == (0.5, 0.0, 0.5, 1.0, 1.0)
 
 
