@@ -19,3 +19,475 @@ Support for loading ES Module in require() is an experimental feature and might 
  ✓ Compiled in 389ms (617 modules)
  GET / 200 in 384ms
 <w> [webpack.cache.PackFileCacheStrategy] Caching failed for pack: Error: ENOENT: no such file or directory, rename '/Users/victorgaya/Documents/Software_projects/Veto/.next/cache/webpack/server-development/7.pack.gz_' -> '/Users/victorgaya/Documents/Software_projects/Veto/.next/cache/webpack/server-development/7.pack.gz'
+ GET / 200 in 964ms
+ GET / 200 in 1010ms
+ GET / 200 in 921ms
+ ⚠ Fast Refresh had to perform a full reload. Read more: https://nextjs.org/docs/messages/fast-refresh-reload
+ ⚠ Fast Refresh had to perform a full reload. Read more: https://nextjs.org/docs/messages/fast-refresh-reload
+ ✓ Compiled /_not-found in 216ms (608 modules)
+ GET /apple-touch-icon.png 404 in 470ms
+ GET /apple-touch-icon-precomposed.png 404 in 474ms
+ GET / 200 in 1288ms
+ GET / 200 in 1318ms
+ ✓ Compiled in 845ms (617 modules)
+ GET / 200 in 511ms
+ GET / 200 in 390ms
+ ✓ Compiled in 207ms (378 modules)
+ ✓ Compiled in 86ms (378 modules)
+ GET / 200 in 938ms
+ GET / 200 in 950ms
+ GET / 200 in 731ms
+ GET / 200 in 730ms
+ ✓ Compiled in 545ms (617 modules)
+ GET / 200 in 579ms
+ GET / 200 in 581ms
+ GET / 200 in 1419ms
+ ✓ Compiled in 372ms (378 modules)
+ ✓ Compiled in 358ms (617 modules)
+ GET / 200 in 1515ms
+ GET / 200 in 1515ms
+ GET / 200 in 1014ms
+ GET / 200 in 1011ms
+ ⨯ ./src/app/page.tsx
+Error:   [31mx[0m Expected '</', got 'jsx text (
+  [31m|[0m       )'
+     ,-[[36;1;4m/Users/victorgaya/Documents/Software_projects/Veto/src/app/page.tsx[0m:307:1]
+ [2m304[0m |                   <td className="text-right font-mono text-gray-500">{num(r.model_credits)} / {num(r.sandbox_credits)}</td>
+ [2m305[0m |                 </tr>))}</tbody>
+ [2m306[0m |             </table>
+ [2m307[0m | [35;1m,[0m[35;1m-[0m[35;1m>[0m       </details>
+ [2m308[0m | [35;1m`[0m[35;1m-[0m[35;1m>[0m       <p className="text-[10px] text-gray-400">{u.tokens_note} Source: runs/cloud/ledger.jsonl (usage read from GET /sessions/{"{id}"} after each run); models from agents/payloads.</p>
+ [2m309[0m |         </div>
+ [2m310[0m |       );
+ [2m311[0m |     }
+     `----
+
+Caused by:
+    Syntax Error
+
+Import trace for requested module:
+./src/app/page.tsx
+ ○ Compiling /_error ...
+ ⨯ ./src/app/page.tsx
+Error:   [31mx[0m Expected '</', got 'jsx text (
+  [31m|[0m       )'
+     ,-[[36;1;4m/Users/victorgaya/Documents/Software_projects/Veto/src/app/page.tsx[0m:307:1]
+ [2m304[0m |                   <td className="text-right font-mono text-gray-500">{num(r.model_credits)} / {num(r.sandbox_credits)}</td>
+ [2m305[0m |                 </tr>))}</tbody>
+ [2m306[0m |             </table>
+ [2m307[0m | [35;1m,[0m[35;1m-[0m[35;1m>[0m       </details>
+ [2m308[0m | [35;1m`[0m[35;1m-[0m[35;1m>[0m       <p className="text-[10px] text-gray-400">{u.tokens_note} Source: runs/cloud/ledger.jsonl (usage read from GET /sessions/{"{id}"} after each run); models from agents/payloads.</p>
+ [2m309[0m |         </div>
+ [2m310[0m |       );
+ [2m311[0m |     }
+     `----
+
+Caused by:
+    Syntax Error
+
+Import trace for requested module:
+./src/app/page.tsx
+ GET / 500 in 3710ms
+ GET / 500 in 3669ms
+ GET / 500 in 115ms
+ GET / 500 in 115ms
+ GET / 500 in 23ms
+ GET / 500 in 23ms
+ GET / 500 in 34ms
+ GET / 500 in 28ms
+<w> [webpack.cache.PackFileCacheStrategy] Caching failed for pack: Error: ENOENT: no such file or directory, rename '/Users/victorgaya/Documents/Software_projects/Veto/.next/cache/webpack/client-development-fallback/0.pack.gz_' -> '/Users/victorgaya/Documents/Software_projects/Veto/.next/cache/webpack/client-development-fallback/0.pack.gz'
+ ⚠ Fast Refresh had to perform a full reload due to a runtime error.
+ ⚠ Fast Refresh had to perform a full reload due to a runtime error.
+ ⚠ Fast Refresh had to perform a full reload due to a runtime error.
+ ⚠ Fast Refresh had to perform a full reload due to a runtime error.
+ GET / 200 in 114ms
+ ⚠ Fast Refresh had to perform a full reload due to a runtime error.
+ ✓ Compiled /_error in 819ms (974 modules)
+ GET / 200 in 347ms
+ GET / 200 in 854ms
+ GET / 200 in 3943ms
+ GET / 200 in 2686ms
+ GET / 200 in 3960ms
+ ✓ Compiled in 296ms (974 modules)
+ GET / 200 in 575ms
+ GET / 200 in 474ms
+<w> [webpack.cache.PackFileCacheStrategy] Caching failed for pack: Error: ENOENT: no such file or directory, rename '/Users/victorgaya/Documents/Software_projects/Veto/.next/cache/webpack/server-development/3.pack.gz_' -> '/Users/victorgaya/Documents/Software_projects/Veto/.next/cache/webpack/server-development/3.pack.gz'
+ ✓ Compiled in 355ms (974 modules)
+ GET / 200 in 494ms
+ GET / 200 in 482ms
+ GET / 200 in 1033ms
+ GET / 200 in 881ms
+ GET / 200 in 871ms
+ GET / 200 in 675ms
+ ✓ Compiled /sandbox in 430ms (973 modules)
+ GET /sandbox 200 in 778ms
+ ✓ Compiled /playbook in 217ms (979 modules)
+ GET /playbook 200 in 580ms
+ ✓ Compiled in 765ms (981 modules)
+ GET / 200 in 539ms
+ ⚠ ./src/app/sandbox/page.tsx
+Attempted import error: 'Nav' is not exported from '@/components/ui' (imported as 'Nav').
+
+Import trace for requested module:
+./src/app/sandbox/page.tsx
+
+./src/app/page.tsx
+Attempted import error: 'Nav' is not exported from '@/components/ui' (imported as 'Nav').
+
+Import trace for requested module:
+./src/app/page.tsx
+ GET / 200 in 433ms
+ ⚠ ./src/app/sandbox/page.tsx
+Attempted import error: 'Nav' is not exported from '@/components/ui' (imported as 'Nav').
+
+Import trace for requested module:
+./src/app/sandbox/page.tsx
+
+./src/app/page.tsx
+Attempted import error: 'Nav' is not exported from '@/components/ui' (imported as 'Nav').
+
+Import trace for requested module:
+./src/app/page.tsx
+ ⚠ Fast Refresh had to perform a full reload due to a runtime error.
+ ⚠ ./src/app/sandbox/page.tsx
+Attempted import error: 'Nav' is not exported from '@/components/ui' (imported as 'Nav').
+
+Import trace for requested module:
+./src/app/sandbox/page.tsx
+
+./src/app/page.tsx
+Attempted import error: 'Nav' is not exported from '@/components/ui' (imported as 'Nav').
+
+Import trace for requested module:
+./src/app/page.tsx
+ ⚠ Fast Refresh had to perform a full reload due to a runtime error.
+ ⨯ [Error: Element type is invalid: expected a string (for built-in components) or a class/function (for composite components) but got: undefined. You likely forgot to export your component from the file it's defined in, or you might have mixed up default and named imports.] {
+  digest: '3929215554'
+}
+ GET / 500 in 1639ms
+<w> [webpack.cache.PackFileCacheStrategy] Caching failed for pack: Error: ENOENT: no such file or directory, rename '/Users/victorgaya/Documents/Software_projects/Veto/.next/cache/webpack/server-development/0.pack.gz_' -> '/Users/victorgaya/Documents/Software_projects/Veto/.next/cache/webpack/server-development/0.pack.gz'
+ ⚠ ./src/app/sandbox/page.tsx
+Attempted import error: 'Nav' is not exported from '@/components/ui' (imported as 'Nav').
+
+Import trace for requested module:
+./src/app/sandbox/page.tsx
+
+./src/app/page.tsx
+Attempted import error: 'Nav' is not exported from '@/components/ui' (imported as 'Nav').
+
+Import trace for requested module:
+./src/app/page.tsx
+ ⚠ Fast Refresh had to perform a full reload due to a runtime error.
+ ⨯ [Error: Element type is invalid: expected a string (for built-in components) or a class/function (for composite components) but got: undefined. You likely forgot to export your component from the file it's defined in, or you might have mixed up default and named imports.] {
+  digest: '3929215554'
+}
+ GET / 500 in 1267ms
+ ⚠ ./src/app/sandbox/page.tsx
+Attempted import error: 'Nav' is not exported from '@/components/ui' (imported as 'Nav').
+
+Import trace for requested module:
+./src/app/sandbox/page.tsx
+
+./src/app/page.tsx
+Attempted import error: 'Nav' is not exported from '@/components/ui' (imported as 'Nav').
+
+Import trace for requested module:
+./src/app/page.tsx
+ ⚠ Fast Refresh had to perform a full reload due to a runtime error.
+ ⨯ [Error: Element type is invalid: expected a string (for built-in components) or a class/function (for composite components) but got: undefined. You likely forgot to export your component from the file it's defined in, or you might have mixed up default and named imports.] {
+  digest: '3929215554'
+}
+ GET / 500 in 1295ms
+<w> [webpack.cache.PackFileCacheStrategy] Caching failed for pack: Error: ENOENT: no such file or directory, rename '/Users/victorgaya/Documents/Software_projects/Veto/.next/cache/webpack/client-development/0.pack.gz_' -> '/Users/victorgaya/Documents/Software_projects/Veto/.next/cache/webpack/client-development/0.pack.gz'
+ ⚠ ./src/app/sandbox/page.tsx
+Attempted import error: 'Nav' is not exported from '@/components/ui' (imported as 'Nav').
+
+Import trace for requested module:
+./src/app/sandbox/page.tsx
+ ⚠ Fast Refresh had to perform a full reload due to a runtime error.
+ ⨯ TypeError: _components_chart__WEBPACK_IMPORTED_MODULE_5__.SERIES.map is not a function
+    at eval (src/app/page.tsx:51:25)
+    at Array.map (<anonymous>)
+    at Curves (src/app/page.tsx:39:32)
+  49 |             <table className="mt-1 w-full text-xs">
+  50 |               <tbody>
+> 51 |                 {SERIES.map((s) => (
+     |                         ^
+  52 |                   <tr key={s.key} className="border-t border-gray-100">
+  53 |                     <td className="py-1 text-gray-600"><span aria-hidden className="mr-1.5 inline-block h-2 w-2 rounded-full" style={{ background: s.color }} />{s.name}</td>
+  54 |                     <td className="py-1 text-right font-mono tabular-nums">{usd(last[s.key])}</td> {
+  digest: '2481312635'
+}
+ GET / 500 in 1535ms
+ ⚠ ./src/app/sandbox/page.tsx
+Attempted import error: 'Nav' is not exported from '@/components/ui' (imported as 'Nav').
+
+Import trace for requested module:
+./src/app/sandbox/page.tsx
+ ⚠ Fast Refresh had to perform a full reload due to a runtime error.
+ ⨯ TypeError: _components_chart__WEBPACK_IMPORTED_MODULE_5__.SERIES.map is not a function
+    at eval (src/app/page.tsx:51:25)
+    at Array.map (<anonymous>)
+    at Curves (src/app/page.tsx:39:32)
+  49 |             <table className="mt-1 w-full text-xs">
+  50 |               <tbody>
+> 51 |                 {SERIES.map((s) => (
+     |                         ^
+  52 |                   <tr key={s.key} className="border-t border-gray-100">
+  53 |                     <td className="py-1 text-gray-600"><span aria-hidden className="mr-1.5 inline-block h-2 w-2 rounded-full" style={{ background: s.color }} />{s.name}</td>
+  54 |                     <td className="py-1 text-right font-mono tabular-nums">{usd(last[s.key])}</td> {
+  digest: '2481312635'
+}
+ GET / 500 in 1127ms
+<w> [webpack.cache.PackFileCacheStrategy] Caching failed for pack: Error: ENOENT: no such file or directory, rename '/Users/victorgaya/Documents/Software_projects/Veto/.next/cache/webpack/client-development/0.pack.gz_' -> '/Users/victorgaya/Documents/Software_projects/Veto/.next/cache/webpack/client-development/0.pack.gz'
+<w> [webpack.cache.PackFileCacheStrategy] Caching failed for pack: Error: ENOENT: no such file or directory, rename '/Users/victorgaya/Documents/Software_projects/Veto/.next/cache/webpack/server-development/0.pack.gz_' -> '/Users/victorgaya/Documents/Software_projects/Veto/.next/cache/webpack/server-development/0.pack.gz'
+ ✓ Compiled in 954ms (773 modules)
+ ⚠ Fast Refresh had to perform a full reload due to a runtime error.
+ ⨯ TypeError: _components_chart__WEBPACK_IMPORTED_MODULE_5__.SERIES.map is not a function
+    at eval (src/app/page.tsx:51:25)
+    at Array.map (<anonymous>)
+    at Curves (src/app/page.tsx:39:32)
+  49 |             <table className="mt-1 w-full text-xs">
+  50 |               <tbody>
+> 51 |                 {SERIES.map((s) => (
+     |                         ^
+  52 |                   <tr key={s.key} className="border-t border-gray-100">
+  53 |                     <td className="py-1 text-gray-600"><span aria-hidden className="mr-1.5 inline-block h-2 w-2 rounded-full" style={{ background: s.color }} />{s.name}</td>
+  54 |                     <td className="py-1 text-right font-mono tabular-nums">{usd(last[s.key])}</td> {
+  digest: '2481312635'
+}
+ GET / 500 in 578ms
+ ✓ Compiled in 295ms (773 modules)
+ ⚠ Fast Refresh had to perform a full reload due to a runtime error.
+ ⨯ TypeError: _components_chart__WEBPACK_IMPORTED_MODULE_5__.SERIES.map is not a function
+    at eval (src/app/page.tsx:51:25)
+    at Array.map (<anonymous>)
+    at Curves (src/app/page.tsx:39:32)
+  49 |             <table className="mt-1 w-full text-xs">
+  50 |               <tbody>
+> 51 |                 {SERIES.map((s) => (
+     |                         ^
+  52 |                   <tr key={s.key} className="border-t border-gray-100">
+  53 |                     <td className="py-1 text-gray-600"><span aria-hidden className="mr-1.5 inline-block h-2 w-2 rounded-full" style={{ background: s.color }} />{s.name}</td>
+  54 |                     <td className="py-1 text-right font-mono tabular-nums">{usd(last[s.key])}</td> {
+  digest: '2481312635'
+}
+ GET / 500 in 921ms
+ ⨯ TypeError: _components_chart__WEBPACK_IMPORTED_MODULE_5__.SERIES.map is not a function
+    at eval (src/app/page.tsx:51:25)
+    at Array.map (<anonymous>)
+    at Curves (src/app/page.tsx:39:32)
+  49 |             <table className="mt-1 w-full text-xs">
+  50 |               <tbody>
+> 51 |                 {SERIES.map((s) => (
+     |                         ^
+  52 |                   <tr key={s.key} className="border-t border-gray-100">
+  53 |                     <td className="py-1 text-gray-600"><span aria-hidden className="mr-1.5 inline-block h-2 w-2 rounded-full" style={{ background: s.color }} />{s.name}</td>
+  54 |                     <td className="py-1 text-right font-mono tabular-nums">{usd(last[s.key])}</td> {
+  digest: '2481312635'
+}
+ GET / 500 in 624ms
+ ○ Compiling /sandbox ...
+ ✓ Compiled /sandbox in 1135ms (967 modules)
+ GET /sandbox 200 in 1533ms
+ ⨯ TypeError: _components_chart__WEBPACK_IMPORTED_MODULE_5__.SERIES.map is not a function
+    at eval (src/app/page.tsx:51:25)
+    at Array.map (<anonymous>)
+    at Curves (src/app/page.tsx:39:32)
+  49 |             <table className="mt-1 w-full text-xs">
+  50 |               <tbody>
+> 51 |                 {SERIES.map((s) => (
+     |                         ^
+  52 |                   <tr key={s.key} className="border-t border-gray-100">
+  53 |                     <td className="py-1 text-gray-600"><span aria-hidden className="mr-1.5 inline-block h-2 w-2 rounded-full" style={{ background: s.color }} />{s.name}</td>
+  54 |                     <td className="py-1 text-right font-mono tabular-nums">{usd(last[s.key])}</td> {
+  digest: '2481312635'
+}
+ ○ Compiling /playbook ...
+ ✓ Compiled /playbook in 684ms (1745 modules)
+ GET /playbook 200 in 1010ms
+ GET / 500 in 1531ms
+ ⨯ TypeError: _components_chart__WEBPACK_IMPORTED_MODULE_5__.SERIES.map is not a function
+    at eval (src/app/page.tsx:51:25)
+    at Array.map (<anonymous>)
+    at Curves (src/app/page.tsx:39:32)
+  49 |             <table className="mt-1 w-full text-xs">
+  50 |               <tbody>
+> 51 |                 {SERIES.map((s) => (
+     |                         ^
+  52 |                   <tr key={s.key} className="border-t border-gray-100">
+  53 |                     <td className="py-1 text-gray-600"><span aria-hidden className="mr-1.5 inline-block h-2 w-2 rounded-full" style={{ background: s.color }} />{s.name}</td>
+  54 |                     <td className="py-1 text-right font-mono tabular-nums">{usd(last[s.key])}</td> {
+  digest: '2481312635'
+}
+ GET / 500 in 487ms
+ ⨯ TypeError: _components_chart__WEBPACK_IMPORTED_MODULE_5__.SERIES.map is not a function
+    at eval (src/app/page.tsx:51:25)
+    at Array.map (<anonymous>)
+    at Curves (src/app/page.tsx:39:32)
+  49 |             <table className="mt-1 w-full text-xs">
+  50 |               <tbody>
+> 51 |                 {SERIES.map((s) => (
+     |                         ^
+  52 |                   <tr key={s.key} className="border-t border-gray-100">
+  53 |                     <td className="py-1 text-gray-600"><span aria-hidden className="mr-1.5 inline-block h-2 w-2 rounded-full" style={{ background: s.color }} />{s.name}</td>
+  54 |                     <td className="py-1 text-right font-mono tabular-nums">{usd(last[s.key])}</td> {
+  digest: '2481312635'
+}
+ GET / 500 in 474ms
+ ⚠ Fast Refresh had to perform a full reload due to a runtime error.
+ ⚠ Fast Refresh had to perform a full reload due to a runtime error.
+ ✓ Compiled in 731ms (1748 modules)
+ GET / 200 in 2388ms
+ GET / 200 in 607ms
+ GET / 200 in 727ms
+ GET /sandbox 200 in 120ms
+ ✓ Compiled /api/sandbox/gate in 449ms (1750 modules)
+ POST /api/sandbox/gate 200 in 704ms
+ POST /api/sandbox/gate 200 in 92ms
+ POST /api/sandbox/gate 200 in 94ms
+ ✓ Compiled /playbook in 122ms (994 modules)
+ GET /playbook 200 in 505ms
+ GET / 200 in 716ms
+ GET / 200 in 471ms
+ GET / 200 in 313ms
+ GET / 200 in 319ms
+ GET / 200 in 442ms
+ GET / 200 in 1061ms
+ GET / 200 in 1059ms
+ GET / 200 in 1058ms
+ GET / 200 in 1114ms
+ GET / 200 in 1121ms
+ GET / 200 in 1100ms
+ ⚠ Fast Refresh had to perform a full reload. Read more: https://nextjs.org/docs/messages/fast-refresh-reload
+ GET / 200 in 724ms
+ GET / 200 in 248ms
+ GET / 200 in 773ms
+ GET / 200 in 371ms
+ GET / 200 in 664ms
+ GET / 200 in 73ms
+ GET / 200 in 685ms
+ GET /playbook 200 in 96ms
+ GET /sandbox 200 in 26ms
+ GET / 200 in 523ms
+ GET / 200 in 343ms
+ GET / 200 in 317ms
+ GET / 200 in 316ms
+ GET / 200 in 484ms
+ GET / 200 in 488ms
+ GET / 200 in 574ms
+ GET / 200 in 327ms
+ ✓ Compiled in 1276ms (1761 modules)
+ GET / 200 in 322ms
+ GET / 200 in 387ms
+ ✓ Compiled in 346ms (1752 modules)
+ GET / 200 in 266ms
+ GET / 200 in 572ms
+ GET / 200 in 300ms
+ ✓ Compiled in 665ms (1752 modules)
+ GET / 200 in 302ms
+<w> [webpack.cache.PackFileCacheStrategy] Caching failed for pack: Error: ENOENT: no such file or directory, rename '/Users/victorgaya/Documents/Software_projects/Veto/.next/cache/webpack/client-development/0.pack.gz_' -> '/Users/victorgaya/Documents/Software_projects/Veto/.next/cache/webpack/client-development/0.pack.gz'
+ ✓ Compiled in 501ms (1752 modules)
+ GET / 200 in 288ms
+ GET / 200 in 422ms
+ ✓ Compiled in 847ms (1752 modules)
+ GET / 200 in 295ms
+ GET / 200 in 490ms
+ ✓ Compiled in 345ms (1752 modules)
+ GET / 200 in 243ms
+<w> [webpack.cache.PackFileCacheStrategy] Caching failed for pack: Error: ENOENT: no such file or directory, rename '/Users/victorgaya/Documents/Software_projects/Veto/.next/cache/webpack/server-development/0.pack.gz_' -> '/Users/victorgaya/Documents/Software_projects/Veto/.next/cache/webpack/server-development/0.pack.gz'
+ GET / 200 in 380ms
+ ✓ Compiled in 619ms (1752 modules)
+ GET / 200 in 228ms
+ GET / 200 in 325ms
+ ✓ Compiled in 785ms (1752 modules)
+ GET / 200 in 228ms
+<w> [webpack.cache.PackFileCacheStrategy] Caching failed for pack: Error: ENOENT: no such file or directory, rename '/Users/victorgaya/Documents/Software_projects/Veto/.next/cache/webpack/client-development/0.pack.gz_' -> '/Users/victorgaya/Documents/Software_projects/Veto/.next/cache/webpack/client-development/0.pack.gz'
+ GET / 200 in 389ms
+ ✓ Compiled in 567ms (1752 modules)
+ GET / 200 in 235ms
+ GET / 200 in 510ms
+ ✓ Compiled in 800ms (1752 modules)
+ GET / 200 in 262ms
+ ✓ Compiled in 324ms (1752 modules)
+ GET / 200 in 327ms
+ GET / 200 in 779ms
+ ✓ Compiled in 359ms (1752 modules)
+ GET / 200 in 207ms
+ GET / 200 in 1007ms
+ ✓ Compiled /_not-found in 245ms (1743 modules)
+ GET /sandbox 404 in 363ms
+ GET /playbook 200 in 176ms
+ GET / 200 in 492ms
+ GET / 200 in 417ms
+ GET /sandbox 200 in 126ms
+ GET /sandbox 200 in 45ms
+ GET / 200 in 497ms
+ GET / 200 in 604ms
+ GET / 200 in 444ms
+ GET /sandbox 200 in 50ms
+ GET / 200 in 362ms
+ ✓ Compiled /api/sandbox/gate in 319ms (995 modules)
+ POST /api/sandbox/gate 200 in 576ms
+ POST /api/sandbox/gate 200 in 94ms
+ GET / 200 in 493ms
+ GET / 200 in 658ms
+ GET / 200 in 315ms
+ GET / 200 in 274ms
+ GET /playbook 200 in 191ms
+ GET / 200 in 463ms
+ GET / 200 in 372ms
+ GET / 200 in 301ms
+ GET / 200 in 520ms
+ GET / 200 in 419ms
+ GET / 200 in 412ms
+ GET / 200 in 397ms
+ GET / 200 in 412ms
+ GET / 200 in 369ms
+ GET / 200 in 495ms
+ GET / 200 in 382ms
+ GET / 200 in 326ms
+ GET / 200 in 413ms
+ GET / 200 in 447ms
+ GET / 200 in 382ms
+ GET / 200 in 318ms
+ GET / 200 in 367ms
+ GET / 200 in 324ms
+ GET / 200 in 411ms
+ GET / 200 in 389ms
+ GET / 200 in 406ms
+ GET / 200 in 310ms
+ GET / 200 in 364ms
+ GET / 200 in 324ms
+ GET / 200 in 417ms
+ GET / 200 in 375ms
+ GET / 200 in 420ms
+ GET /sandbox 200 in 126ms
+ GET / 200 in 364ms
+ GET / 200 in 338ms
+ GET / 200 in 708ms
+ GET / 200 in 419ms
+ GET / 200 in 1120ms
+ GET / 200 in 726ms
+ GET / 200 in 413ms
+ GET / 200 in 439ms
+ GET / 200 in 518ms
+ GET / 200 in 2705ms
+ GET / 200 in 408ms
+ GET / 200 in 422ms
+ GET / 200 in 1809ms
+ GET / 200 in 946ms
+ ✓ Compiled in 888ms (777 modules)
+ ✓ Compiled in 975ms (1754 modules)
+<w> [webpack.cache.PackFileCacheStrategy] Caching failed for pack: Error: ENOENT: no such file or directory, rename '/Users/victorgaya/Documents/Software_projects/Veto/.next/cache/webpack/server-development/1.pack.gz_' -> '/Users/victorgaya/Documents/Software_projects/Veto/.next/cache/webpack/server-development/1.pack.gz'
+ GET / 200 in 1354ms
+ GET / 200 in 751ms
+ GET / 200 in 582ms
+ GET / 200 in 385ms
+ GET / 200 in 333ms
+ GET / 200 in 337ms
+ GET / 200 in 587ms
+ GET / 200 in 364ms
+ GET / 200 in 336ms
+ GET / 200 in 431ms
+ GET / 200 in 396ms

@@ -10,8 +10,21 @@ Credits: **42.02 of 150** cumulative. All schedules manual; trading_enabled fals
 
 Broker path: moomoo MCP re-authorized ~19:10 SGT. Practice probe PASS on 5297175: 1-share SPY@650 +
 QQQ@580 limits placed (3379732/3379733), status 2, remarks verbatim, cancelled → status 5 in ~30 s,
-flat reconcile, cash unchanged. Audit: runs/2026-11-17/rehearsal.jsonl. Suite: **549 passed**
+flat reconcile, cash unchanged. Audit: runs/2026-11-17/rehearsal.jsonl. Suite: **558 passed**
 (incl. stage-2 exception-only oversight: implemented, tested, OFF until user flips autonomy_stage).
+
+Final-readiness items (done ~22:05 SGT, before the 22:20 auto-launch):
+- Cockpit **Exceptions panel** (#exceptions): rolling state/notifications.json, high-severity count,
+  12 newest rows; empty state while trading is disabled. Verified in browser, both states.
+- **Push delivery**: scripts/notify_watch.py (--once / --interval 30) pushes new HIGH exceptions via
+  macOS notifications, deduped in state/notify_watch_seen.json; postmortem ledger now carries an
+  exceptions summary. Wiring tested with a labelled test push. Start: nohup python3.11
+  scripts/notify_watch.py --interval 30 >> runs/notify_watch.log 2>&1 & disown
+- **Model bake-off harness**: scripts/model_bakeoff.py prepare|run|score (isolated templates, R8 task,
+  deterministic 5-case rubric, docs/bakeoff-results.md). Cloud runs NOT executed yet (~3-5 credits);
+  run Wed morning or user-run if the host classifier blocks. Promotion is user-only.
+- NOTE: scripts changed since the applied release → cloud content hash is stale again; re-run
+  --apply + --verify Wed before go-live (user-run).
 
 Modes: C READY. B READY (release applied; local B1 needs only the bridge task). A NOT TONIGHT:
 Tuesday is observe-only by plan; stage-1 half-size go-live is Wed Nov 18 after the gates below.
@@ -29,7 +42,7 @@ Start (B1): nohup python3.11 scripts/run_session.py --mode practice >> runs/sess
 Start (B2-cloud): python3.11 scripts/qca_schedules.py --phases premarket,preclear,orb,monitor,stops,swing,flatten,postmortem --cap 55
 Stop (C/B1): python3.11 scripts/run_session.py --stop
 Stop (B2): python3.11 scripts/qca_schedules.py --stop-all --apply
-Watch: http://localhost:3100 — session panel + Fleet panel + Cloud usage.
+Watch: http://localhost:3100 — session panel + Exceptions panel + Fleet panel + Cloud usage.
 
 Wed Nov 18 stage-1 gates (all must hold): account pinned+verified ✓; release refreshed+verified ✓;
 tonight's session log reviewed; YOU flip trading_enabled (autonomy_stage 1, risk_tier conservative);

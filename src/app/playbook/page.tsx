@@ -1,7 +1,7 @@
 import fs from "fs/promises";
 import path from "path";
 import { Markdown } from "@/lib/markdown";
-import { Nav, PaperBadge } from "@/components/ui";
+import { AppBar } from "@/components/header";
 
 export const dynamic = "force-dynamic";
 
@@ -21,19 +21,24 @@ export default async function Playbook() {
     }
   }));
   return (
-    <main className="min-h-screen bg-[#F6F7F9] text-gray-900">
-      <PaperBadge />
+    <main className="min-h-screen text-gray-900">
+      <AppBar />
       <div className="mx-auto max-w-4xl space-y-4 p-4">
-        <header className="flex flex-wrap items-end justify-between gap-3">
+        <header className="flex flex-wrap items-end justify-between gap-3 border-b border-gray-300 pb-3">
           <div>
-            <h1 className="text-lg font-bold">Playbook</h1>
-            <p className="text-xs text-gray-500">Rendered read-only from the repository. Edit the markdown files, not this page.</p>
+            <h1 className="font-display text-[30px] leading-none tracking-tight text-gray-900">Playbook</h1>
+            <p className="smallcaps mt-2 text-gray-500">Rendered read-only from the repository · edit the markdown files, not this page</p>
           </div>
-          <Nav />
+          <nav aria-label="Documents" className="flex gap-4 font-mono text-[11px] text-gray-500">
+            {DOCS.map((d, i) => (
+              <a key={d.id} href={`#${d.id}`} className="btn-tactile rounded-[3px] underline-offset-4 hover:text-gray-900 hover:underline">
+                <span className="text-gray-400">{String(i + 1).padStart(2, "0")}</span> {d.title}
+              </a>
+            ))}
+          </nav>
         </header>
-        <nav className="flex gap-3 text-xs">{DOCS.map((d) => <a key={d.id} href={`#${d.id}`} className="underline">{d.title}</a>)}</nav>
         {docs.map((d) => (
-          <article key={d.id} id={d.id} className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
+          <article key={d.id} id={d.id} className="card-surface scroll-mt-24 rounded-[3px] p-6">
             <p className="text-[11px] font-mono text-gray-500">{d.file}{d.mtime ? ` · modified ${d.mtime.slice(0, 16).replace("T", " ")} UTC` : ""}</p>
             {d.src ? <Markdown source={d.src} /> : <p className="text-sm text-red-600">{d.file} not found.</p>}
           </article>

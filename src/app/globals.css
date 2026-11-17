@@ -5,68 +5,100 @@
 :root {
   color-scheme: light;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --bg-canvas: #FAFAFB;
-  --bg-card: #FFFFFF;
-  --bg-inset: #F7F8FA;
-  --border-card: #E6E8EC;
-  --border-inset: #ECEEF2;
-  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.03);
-  --chart-point-ring: #FFFFFF;
-  --chart-baseline: rgba(15, 23, 42, 0.12);
-  --chart-baseline-text: rgba(15, 23, 42, 0.45);
-  --chart-crosshair: rgba(15, 23, 42, 0.18);
-}
-
-.dark {
-  color-scheme: dark;
-  --bg-canvas: #0B0C0E;
-  --bg-card: #111317;
-  --bg-inset: #0D0F13;
-  --border-card: rgba(255, 255, 255, 0.08);
-  --border-inset: rgba(255, 255, 255, 0.06);
-  --shadow-card: none;
-  --chart-point-ring: #111317;
-  --chart-baseline: rgba(255, 255, 255, 0.1);
-  --chart-baseline-text: rgba(255, 255, 255, 0.42);
-  --chart-crosshair: rgba(255, 255, 255, 0.18);
+  --ink: #0f172a;
+  --bg-canvas: #f5f6f8;
+  --bg-card: #ffffff;
+  --bg-inset: #f7f8fa;
+  --rule: #d9dde3;
+  --rule-soft: #eceef2;
+  --shadow-card: 0 1px 0 rgba(15, 23, 42, 0.03);
+  --chart-grid: rgba(15, 23, 42, 0.06);
+  --chart-baseline: rgba(15, 23, 42, 0.28);
+  --chart-axis-text: #6b7280;
+  --chart-crosshair: rgba(15, 23, 42, 0.22);
+  --focus-ring: #1d4ed8;
 }
 
 body {
   background-color: var(--bg-canvas);
+  background-image:
+    linear-gradient(to right, rgba(15, 23, 42, 0.028) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(15, 23, 42, 0.028) 1px, transparent 1px);
+  background-size: 28px 28px;
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
 }
 
-.tabular-nums {
-  font-variant-numeric: tabular-nums;
+main {
+  counter-reset: panel;
 }
 
-/* Editorial flat surface with 1px hairline border */
-.card-surface {
-  background-color: var(--bg-card);
-  border: 1px solid var(--border-card);
-  box-shadow: var(--shadow-card);
+@layer components {
+  .card-surface {
+    background-color: var(--bg-card);
+    border: 1px solid var(--rule);
+    box-shadow: var(--shadow-card);
+  }
+
+  .card-inset {
+    background-color: var(--bg-inset);
+    border: 1px solid var(--rule-soft);
+  }
+
+  .panel-index {
+    counter-increment: panel;
+  }
+
+  .panel-index > header > h2::before {
+    content: counter(panel, decimal-leading-zero);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 400;
+    color: #9ca3af;
+    margin-right: 10px;
+    letter-spacing: 0.02em;
+  }
+
+  .smallcaps {
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    font-size: 10.5px;
+    font-weight: 500;
+  }
+
+  .btn-tactile {
+    transition: transform 150ms var(--ease-out), background-color 150ms var(--ease-out),
+      border-color 150ms var(--ease-out), color 150ms var(--ease-out), box-shadow 150ms var(--ease-out);
+  }
+
+  .btn-tactile:active:not(:disabled) {
+    transform: scale(0.97);
+  }
 }
 
-.card-inset {
-  background-color: var(--bg-inset);
-  border: 1px solid var(--border-inset);
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+summary:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
 }
 
-/* Tactile press feedback (Emil Kowalski) */
-.btn-tactile {
-  transition: transform 150ms var(--ease-out), background-color 150ms var(--ease-out), border-color 150ms var(--ease-out), color 150ms var(--ease-out);
+@keyframes flash-ring {
+  0% { box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.3); }
+  100% { box-shadow: 0 0 0 0 rgba(29, 78, 216, 0); }
 }
 
-.btn-tactile:active:not(:disabled) {
-  transform: scale(0.97);
+.flash-ring {
+  animation: flash-ring 600ms var(--ease-out);
 }
 
-/* Subtle scrollbar */
 ::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
+  width: 6px;
+  height: 6px;
 }
 
 ::-webkit-scrollbar-track {
@@ -74,20 +106,12 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(15, 23, 42, 0.14);
-  border-radius: 9999px;
-}
-
-.dark ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.14);
+  background: rgba(15, 23, 42, 0.22);
+  border-radius: 0;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(15, 23, 42, 0.26);
-}
-
-.dark ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.26);
+  background: rgba(15, 23, 42, 0.4);
 }
 
 @media (prefers-reduced-motion: reduce) {

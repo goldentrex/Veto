@@ -90,4 +90,8 @@ Global Paper Trading Competition account; risk_tier switches are user-only. SGT 
   hold appends to runs/<ET date>/notifications.jsonl + rolling state/notifications.json (newest 50).
   Guard also logs via `python3 scripts/notify.py --kind ... ` per its prompt. Silent when
   trading_enabled=false, so shadow/rehearsal logs stay clean.
-- Review: `cat state/notifications.json` or the day's notifications.jsonl; postmortem covers the rest.
+- Review: cockpit **Exceptions panel** (#exceptions), `cat state/notifications.json`, or the day's
+  notifications.jsonl; postmortem ledger carries an exceptions summary (total/high/subjects).
+- Push: `nohup python3.11 scripts/notify_watch.py --interval 30 >> runs/notify_watch.log 2>&1 & disown`
+  pushes new HIGH exceptions to macOS notifications (deduped, fail-soft); stop with
+  `touch state/notify_watch.stop`. Silent tonight while trading_enabled=false.

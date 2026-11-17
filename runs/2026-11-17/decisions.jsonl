@@ -39,3 +39,7 @@
 {"ts":"2026-11-17T12:06:59Z","phase":"stops","action":"NO_ACTION","rule_ids":[],"reason":"no proposals this cycle","regime":"CAUTIOUS","session":"premarket","synthetic_data":false,"now_ts":1794917218.917163}
 {"ts":"2026-11-17T12:06:59Z","phase":"stops","action":"CYCLE_OK","rule_ids":[],"reason":"stops -> NO_ACTION","label":"SHADOW","n_proposals":0,"synthetic_data":false}
 {"ts":"2026-11-17T12:08:01Z","phase":"session","action":"SESSION_STOP","rule_ids":[],"reason":"--max-minutes 1 reached (test run)","label":"SHADOW"}
+{"ts":"2026-11-17T14:03:51Z","phase":"session","action":"SESSION_START","rule_ids":[],"reason":"shadow runner started; 0 past ticks skipped","label":"SHADOW","pid":55789,"et_date":"2026-11-17"}
+{"ts":"2026-11-17T14:03:51Z","phase":"stops","action":"NO_ACTION","rule_ids":[],"reason":"no proposals this cycle","regime":"CAUTIOUS","session":"premarket","synthetic_data":false,"now_ts":1794924231.073946}
+{"ts":"2026-11-17T14:03:51Z","phase":"stops","action":"CYCLE_OK","rule_ids":[],"reason":"stops -> NO_ACTION","label":"SHADOW","n_proposals":0,"synthetic_data":false}
+{"ts":"2026-11-17T14:04:54Z","phase":"session","action":"SESSION_STOP","rule_ids":[],"reason":"--max-minutes 1 reached (test run)","label":"SHADOW"}

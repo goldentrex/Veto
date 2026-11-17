@@ -25,12 +25,12 @@ export function Markdown({ source }: { source: string }) {
       const body: string[] = [];
       for (i++; i < lines.length && !lines[i].startsWith("```"); i++) body.push(lines[i]);
       i++;
-      out.push(<pre key={k} className="overflow-auto rounded bg-gray-900 p-3 text-[11px] text-gray-100">{body.join("\n")}</pre>);
+      out.push(<pre key={k} className="overflow-auto rounded-[3px] bg-gray-900 p-3 text-xs leading-relaxed text-gray-100">{body.join("\n")}</pre>);
       continue;
     }
     const h = /^(#{1,4})\s+(.*)$/.exec(line);
     if (h) {
-      const cls = ["text-xl font-bold mt-6", "text-lg font-semibold mt-5", "text-base font-semibold mt-4", "text-sm font-semibold mt-3"][h[1].length - 1];
+      const cls = ["font-display text-2xl mt-6", "font-display text-xl mt-5", "text-base font-semibold mt-4", "text-sm font-semibold mt-3"][h[1].length - 1];
       out.push(React.createElement(`h${h[1].length}`, { key: k, className: cls }, inline(h[2], k)));
       i++;
       continue;
@@ -41,9 +41,9 @@ export function Markdown({ source }: { source: string }) {
       for (i += 2; i < lines.length && lines[i].trim().startsWith("|"); i++) rows.push(cells(lines[i]));
       out.push(
         <div key={k} className="overflow-auto">
-          <table className="my-2 w-full text-[12px]">
-            <thead><tr>{head.map((c, j) => <th key={j} className="border-b border-gray-300 px-2 py-1 text-left">{inline(c, `${k}h${j}`)}</th>)}</tr></thead>
-            <tbody>{rows.map((r, ri) => <tr key={ri} className="border-b border-gray-100">{r.map((c, j) => <td key={j} className="px-2 py-1 align-top">{inline(c, `${k}r${ri}c${j}`)}</td>)}</tr>)}</tbody>
+          <table className="my-2 w-full text-[13px]">
+            <thead><tr>{head.map((c, j) => <th key={j} className="border-b border-gray-300 px-2 py-1.5 text-left font-semibold">{inline(c, `${k}h${j}`)}</th>)}</tr></thead>
+            <tbody>{rows.map((r, ri) => <tr key={ri} className="border-b border-gray-100 transition-colors hover:bg-gray-50">{r.map((c, j) => <td key={j} className="px-2 py-1.5 align-top">{inline(c, `${k}r${ri}c${j}`)}</td>)}</tr>)}</tbody>
           </table>
         </div>,
       );

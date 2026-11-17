@@ -222,6 +222,55 @@ async function fleet(ids: Json | null, cloud: Json[]) {
   };
 }
 
+async function usage(ids: Json | null, cloud: Json[]) {
+  const models: Record<string, { id: string; effort?: string }> = {};
+  try {
+    const dir = path.join(ROOT, "agents/payloads");
+    for (const f of (await fs.readdir(dir)).filter((f) => f.endsWith(".template.json"))) {
+      const t = JSON.parse(await fs.readFile(path.join(dir, f), "utf-8"));
+      if (t?.name && t?.model?.id) models[t.name] = t.model;
+    }
+  } catch { /* payloads not generated yet */ }
+  const idToName = Object.fromEntries(Object.entries((ids?.templates ?? {}) as Record<string, string>).map(([n, i]) => [i, n]));
+  const nameOf = (r: Json) => idToName[r.template] ?? r.template ?? "unknown";
+  const modelOf = (r: Json) => models[nameOf(r)]?.id ?? null;
+  const sum = (rs: Json[], k: string) => rs.reduce((a, r) => a + (r[k] ?? 0), 0);
+
+  const byModel: Record<string, { model: string; agents: string[]; runs: number; credits: number; model_credits: number; sandbox_credits: number }> = {};
+  for (const r of cloud) {
+    const m = modelOf(r) ?? "unknown";
+    const b = (byModel[m] ??= { model: m, agents: [], runs: 0, credits: 0, model_credits: 0, sandbox_credits: 0 });
+    b.runs++; b.credits += r.total_credits ?? 0; b.model_credits += r.model_credits ?? 0; b.sandbox_credits += r.sandbox_credits ?? 0;
+    const n = nameOf(r);
+    if (!b.agents.includes(n)) b.agents.push(n);
+  }
+
+  const phaseOrder = Object.keys((ids?.schedules ?? {}) as Record<string, string>);
+  const phases: Record<string, Json> = {};
+  for (const r of cloud) if (typeof r.label === "string" && r.label.startsWith("run-") && phaseOrder.includes(r.label.slice(4))) phases[r.label.slice(4)] = r;
+  const fanout = cloud.filter((r) => typeof r.label === "string" && r.label.includes("fanout"));
+
+  return {
+    totals: { runs: cloud.length, credits: sum(cloud, "total_credits"), model_credits: sum(cloud, "model_credits"), sandbox_credits: sum(cloud, "sandbox_credits") },
+    by_model: Object.values(byModel).sort((a, b) => b.credits - a.credits),
+    latest_phase_runs: phaseOrder.filter((p) => phases[p]).map((phase) => {
+      const r = phases[phase];
+      return {
+        phase, ts: r.ts, status: r.status, credits: r.total_credits ?? null,
+        model_credits: r.model_credits ?? null, sandbox_credits: r.sandbox_credits ?? null,
+        duration_s: r.duration_s ?? null, model: modelOf(r),
+      };
+    }),
+    fanout: { runs: fanout.length, credits: sum(fanout, "total_credits") },
+    recent: cloud.slice(-12).reverse().map((r) => ({
+      ts: r.ts, label: r.label, agent: nameOf(r), model: modelOf(r), status: r.status,
+      credits: r.total_credits ?? null, model_credits: r.model_credits ?? null, sandbox_credits: r.sandbox_credits ?? null,
+      duration_s: r.duration_s ?? null,
+    })),
+    tokens_note: "The QCA API reports credits only (model + sandbox runtime); it does not expose raw token counts.",
+  };
+}
+
 export async function loadCockpit(opts: { withFleet?: boolean } = {}) {
   const [policyF, marksF, ordersF, reconF, practiceF, idsF, accountF, scorecardsF, sessionF] = await Promise.all([
     readJson("state/policy_snapshot.json"), readJson("state/marks.json"), readJson("state/orders.json"),
@@ -368,6 +417,7 @@ export async function loadCockpit(opts: { withFleet?: boolean } = {}) {
     scorecards: scorecardsF.data,
     session: sessionF.data,
     fleet: fleetData,
+    usage: await usage(idsF.data, cloud),
     cloud_runs: cloud.map(({ tool_calls, final_message, ...r }) => r),
     competition_account: accountF.data ? { id: accountF.data.account_id, placeholder: String(accountF.data._note ?? "").startsWith("Placeholder") } : null,
     stamps: {

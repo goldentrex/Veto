@@ -602,6 +602,14 @@ def run_phase(args):
     elif phase == "postmortem":
         market = load_market(["SPY"], policy, want_intraday=False, want_daily=True, moomoo_dir=args.moomoo_dir, now=dt)
         extra = {"decisions_today": len(ledger.read(date=date))}
+        try:
+            npath = ledger.runs_dir(date) / "notifications.jsonl"
+            notifs = [json.loads(l) for l in npath.read_text().splitlines()] if npath.exists() else []
+            high = [n for n in notifs if n.get("severity") == "high"]
+            extra["exceptions"] = {"total": len(notifs), "high": len(high),
+                                   "high_subjects": [n.get("symbol") or n.get("kind") for n in high][:10]}
+        except Exception:
+            pass
     else:
         market = {"sources": {"real": 0, "synthetic": 0}}
 

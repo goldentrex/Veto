@@ -1,0 +1,29 @@
+import { loadExceptions } from "@/lib/exceptions";
+import { Chip, Empty, Panel } from "@/components/ui";
+
+export async function ExceptionsPanel() {
+  const ex = await loadExceptions();
+  return (
+    <Panel title="Exceptions (stage-2 oversight: vetoes · downsizes · reconcile)" stamp={ex.stamp} id="exceptions">
+      {ex.items.length === 0 ? (
+        <Empty>No exceptions logged. Live VETO/DOWNSIZE/reconcile events appear here (silent while trading is disabled).</Empty>
+      ) : (
+        <div className="space-y-1.5">
+          <div className="mb-2 flex gap-2 text-[12px] text-gray-500">
+            <Chip tone="info">{ex.total} logged</Chip>
+            <Chip tone={ex.high > 0 ? "bad" : "ok"}>{ex.high} high severity</Chip>
+          </div>
+          {ex.items.slice(0, 12).map((e, i) => (
+            <div key={`${e.ts}-${i}`} className="flex flex-wrap items-baseline gap-x-2 border-b border-gray-100 pb-1 text-[12.5px]">
+              <Chip tone={e.severity === "high" ? "bad" : "info"}>{e.kind}</Chip>
+              <span className="font-medium text-gray-800">{e.symbol ?? e.proposal_id ?? e.phase ?? "portfolio"}</span>
+              {e.rule_ids && e.rule_ids.length > 0 && <span className="text-gray-500">{e.rule_ids.join(",")}</span>}
+              <span className="text-gray-600">{e.reason}</span>
+              <span className="ml-auto text-[11px] text-gray-400">{e.ts ? e.ts.slice(11, 19) : ""} UTC</span>
+            </div>
+          ))}
+        </div>
+      )}
+    </Panel>
+  );
+}
