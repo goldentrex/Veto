@@ -139,7 +139,8 @@ Create schedules **MANUAL** (no automatic execution); there is no create-paused 
   `/data/workspace/`.
 - The private repo `goldentrex/Veto` cannot be cloned or pushed without a GitHub token, and VETO
   never handles secrets. Redesign around this:
-  1. Code ships as a template file: `veto-src-<commit>.b64.txt` (tar.gz, base64), id in
+  1. Code ships as a template file: `veto-src-<content-hash16>.b64.txt` (deterministic tar.gz of
+     SRC_PATHS, base64; identity = sha256 of the tarball, NOT the git commit), id in
      `agents/qca-ids.json`. Every phase prompt starts with the idempotent bootstrap in
      `scripts/qca_payloads.py:BOOTSTRAP`. Re-upload and re-point templates on each release.
   2. State is rebuilt from the broker every run (Moomoo positions + order history → reconcile);

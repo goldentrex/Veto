@@ -2,8 +2,12 @@
 """One release script for the VETO cloud desk. Dry-run by default; the user runs --apply.
 
   python3.11 scripts/qca_release.py            # dry-run: print the exact diff it would apply
-  python3.11 scripts/qca_release.py --verify   # read-only: compare current cloud state with HEAD
+  python3.11 scripts/qca_release.py --verify   # read-only: compare cloud state with the released content
   python3.11 scripts/qca_release.py --apply    # USER ONLY: upload, re-point, manual test runs
+
+The released archive is identified by a CONTENT hash of SRC_PATHS (deterministic tar.gz,
+sha256), not by the git commit: a commit touching only docs/reports/payloads/ids does not
+make the cloud stale. The commit rides along as informational metadata only.
 
 Never sets cron (every schedule stays trigger_policy=manual; go-live bodies are never read).
 Never enables trading (VETO_TRADING_ENABLED stays "false"; policy trading_enabled must be false).
@@ -12,11 +16,14 @@ QODER_PAT is read from .env.local by qca_api and never printed.
 from __future__ import annotations
 import argparse
 import base64
+import gzip
 import hashlib
+import io
 import json
 import re
 import subprocess
 import sys
+import tarfile
 import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
@@ -52,22 +59,50 @@ def assert_safe(body: dict, where: str):
         raise SystemExit(f"{where}: refusing VETO_TRADING_ENABLED != false")
 
 
-def source_archive(commit: str) -> Path:
-    """tar.gz of the committed runtime subset at HEAD, base64-encoded (the template file format)."""
-    tar = subprocess.run(["git", "archive", "--format=tar.gz", "HEAD", "--", *SRC_PATHS],
-                         cwd=ROOT, capture_output=True, check=True).stdout
-    out = Path(tempfile.gettempdir()) / f"veto-src-{commit}.b64.txt"
+def released_files() -> list:
+    """Sorted (relative path, working-tree bytes) of the tracked released subset (SRC_PATHS)."""
+    listed = subprocess.run(["git", "ls-files", "--", *SRC_PATHS], cwd=ROOT,
+                            capture_output=True, text=True, check=True).stdout.splitlines()
+    return sorted((p, (ROOT / p).read_bytes()) for p in listed if (ROOT / p).is_file())
+
+
+def source_tarball() -> tuple:
+    """Deterministic tar.gz of the released subset; identity is its sha256, NOT the git commit."""
+    raw = io.BytesIO()
+    with tarfile.open(fileobj=raw, mode="w") as tf:
+        for rel, blob in released_files():
+            info = tarfile.TarInfo(rel)
+            info.size, info.mtime, info.mode = len(blob), 0, 0o644
+            info.uid = info.gid = 0
+            info.uname = info.gname = ""
+            tf.addfile(info, io.BytesIO(blob))
+    tar = gzip.compress(raw.getvalue(), mtime=0)
+    return tar, hashlib.sha256(tar).hexdigest()
+
+
+def content_hash() -> str:
+    return source_tarball()[1]
+
+
+def src_name(chash: str) -> str:
+    return f"veto-src-{chash[:16]}.b64.txt"
+
+
+def source_archive(chash: str) -> Path:
+    """base64 of the deterministic tar.gz (the template file format), named by content hash."""
+    tar, _ = source_tarball()
+    out = Path(tempfile.gettempdir()) / src_name(chash)
     out.write_bytes(base64.b64encode(tar))
     return out
 
 
-def _bootstrap(commit: str) -> str:
+def _bootstrap(chash: str) -> str:
     # qp.BOOTSTRAP embeds the tarball name from the ids file at import time (the PREVIOUS release);
     # the prompt must name the archive this release uploads, or a fresh sandbox cannot bootstrap.
-    return qp.BOOTSTRAP.replace(qp.SRC["name"], f"veto-src-{commit}.b64.txt")
+    return qp.BOOTSTRAP.replace(qp.SRC["name"], src_name(chash))
 
 
-def build_plan(ids: dict, commit: str, templates: dict, sch: dict, manifest: dict) -> list:
+def build_plan(ids: dict, commit: str, templates: dict, sch: dict, manifest: dict, chash: str) -> list:
     """Pure: the exact ordered operations --apply would perform. No API calls, no writes."""
     if qp.POLICY.get("trading_enabled"):
         raise SystemExit("policy trading_enabled is true; release refuses")
@@ -76,9 +111,9 @@ def build_plan(ids: dict, commit: str, templates: dict, sch: dict, manifest: dic
         ops.append({"kind": "skill_upload", "name": rec["name"], "method": "POST",
                     "path": "/api/v1/forward/skills", "file": str(ROOT / "skill-packages" / rec["file"]),
                     "sha256": rec["sha256"]})
-    ops.append({"kind": "source_upload", "name": f"veto-src-{commit}.b64.txt", "method": "POST",
-                "path": "/api/v1/forward/files", "file": f"<tmp>/veto-src-{commit}.b64.txt",
-                "contents": SRC_PATHS, "commit": commit})
+    ops.append({"kind": "source_upload", "name": src_name(chash), "method": "POST",
+                "path": "/api/v1/forward/files", "file": f"<tmp>/{src_name(chash)}",
+                "contents": SRC_PATHS, "commit": commit, "content_hash": chash})
     # Creates first: a coordinator update references roster children the server must already see.
     for name, body in templates.items():
         if ids["templates"].get(name):
@@ -87,7 +122,8 @@ def build_plan(ids: dict, commit: str, templates: dict, sch: dict, manifest: dic
         body["files"] = {NEW_SRC: {"enabled": True}}
         for s, skill_name in zip(body["skills"], qp.AGENTS[name]["skills"]):
             s["skill_id"] = NEW_SKILL.format(name=skill_name)
-        body["metadata"]["source_commit"] = commit
+        body["metadata"]["source_commit"] = commit          # informational only
+        body["metadata"]["source_content_hash"] = chash     # the release identity
         assert_safe(body, f"template {name}")
         ops.append({"kind": "template_create", "name": name, "method": "POST",
                     "path": "/api/v1/forward/templates", "id": None, "body": body})
@@ -99,14 +135,15 @@ def build_plan(ids: dict, commit: str, templates: dict, sch: dict, manifest: dic
         body["files"] = {NEW_SRC: {"enabled": True}}
         for s, skill_name in zip(body["skills"], qp.AGENTS[name]["skills"]):
             s["skill_id"] = NEW_SKILL.format(name=skill_name)
-        body["metadata"]["source_commit"] = commit
+        body["metadata"]["source_commit"] = commit          # informational only
+        body["metadata"]["source_content_hash"] = chash     # the release identity
         assert_safe(body, f"template {name}")
         ops.append({"kind": "template_update", "name": name, "method": "POST",
                     "path": f"/api/v1/forward/templates/{tid}", "id": tid, "body": body})
     for key, s in sch.items():
         create = json.loads(json.dumps(s["create"]))
         for ev in create["initial_events"]:
-            ev["content"] = ev["content"].replace(qp.SRC["name"], f"veto-src-{commit}.b64.txt")
+            ev["content"] = ev["content"].replace(qp.SRC["name"], src_name(chash))
         assert_safe(create, f"schedule {key}")
         sid = ids.get("schedules", {}).get(key)
         if sid:
@@ -139,17 +176,17 @@ def _cloud_state(ids: dict) -> dict:
     return out
 
 
-def compare(cloud: dict, ids: dict, commit: str, templates: dict, sch: dict) -> dict:
-    """Pure field-level comparison of cloud state vs HEAD payloads."""
+def compare(cloud: dict, ids: dict, commit: str, templates: dict, sch: dict, chash: str) -> dict:
+    """Pure field-level comparison of cloud state vs the released CONTENT (commit is informational)."""
     mismatches, missing = [], []
     for name, want in templates.items():
         got = cloud["templates"].get(name)
         if not got:
             missing.append(f"template {name}")
             continue
-        if (got.get("metadata") or {}).get("source_commit") != commit:
-            mismatches.append({"resource": f"template {name}", "field": "metadata.source_commit",
-                               "cloud": (got.get("metadata") or {}).get("source_commit"), "head": commit})
+        if (got.get("metadata") or {}).get("source_content_hash") != chash:
+            mismatches.append({"resource": f"template {name}", "field": "metadata.source_content_hash",
+                               "cloud": (got.get("metadata") or {}).get("source_content_hash"), "head": chash})
         if (got.get("metadata") or {}).get("policy_version") != qp.POLICY.get("version"):
             mismatches.append({"resource": f"template {name}", "field": "metadata.policy_version",
                                "cloud": (got.get("metadata") or {}).get("policy_version"),
@@ -170,43 +207,44 @@ def compare(cloud: dict, ids: dict, commit: str, templates: dict, sch: dict) -> 
         if (got.get("trigger_policy") or {}).get("type") != "manual":
             mismatches.append({"resource": f"schedule {key}", "field": "trigger_policy",
                                "cloud": got.get("trigger_policy"), "head": {"type": "manual"}})
-        want_msg = s["create"]["initial_events"][0]["content"]
+        want_msg = s["create"]["initial_events"][0]["content"].replace(qp.SRC["name"], src_name(chash))
         got_msg = ((got.get("initial_events") or [{}])[0]).get("content")
         if got_msg != want_msg:
             mismatches.append({"resource": f"schedule {key}", "field": "initial_events[0].content",
-                               "cloud": "differs", "head": "HEAD phase prompt"})
+                               "cloud": "differs", "head": "released phase prompt"})
         if got.get("template_id") != s["create"]["template_id"]:
             mismatches.append({"resource": f"schedule {key}", "field": "template_id",
                                "cloud": got.get("template_id"), "head": s["create"]["template_id"]})
-    return {"head_commit": commit, "policy_version": qp.POLICY.get("version"),
+    return {"head_commit": commit, "content_hash": chash, "policy_version": qp.POLICY.get("version"),
             "matches": not mismatches and not missing and not cloud["errors"],
             "mismatches": mismatches, "missing": missing, "read_errors": cloud["errors"],
             "cloud_credits_spent_local_ledger": round(qs.spent(), 2)}
 
 
-def verify(ids: dict, commit: str, templates: dict, sch: dict) -> dict:
-    return compare(_cloud_state(ids), ids, commit, templates, sch)
+def verify(ids: dict, commit: str, templates: dict, sch: dict, chash: str) -> dict:
+    return compare(_cloud_state(ids), ids, commit, templates, sch, chash)
 
 
-def _idem(prefix: str, commit: str, body: dict) -> str:
-    # Content-derived: a corrected body is a new request (a fixed key would 409 idempotency_key_reused).
+def _idem(prefix: str, body: dict) -> str:
+    # Content-derived only: identical bodies replay the cached response (same ids, no duplicates);
+    # a changed body is a new request. No commit in the key — docs-only commits must not re-upload.
     digest = hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest()[:16]
-    return f"{prefix}-{commit}-{digest}"
+    return f"{prefix}-{digest}"
 
 
-def _apply_ops(ops: list, ids: dict, commit: str) -> dict:
+def _apply_ops(ops: list, ids: dict, commit: str, chash: str) -> dict:
     """Execute the plan in order; stop at the first blocked/failed op (no alternate route)."""
     skill_ids, src_id, log, created_templates = {}, None, [], {}
     for op in ops:
         if op["kind"] == "skill_upload":
-            st, r = api.call("POST", op["path"], file=op["file"], idem=f"veto-rel-skill-{op['name']}-{commit}")
+            st, r = api.call("POST", op["path"], file=op["file"], idem=f"veto-rel-skill-{op['name']}-{op['sha256'][:16]}")
             log.append({"op": op["kind"], "name": op["name"], "http": st})
             if st >= 300:
                 return {"stopped_at": op, "log": log, "response": r}
             skill_ids[op["name"]] = {"id": r.get("id"), "version": r.get("version") or r.get("latest_version")}
         elif op["kind"] == "source_upload":
-            archive = source_archive(commit)
-            st, r = api.call("POST", op["path"], file=str(archive), field="file", idem=f"veto-rel-src-{commit}")
+            archive = source_archive(chash)
+            st, r = api.call("POST", op["path"], file=str(archive), field="file", idem=f"veto-rel-src-{chash[:16]}")
             log.append({"op": op["kind"], "name": op["name"], "http": st, "bytes": archive.stat().st_size})
             if st >= 300:
                 return {"stopped_at": op, "log": log, "response": r}
@@ -228,7 +266,7 @@ def _apply_ops(ops: list, ids: dict, commit: str) -> dict:
                                 "response": {"error": f"roster template {m.group(1)} has no id yet"}}
                     a["template_id"] = resolved
             assert_safe(body, op["name"])
-            st, r = api.call("POST", op["path"], body=body, idem=_idem(f"veto-rel-tmpl-{op['name']}", commit, body))
+            st, r = api.call("POST", op["path"], body=body, idem=_idem(f"veto-rel-tmpl-{op['name']}", body))
             log.append({"op": op["kind"], "name": op["name"], "http": st})
             if st >= 300:
                 return {"stopped_at": op, "log": log, "response": r}
@@ -238,7 +276,7 @@ def _apply_ops(ops: list, ids: dict, commit: str) -> dict:
         elif op["kind"] in ("schedule_update", "schedule_create"):
             assert_safe(op["body"], op["name"])
             st, r = api.call("POST", op["path"], body=op["body"],
-                             idem=_idem(f"veto-rel-sched-{op['name']}", commit, op["body"]))
+                             idem=_idem(f"veto-rel-sched-{op['name']}", op["body"]))
             log.append({"op": op["kind"], "name": op["name"], "http": st})
             if st >= 300:
                 return {"stopped_at": op, "log": log, "response": r}
@@ -247,26 +285,27 @@ def _apply_ops(ops: list, ids: dict, commit: str) -> dict:
                     return {"stopped_at": op, "log": log, "response": r,
                             "error": "server reports non-manual trigger"}
                 ids.setdefault("schedules", {})[op["name"]] = r["id"]
-    ids["source_file"] = {"id": src_id, "name": f"veto-src-{commit}.b64.txt", "commit": commit}
-    ids["deployed_source_file"] = {"id": src_id, "commit": commit, "policy_version": qp.POLICY.get("version")}
+    ids["source_file"] = {"id": src_id, "name": src_name(chash), "commit": commit, "content_hash": chash}
+    ids["deployed_source_file"] = {"id": src_id, "commit": commit, "content_hash": chash,
+                                   "policy_version": qp.POLICY.get("version")}
     ids["deployment_status"] = "RELEASED_MANUAL_TRADING_DISABLED"
     for nm, v in skill_ids.items():
         if v["id"]:
             ids["skills"][nm] = v["id"]
-    ids["note"] = (f"Released {commit} via scripts/qca_release.py --apply on "
-                   f"{datetime.now(timezone.utc).date()}; all schedules manual; trading disabled.")
+    ids["note"] = (f"Released content {chash[:16]} (commit {commit}, informational) via "
+                   f"scripts/qca_release.py --apply on {datetime.now(timezone.utc).date()}; "
+                   "all schedules manual; trading disabled.")
     IDS_PATH.write_text(json.dumps(ids, indent=1) + "\n")
     return {"log": log, "source_file_id": src_id, "skill_ids": skill_ids}
 
 
-def _lesson_check(ids: dict, commit: str, cap: float) -> dict:
-    """Post-apply: the sandbox must see the exact committed state/lessons.md (sha256 match)."""
-    want = hashlib.sha256(subprocess.run(["git", "show", f"{commit}:state/lessons.md"], cwd=ROOT,
-                                         capture_output=True, check=True).stdout).hexdigest()
-    msg = (f"{_bootstrap(commit)} && cd /data/workspace/veto && sha256sum state/lessons.md && wc -l state/lessons.md. "
+def _lesson_check(ids: dict, commit: str, cap: float, chash: str) -> dict:
+    """Post-apply: the sandbox must see the exact released state/lessons.md (sha256 match)."""
+    want = hashlib.sha256((ROOT / "state" / "lessons.md").read_bytes()).hexdigest()
+    msg = (f"{_bootstrap(chash)} && cd /data/workspace/veto && sha256sum state/lessons.md && wc -l state/lessons.md. "
            'Then print only compact JSON: {"sha256": "<the hash>", "lines": <n>}. Never place a broker order.')
     rec = qs.run("release-lesson-visibility", "veto-desk-chief-lite", msg, LESSON_BUDGET, 300, cap,
-                 idem=f"veto-sess-release-lesson-visibility-{commit}")
+                 idem=f"veto-sess-release-lesson-visibility-{chash[:16]}")
     rec["expected_sha256"] = want
     rec["lesson_visibility"] = "PASS" if want in re.findall(r"[0-9a-f]{64}", rec.get("final_message") or "") else "FAIL"
     print(json.dumps({"run": "release-lesson-visibility", "status": rec["status"],
@@ -274,9 +313,8 @@ def _lesson_check(ids: dict, commit: str, cap: float) -> dict:
     return rec
 
 
-def _test_runs(ids: dict, sch: dict, cap: float) -> list:
+def _test_runs(ids: dict, sch: dict, cap: float, chash: str) -> list:
     records = []
-    commit = head_commit()
     for key, s in sch.items():
         sid = ids["schedules"][key]
         timeout = int(s["create"]["execution"]["timeout_ms"] / 1000) + 120
@@ -285,7 +323,7 @@ def _test_runs(ids: dict, sch: dict, cap: float) -> list:
         print(json.dumps({"run": key, "status": rec["status"], "credits": rec["total_credits"]}), flush=True)
     probe_msg = (
         "VETO release fan-out probe (plumbing test on labelled synthetic data, not a strategy result). "
-        f"{_bootstrap(commit)} && cd /data/workspace/veto && python3 scripts/cycle.py --phase preclear --offline "
+        f"{_bootstrap(chash)} && cd /data/workspace/veto && python3 scripts/cycle.py --phase preclear --offline "
         "--label PROBE. For each ARMED intent: have veto-chart-analyst and veto-flow-analyst review it on "
         "their disjoint inputs (they never see each other's output), then veto-red-team with the proposal "
         "plus both analyst outputs; also run veto-red-team-challenger on the same inputs and record its "
@@ -297,9 +335,9 @@ def _test_runs(ids: dict, sch: dict, cap: float) -> list:
         "unavailable/denied. If nothing is armed, say so and stop. Hand any TRIGGERED may_send intent to "
         "veto-guard for a dry-run gate only. Never place a broker order. Print compact JSON: "
         "armed, reviews, separation_checks, fan_out_count, guard_verdicts.")
-    records.append(_lesson_check(ids, commit, cap))
+    records.append(_lesson_check(ids, head_commit(), cap, chash))
     rec = qs.run("release-fanout-probe", "veto-desk-chief", probe_msg, FANOUT_CEILING, 900, cap,
-                 abort_at=FANOUT_CEILING, idem=f"veto-sess-release-fanout-probe-{commit}")
+                 abort_at=FANOUT_CEILING, idem=f"veto-sess-release-fanout-probe-{chash[:16]}")
     rec["ceiling_credits"] = FANOUT_CEILING
     records.append(rec)
     print(json.dumps({"run": "release-fanout-probe", "status": rec["status"],
@@ -307,8 +345,8 @@ def _test_runs(ids: dict, sch: dict, cap: float) -> list:
     return records
 
 
-def _append_doc(records: list, commit: str, applied: dict):
-    lines = ["", f"## Release {commit} (scripts/qca_release.py --apply, "
+def _append_doc(records: list, commit: str, applied: dict, chash: str):
+    lines = ["", f"## Release {chash[:16]} (commit {commit}, informational; scripts/qca_release.py --apply, "
              f"{datetime.now(timezone.utc).isoformat(timespec='seconds')})", ""]
     if applied.get("stopped_at"):
         lines.append(f"- BLOCKED at {applied['stopped_at']['kind']} {applied['stopped_at'].get('name')}; "
@@ -321,7 +359,8 @@ def _append_doc(records: list, commit: str, applied: dict):
               "trading_enabled false; every always_ask confirmation denied."]
     for r in records:
         if r.get("lesson_visibility"):
-            lines.append(f"- Lesson visibility: {r['lesson_visibility']} (sandbox sha256 vs HEAD {commit}).")
+            lines.append(f"- Lesson visibility: {r['lesson_visibility']} (sandbox sha256 vs released "
+                         f"state/lessons.md, content {chash[:16]}).")
         if r.get("aborted_ceiling"):
             lines.append(f"- {r['label']}: ABORTED at the {r.get('ceiling_credits')} credit ceiling.")
     lines.append("")
@@ -338,28 +377,30 @@ def main(argv=None):
     a = ap.parse_args(argv)
     ids = json.loads(IDS_PATH.read_text())
     commit = head_commit()
+    chash = content_hash()
     templates, sch, errs = qp.build(write=False)
     if errs:
         raise SystemExit(f"payload validation failed: {errs}")
     manifest = package_skills.build(write=False)
-    ops = build_plan(ids, commit, templates, sch, manifest)
+    ops = build_plan(ids, commit, templates, sch, manifest, chash)
 
     if a.verify:
-        rep = verify(ids, commit, templates, sch)
+        rep = verify(ids, commit, templates, sch, chash)
         print(json.dumps(rep, indent=1))
         return 0 if rep["matches"] else 1
     if not a.apply:
         try:
             cloud = _cloud_state(ids)
-            diff = compare(cloud, ids, commit, templates, sch)
+            diff = compare(cloud, ids, commit, templates, sch, chash)
         except SystemExit as e:
             cloud, diff = None, {"note": f"cloud read unavailable: {e}"}
-        print(json.dumps({"mode": "DRY_RUN", "head_commit": commit, "operations": [
+        print(json.dumps({"mode": "DRY_RUN", "head_commit": commit, "content_hash": chash, "operations": [
             {k: v for k, v in op.items() if k != "body"} |
             ({"body_summary": {"trigger_policy": op["body"].get("trigger_policy"),
                                "template_id": op["body"].get("template_id"),
                                "files": list((op["body"].get("files") or {}).keys()),
                                "source_commit": (op["body"].get("metadata") or {}).get("source_commit"),
+                               "source_content_hash": (op["body"].get("metadata") or {}).get("source_content_hash"),
                                "VETO_TRADING_ENABLED": (op["body"].get("environment_variables") or {}).get("VETO_TRADING_ENABLED"),
                                "message_chars": len((op["body"].get("initial_events") or [{}])[0].get("content", ""))}}
              if "body" in op else {})
@@ -368,14 +409,18 @@ def main(argv=None):
             "never": ["cron", "trading_enabled=true", "go-live payloads"]}, indent=1))
         return 0
 
-    applied = _apply_ops(ops, ids, commit)
+    dirty = subprocess.run(["git", "status", "--porcelain", "--", *SRC_PATHS], cwd=ROOT,
+                           capture_output=True, text=True, check=True).stdout.strip()
+    if dirty:
+        raise SystemExit("released paths have uncommitted changes; commit them before --apply:\n" + dirty)
+    applied = _apply_ops(ops, ids, commit, chash)
     if applied.get("stopped_at"):
         print(json.dumps({"mode": "APPLY", "result": "BLOCKED", **applied}, indent=1))
-        _append_doc([], commit, applied)
+        _append_doc([], commit, applied, chash)
         return 1
-    records = _test_runs(ids, sch, a.cap)
-    _append_doc(records, commit, applied)
-    print(json.dumps({"mode": "APPLY", "result": "DONE", "log": applied["log"],
+    records = _test_runs(ids, sch, a.cap, chash)
+    _append_doc(records, commit, applied, chash)
+    print(json.dumps({"mode": "APPLY", "result": "DONE", "content_hash": chash, "log": applied["log"],
                       "runs": [{k: r.get(k) for k in ("label", "status", "total_credits")} for r in records],
                       "credits_total": round(qs.spent(), 2)}, indent=1))
     return 0

@@ -1,6 +1,12 @@
-"""K4: unit tests for scripts/qca_release.py plan building and comparison (no API calls)."""
+"""K4: unit tests for scripts/qca_release.py plan building and comparison (no API calls).
+
+Release identity is the CONTENT hash of SRC_PATHS, not the git commit: a docs-only commit
+stays matched; a change under scripts/ or config/ makes the cloud stale.
+"""
 import copy
+import hashlib
 import json
+import subprocess
 import sys
 from pathlib import Path
 
@@ -11,8 +17,10 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import package_skills  # noqa: E402
 import qca_payloads as qp  # noqa: E402
 import qca_release as rel  # noqa: E402
+import qca_session as qs  # noqa: E402
 
 COMMIT = "abc1234"
+CHASH = rel.content_hash()
 
 
 @pytest.fixture(scope="module")
@@ -34,7 +42,7 @@ def built():
 
 def test_plan_operations_and_order(built):
     templates, sch, ids, manifest = built
-    ops = rel.build_plan(copy.deepcopy(ids), COMMIT, templates, sch, manifest)
+    ops = rel.build_plan(copy.deepcopy(ids), COMMIT, templates, sch, manifest, CHASH)
     kinds = [op["kind"] for op in ops]
     assert kinds.count("skill_upload") == 6
     assert kinds.count("source_upload") == 1
@@ -54,7 +62,7 @@ def test_plan_schedules_all_manual_including_new_entries(built):
     ids = copy.deepcopy(ids)
     ids["schedules"].pop("preclear", None)
     ids["schedules"].pop("flatten-halfday", None)
-    ops = rel.build_plan(ids, COMMIT, templates, sch, manifest)
+    ops = rel.build_plan(ids, COMMIT, templates, sch, manifest, CHASH)
     sched = {op["name"]: op for op in ops if op["kind"].startswith("schedule_")}
     assert set(sched) == {"premarket", "preclear", "orb", "monitor", "stops", "swing",
                           "flatten", "flatten-halfday", "postmortem"}
@@ -72,13 +80,14 @@ def test_plan_schedules_all_manual_including_new_entries(built):
 
 def test_plan_templates_repoint_source_and_skills(built):
     templates, sch, ids, manifest = built
-    ops = rel.build_plan(copy.deepcopy(ids), COMMIT, templates, sch, manifest)
+    ops = rel.build_plan(copy.deepcopy(ids), COMMIT, templates, sch, manifest, CHASH)
     for op in ops:
         if op["kind"] != "template_update":
             continue
         b = op["body"]
         assert list(b["files"]) == [rel.NEW_SRC]
-        assert b["metadata"]["source_commit"] == COMMIT
+        assert b["metadata"]["source_commit"] == COMMIT            # informational only
+        assert b["metadata"]["source_content_hash"] == CHASH       # the release identity
         assert b["metadata"]["policy_version"] == qp.POLICY["version"]
         assert b["environment_variables"]["VETO_TRADING_ENABLED"] == "false"
         assert all(s["skill_id"].startswith("<NEW_SKILL_ID:") for s in b["skills"])
@@ -87,10 +96,11 @@ def test_plan_templates_repoint_source_and_skills(built):
 
 def test_source_upload_contents(built):
     templates, sch, ids, manifest = built
-    ops = rel.build_plan(copy.deepcopy(ids), COMMIT, templates, sch, manifest)
+    ops = rel.build_plan(copy.deepcopy(ids), COMMIT, templates, sch, manifest, CHASH)
     src = next(op for op in ops if op["kind"] == "source_upload")
     assert src["path"] == "/api/v1/forward/files"
-    assert src["name"] == f"veto-src-{COMMIT}.b64.txt"
+    assert src["name"] == rel.src_name(CHASH)
+    assert src["content_hash"] == CHASH
     assert {"scripts", "config", "requirements.txt", "state/account.json"} <= set(src["contents"])
 
 
@@ -107,51 +117,102 @@ def test_refuses_cron_and_trading(built):
     bad["orb"]["create"]["trigger_policy"] = {"type": "cron", "expression": "51 9 * * 1-5",
                                               "timezone": "America/New_York"}
     with pytest.raises(SystemExit):
-        rel.build_plan(copy.deepcopy(ids), COMMIT, templates, bad, manifest)
+        rel.build_plan(copy.deepcopy(ids), COMMIT, templates, bad, manifest, CHASH)
+
+
+def _clean_cloud(ids, sch, chash, commit):
+    cloud = {"templates": {}, "schedules": {}, "errors": []}
+    for name in ids["templates"]:
+        cloud["templates"][name] = {
+            "metadata": {"source_commit": commit, "source_content_hash": chash,
+                         "policy_version": qp.POLICY["version"]},
+            "files": {ids["source_file"]["id"]: {"enabled": True}},
+            "environment_variables": {"VETO_TRADING_ENABLED": "false"}}
+    for key in sch:
+        msg = sch[key]["create"]["initial_events"][0]["content"].replace(qp.SRC["name"], rel.src_name(chash))
+        cloud["schedules"][key] = {"trigger_policy": {"type": "manual"},
+                                   "initial_events": [{"content": msg}],
+                                   "template_id": sch[key]["create"]["template_id"]}
+    return cloud
 
 
 def test_compare_flags_stale_cloud(built):
     templates, sch, ids, _ = built
     ids = copy.deepcopy(ids)
-    # simulate the pre-release cloud: old source file, new schedules not created yet
+    # simulate the pre-release cloud: old content hash, new schedules not created yet
     ids["schedules"].pop("preclear", None)
     ids["schedules"].pop("flatten-halfday", None)
     cloud = {"templates": {}, "schedules": {}, "errors": []}
     for name, tid in ids["templates"].items():
         cloud["templates"][name] = {
-            "metadata": {"source_commit": "1e95765", "policy_version": "v1.1"},
+            "metadata": {"source_commit": "1e95765", "source_content_hash": "0" * 64,
+                         "policy_version": "v1.1"},
             "files": {"file_old_deployed": {"enabled": True}},
             "environment_variables": {"VETO_TRADING_ENABLED": "false"}}
     for key, sid in ids["schedules"].items():
         cloud["schedules"][key] = {"trigger_policy": {"type": "manual"},
                                    "initial_events": [{"content": "old prompt"}],
                                    "template_id": sch[key]["create"]["template_id"]}
-    rep = rel.compare(cloud, ids, COMMIT, templates, sch)
+    rep = rel.compare(cloud, ids, COMMIT, templates, sch, CHASH)
     assert not rep["matches"]
     fields = {(m["resource"], m["field"]) for m in rep["mismatches"]}
-    assert ("template veto-desk-chief", "metadata.source_commit") in fields
+    assert ("template veto-desk-chief", "metadata.source_content_hash") in fields
     assert ("schedule orb", "initial_events[0].content") in fields
     assert "schedule preclear" in rep["missing"] and "schedule flatten-halfday" in rep["missing"]
 
 
 def test_compare_clean_cloud_matches(built):
     templates, sch, ids, _ = built
-    cloud = {"templates": {}, "schedules": {}, "errors": []}
-    for name in ids["templates"]:
-        cloud["templates"][name] = {
-            "metadata": {"source_commit": COMMIT, "policy_version": qp.POLICY["version"]},
-            "files": {ids["source_file"]["id"]: {"enabled": True}},
-            "environment_variables": {"VETO_TRADING_ENABLED": "false"}}
-    for key in sch:
-        cloud["schedules"][key] = {"trigger_policy": {"type": "manual"},
-                                   "initial_events": [{"content": sch[key]["create"]["initial_events"][0]["content"]}],
-                                   "template_id": sch[key]["create"]["template_id"]}
-    rep = rel.compare(cloud, ids, COMMIT, templates, sch)
+    cloud = _clean_cloud(ids, sch, CHASH, COMMIT)
+    rep = rel.compare(cloud, ids, COMMIT, templates, sch, CHASH)
     assert rep["matches"], rep
 
-import hashlib  # noqa: E402
-import subprocess  # noqa: E402
-import qca_session as qs  # noqa: E402
+
+def test_docs_only_commit_stays_matched(built):
+    # The cloud was released at CHASH under a DIFFERENT commit; a docs-only commit moves HEAD
+    # but not the released content, so --verify must still read matches=true.
+    templates, sch, ids, _ = built
+    cloud = _clean_cloud(ids, sch, CHASH, "0000000")
+    rep = rel.compare(cloud, ids, rel.head_commit(), templates, sch, rel.content_hash())
+    assert rep["matches"], rep
+    assert rep["head_commit"] != "0000000"          # commit is informational, not identity
+    scratch = ROOT / "docs" / "_loop_probe_scratch.md"
+    try:
+        scratch.write_text("docs-only change\n")
+        assert rel.content_hash() == CHASH          # docs are outside SRC_PATHS
+    finally:
+        scratch.unlink(missing_ok=True)
+
+
+def test_scripts_or_config_change_makes_it_stale(built):
+    templates, sch, ids, _ = built
+    cloud = _clean_cloud(ids, sch, CHASH, COMMIT)
+    target = ROOT / "config" / "calendar.yaml"      # a released path
+    original = target.read_bytes()
+    try:
+        target.write_bytes(original + b"\n# loop-probe\n")
+        changed = rel.content_hash()
+        assert changed != CHASH
+        rep = rel.compare(cloud, ids, COMMIT, templates, sch, changed)
+        assert not rep["matches"]
+        fields = {(m["resource"], m["field"]) for m in rep["mismatches"]}
+        assert ("template veto-desk-chief", "metadata.source_content_hash") in fields
+        assert ("schedule orb", "initial_events[0].content") in fields   # prompts name the new archive
+    finally:
+        target.write_bytes(original)
+    assert rel.content_hash() == CHASH
+
+
+def test_content_hash_is_deterministic_and_covers_released_paths():
+    assert rel.content_hash() == rel.content_hash()
+    paths = [p for p, _ in rel.released_files()]
+    assert any(p.startswith("scripts/") for p in paths)
+    assert any(p.startswith("config/") for p in paths)
+    assert "state/lessons.md" in paths and "requirements.txt" in paths
+    assert not any(p.startswith(("docs/", "runs/", "agents/", "tests/")) for p in paths)
+    tar, h = rel.source_tarball()
+    assert h == hashlib.sha256(tar).hexdigest()
+    assert rel.src_name(h) == f"veto-src-{h[:16]}.b64.txt"
 
 
 def _fake_api(monkeypatch, session_states):
@@ -191,14 +252,12 @@ def test_run_below_ceiling_never_cancels(tmp_path, monkeypatch):
 
 
 def test_lesson_visibility_pass_and_fail(monkeypatch, capsys):
-    commit = rel.head_commit()
-    want = hashlib.sha256(subprocess.run(["git", "show", f"{commit}:state/lessons.md"], cwd=rel.ROOT,
-                                         capture_output=True, check=True).stdout).hexdigest()
+    want = hashlib.sha256((rel.ROOT / "state" / "lessons.md").read_bytes()).hexdigest()
     recs = iter([{"status": "idle", "total_credits": 0.4, "final_message": f'{{"sha256": "{want}", "lines": 12}}'},
                  {"status": "idle", "total_credits": 0.4, "final_message": '{"sha256": "' + "0" * 64 + '"}'}])
     monkeypatch.setattr(rel.qs, "run", lambda *a, **k: next(recs))
-    assert rel._lesson_check({}, commit, 150.0)["lesson_visibility"] == "PASS"
-    assert rel._lesson_check({}, commit, 150.0)["lesson_visibility"] == "FAIL"
+    assert rel._lesson_check({}, COMMIT, 150.0, CHASH)["lesson_visibility"] == "PASS"
+    assert rel._lesson_check({}, COMMIT, 150.0, CHASH)["lesson_visibility"] == "FAIL"
     capsys.readouterr()
 
 
@@ -213,12 +272,11 @@ def test_post_apply_tests_wire_lesson_check_and_ceiling_probe(monkeypatch, capsy
     monkeypatch.setattr(rel.qs, "run", fake_run)
     ids = {"schedules": {"premarket": "sch1"}}
     sch = {"premarket": {"create": {"execution": {"timeout_ms": 60000}}}}
-    rel._test_runs(ids, sch, 150.0)
-    commit = rel.head_commit()
+    rel._test_runs(ids, sch, 150.0, CHASH)
     assert ("release-lesson-visibility", rel.LESSON_BUDGET, None,
-            f"veto-sess-release-lesson-visibility-{commit}") in seen
+            f"veto-sess-release-lesson-visibility-{CHASH[:16]}") in seen
     assert ("release-fanout-probe", rel.FANOUT_CEILING, rel.FANOUT_CEILING,
-            f"veto-sess-release-fanout-probe-{commit}") in seen
+            f"veto-sess-release-fanout-probe-{CHASH[:16]}") in seen
     capsys.readouterr()
 
 
@@ -249,7 +307,7 @@ def test_session_idem_is_release_scoped_not_replayed(tmp_path, monkeypatch):
 def test_source_upload_uses_singular_file_field(tmp_path, monkeypatch, built):
     templates, sch, ids, manifest = built
     ids = copy.deepcopy(ids)
-    ops = rel.build_plan(ids, COMMIT, templates, sch, manifest)
+    ops = rel.build_plan(ids, COMMIT, templates, sch, manifest, CHASH)
     calls = []
     def fake(method, path, body=None, file=None, idem=None, **kw):
         calls.append((path, kw.get("field")))
@@ -262,26 +320,27 @@ def test_source_upload_uses_singular_file_field(tmp_path, monkeypatch, built):
         return 200, {"id": "sched_x", "trigger_policy": {"type": "manual"}}
     monkeypatch.setattr(rel.api, "call", fake)
     monkeypatch.setattr(rel, "IDS_PATH", tmp_path / "ids.json")
-    rel._apply_ops(ops, ids, COMMIT)
+    rel._apply_ops(ops, ids, COMMIT, CHASH)
     assert ("/api/v1/forward/files", "file") in calls
     assert all(f in (None, "files") for p, f in calls if p == "/api/v1/forward/skills")
 
 
 def test_schedule_prompts_name_the_new_source_tarball(built):
     templates, sch, ids, manifest = built
-    ops = rel.build_plan(copy.deepcopy(ids), COMMIT, templates, sch, manifest)
+    ops = rel.build_plan(copy.deepcopy(ids), COMMIT, templates, sch, manifest, CHASH)
     sched = [o for o in ops if o["kind"].startswith("schedule_")]
     assert sched
+    name = rel.src_name(CHASH)
     for op in sched:
         content = op["body"]["initial_events"][0]["content"]
-        assert f"veto-src-{COMMIT}.b64.txt" in content
-        assert qp.SRC["name"] not in content or qp.SRC["name"] == f"veto-src-{COMMIT}.b64.txt"
-    assert f"veto-src-{COMMIT}.b64.txt" in rel._bootstrap(COMMIT)
+        assert name in content
+        assert qp.SRC["name"] not in content or qp.SRC["name"] == name
+    assert name in rel._bootstrap(CHASH)
 
 
 def test_plan_creates_children_before_coordinator_updates(built):
     templates, sch, ids, manifest = built
-    ops = rel.build_plan(copy.deepcopy(ids), COMMIT, templates, sch, manifest)
+    ops = rel.build_plan(copy.deepcopy(ids), COMMIT, templates, sch, manifest, CHASH)
     kinds = [o["kind"] for o in ops if o["kind"].startswith("template_")]
     assert kinds == sorted(kinds, key=lambda k: 0 if k == "template_create" else 1)
     creates = {o["name"] for o in ops if o["kind"] == "template_create"}
@@ -293,7 +352,7 @@ def test_plan_creates_children_before_coordinator_updates(built):
 def test_apply_resolves_roster_placeholders_to_created_ids(tmp_path, monkeypatch, built):
     templates, sch, ids, manifest = built
     ids = copy.deepcopy(ids)
-    ops = rel.build_plan(ids, COMMIT, templates, sch, manifest)
+    ops = rel.build_plan(ids, COMMIT, templates, sch, manifest, CHASH)
     bodies, n = {}, [0]
     def fake(method, path, body=None, file=None, idem=None, **kw):
         if path == "/api/v1/forward/files":
@@ -310,7 +369,7 @@ def test_apply_resolves_roster_placeholders_to_created_ids(tmp_path, monkeypatch
         return 200, {"id": "sched_x", "trigger_policy": {"type": "manual"}}
     monkeypatch.setattr(rel.api, "call", fake)
     monkeypatch.setattr(rel, "IDS_PATH", tmp_path / "ids.json")
-    out = rel._apply_ops(ops, ids, COMMIT)
+    out = rel._apply_ops(ops, ids, COMMIT, CHASH)
     assert not out.get("stopped_at"), out
     chief = next(b for p, b in bodies.items() if p.endswith(ids["templates"]["veto-desk-chief"]))
     for a in chief["multiagent"]["agents"]:
@@ -320,7 +379,7 @@ def test_apply_resolves_roster_placeholders_to_created_ids(tmp_path, monkeypatch
 
 def test_idem_keys_are_content_derived(tmp_path, monkeypatch, built):
     templates, sch, ids, manifest = built
-    ops = rel.build_plan(copy.deepcopy(ids), COMMIT, templates, sch, manifest)
+    ops = rel.build_plan(copy.deepcopy(ids), COMMIT, templates, sch, manifest, CHASH)
     seen = {}
     def fake(method, path, body=None, file=None, idem=None, **kw):
         if path == "/api/v1/forward/files":
@@ -333,10 +392,34 @@ def test_idem_keys_are_content_derived(tmp_path, monkeypatch, built):
         return 200, {"id": "sched_x", "trigger_policy": {"type": "manual"}}
     monkeypatch.setattr(rel.api, "call", fake)
     monkeypatch.setattr(rel, "IDS_PATH", tmp_path / "ids.json")
-    rel._apply_ops(copy.deepcopy(ops), copy.deepcopy(ids), COMMIT)
+    rel._apply_ops(copy.deepcopy(ops), copy.deepcopy(ids), COMMIT, CHASH)
     first = dict(seen)
     assert first, "no template/schedule POSTs captured"
-    rel._apply_ops(copy.deepcopy(ops), copy.deepcopy(ids), COMMIT)
+    rel._apply_ops(copy.deepcopy(ops), copy.deepcopy(ids), COMMIT, CHASH)
     assert seen == first                      # identical bodies replay under identical keys
-    assert rel._idem("veto-rel-tmpl-x", COMMIT, {"a": 1}) != \
-        rel._idem("veto-rel-tmpl-x", COMMIT, {"a": 2})   # a corrected body is a new request
+    assert rel._idem("veto-rel-tmpl-x", {"a": 1}) != \
+        rel._idem("veto-rel-tmpl-x", {"a": 2})   # a corrected body is a new request
+    # a different commit with identical bodies must NOT change the keys (docs-only release loop)
+    assert rel._idem("veto-rel-tmpl-x", {"a": 1}) == rel._idem("veto-rel-tmpl-x", {"a": 1})
+
+
+def test_apply_records_content_hash_in_ids(tmp_path, monkeypatch, built):
+    templates, sch, ids, manifest = built
+    ids = copy.deepcopy(ids)
+    ops = rel.build_plan(ids, COMMIT, templates, sch, manifest, CHASH)
+    def fake(method, path, body=None, file=None, idem=None, **kw):
+        if path == "/api/v1/forward/files":
+            return 201, {"id": "file_new"}
+        if path == "/api/v1/forward/skills":
+            return 201, {"id": "skill_x", "version": 1}
+        if "templates" in path:
+            return 200, {"id": path.split("/")[-1] if "templates/" in path else "tmpl_new"}
+        return 200, {"id": "sched_x", "trigger_policy": {"type": "manual"}}
+    monkeypatch.setattr(rel.api, "call", fake)
+    monkeypatch.setattr(rel, "IDS_PATH", tmp_path / "ids.json")
+    rel._apply_ops(ops, ids, COMMIT, CHASH)
+    saved = json.loads((tmp_path / "ids.json").read_text())
+    assert saved["source_file"]["content_hash"] == CHASH
+    assert saved["source_file"]["name"] == rel.src_name(CHASH)
+    assert saved["source_file"]["commit"] == COMMIT          # informational
+    assert saved["deployed_source_file"]["content_hash"] == CHASH

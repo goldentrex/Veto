@@ -61,7 +61,7 @@ Global Paper Trading Competition account; risk_tier switches are user-only. SGT 
     `risk_tier: conservative` (earn-the-size starts at 0.5×; code never switches tier).
  3. `python3.11 scripts/qca_release.py --apply` (uploads HEAD, re-points 7 templates + 9 manual schedules,
     runs post-apply tests: lesson-visibility sha256 check + fan-out probe with 60-credit ceiling abort).
- 4. `python3.11 scripts/qca_release.py --verify` returns rc=0 (matches HEAD) before any phase runs.
+ 4. `python3.11 scripts/qca_release.py --verify` returns rc=0 (matches the released CONTENT hash; docs-only commits do not make it stale) before any phase runs.
 - Start: the B2 command with the competition policy released; every order confirmation is YOUR approval
   (guard always_ask). Stop: `python3.11 scripts/qca_schedules.py --stop-all --apply`, then verify broker
   flat/positions protected — pausing stops does NOT protect an open position.
