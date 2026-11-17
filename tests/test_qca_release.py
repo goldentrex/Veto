@@ -136,3 +136,72 @@ def test_compare_clean_cloud_matches(built):
                                    "template_id": sch[key]["create"]["template_id"]}
     rep = rel.compare(cloud, ids, COMMIT, templates, sch)
     assert rep["matches"], rep
+
+import hashlib  # noqa: E402
+import subprocess  # noqa: E402
+import qca_session as qs  # noqa: E402
+
+
+def _fake_api(monkeypatch, session_states):
+    calls = []
+    idx = [0]
+    def fake(method, path, **kw):
+        calls.append((method, path))
+        if method == "POST" and path == "/api/v1/forward/sessions":
+            return 200, {"id": "sess1"}
+        if method == "GET" and path == "/api/v1/forward/sessions/sess1":
+            s = session_states[min(idx[0], len(session_states) - 1)]
+            idx[0] += 1
+            return 200, s
+        if method == "GET" and path.startswith("/api/v1/forward/sessions/sess1/events"):
+            return 200, {"data": [], "has_more": False}
+        return 200, {}
+    monkeypatch.setattr(qs.api, "call", fake)
+    monkeypatch.setattr(qs.time, "sleep", lambda *_: None)
+    return calls
+
+
+def test_run_aborts_and_cancels_at_credit_ceiling(tmp_path, monkeypatch):
+    monkeypatch.setattr(qs, "LEDGER", tmp_path / "ledger.jsonl")
+    calls = _fake_api(monkeypatch, [{"status": "running", "usage": {"total_credits": 60.0}}])
+    rec = qs.run("ceiling-test", "veto-desk-chief", "hi", 60.0, 30, 150.0, abort_at=60.0)
+    assert rec["aborted_ceiling"] is True
+    assert ("POST", "/api/v1/forward/sessions/sess1/cancel") in calls
+
+
+def test_run_below_ceiling_never_cancels(tmp_path, monkeypatch):
+    monkeypatch.setattr(qs, "LEDGER", tmp_path / "ledger.jsonl")
+    calls = _fake_api(monkeypatch, [{"status": "running", "usage": {"total_credits": 1.0}},
+                                    {"status": "terminated", "usage": {"total_credits": 2.0}}])
+    rec = qs.run("below-test", "veto-desk-chief", "hi", 60.0, 30, 150.0, abort_at=60.0)
+    assert rec["aborted_ceiling"] is False
+    assert not any(p.endswith("/cancel") for _, p in calls)
+
+
+def test_lesson_visibility_pass_and_fail(monkeypatch, capsys):
+    commit = rel.head_commit()
+    want = hashlib.sha256(subprocess.run(["git", "show", f"{commit}:state/lessons.md"], cwd=rel.ROOT,
+                                         capture_output=True, check=True).stdout).hexdigest()
+    recs = iter([{"status": "idle", "total_credits": 0.4, "final_message": f'{{"sha256": "{want}", "lines": 12}}'},
+                 {"status": "idle", "total_credits": 0.4, "final_message": '{"sha256": "' + "0" * 64 + '"}'}])
+    monkeypatch.setattr(rel.qs, "run", lambda *a, **k: next(recs))
+    assert rel._lesson_check({}, commit, 150.0)["lesson_visibility"] == "PASS"
+    assert rel._lesson_check({}, commit, 150.0)["lesson_visibility"] == "FAIL"
+    capsys.readouterr()
+
+
+def test_post_apply_tests_wire_lesson_check_and_ceiling_probe(monkeypatch, capsys):
+    seen = []
+    monkeypatch.setattr(rel.qsch, "run_once",
+                        lambda key, sid, timeout, cap: {"label": key, "status": "completed", "total_credits": 0.1})
+    def fake_run(label, template, msg, budget, timeout, cap, abort_at=None):
+        seen.append((label, budget, abort_at))
+        return {"label": label, "status": "idle", "total_credits": 1.0, "final_message": "",
+                "aborted_ceiling": False}
+    monkeypatch.setattr(rel.qs, "run", fake_run)
+    ids = {"schedules": {"premarket": "sch1"}}
+    sch = {"premarket": {"create": {"execution": {"timeout_ms": 60000}}}}
+    rel._test_runs(ids, sch, 150.0)
+    assert ("release-lesson-visibility", rel.LESSON_BUDGET, None) in seen
+    assert ("release-fanout-probe", rel.FANOUT_CEILING, rel.FANOUT_CEILING) in seen
+    capsys.readouterr()

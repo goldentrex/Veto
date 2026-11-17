@@ -119,3 +119,14 @@ Projection from measured analogues only (runs/cloud/ledger.jsonl):
   (tests/test_tournament.py). Scoring: scripts/veto/tournament.py (postmortem hook writes state/tournament.json).
 - Promotion: user-only one-line `tournament.promoted: red_team` in config/policy.yaml swaps champion/challenger
   models at payload build (families stay distinct, validate still passes); code never writes it (tested).
+
+## T4 release final check (2026-11-17, dry-run + --verify ONLY; --apply never run)
+
+- Dry-run rc=0 at HEAD 9ba981b: 6 skill uploads, 1 source upload, 7 templates (4 update + 3 create), 9 schedules (7 update + 2 create), all trigger_policy manual, VETO_TRADING_ENABLED false.
+- --verify rc=1 (expected): cloud still on 1e95765 / policy v1.1; HEAD is v1.4.
+- Mismatches (20): 4 deployed templates carry source_commit 1e95765, policy v1.1, old source file; all 7 existing schedule prompts differ from HEAD; orb re-points to the new chief template.
+- Missing in cloud (5): templates veto-chart-analyst, veto-flow-analyst, veto-red-team-challenger; schedules preclear, flatten-halfday.
+- Read errors (3): GET 404 on the three not-yet-created templates (expected pre-apply).
+- Post-apply tests added: lesson-visibility check (sandbox sha256 of state/lessons.md vs HEAD, lite template, 1.5 budget) and one measured fan-out probe with a 60-credit ceiling that cancels the session when reached (qca_session.run abort_at).
+- New unit tests: ceiling abort cancels, below-ceiling never cancels, lesson PASS/FAIL parsing, post-apply wiring; full suite 517 passed.
+- Credits unchanged: 14.35 measured cumulative; this check spent 0 (read-only GETs).

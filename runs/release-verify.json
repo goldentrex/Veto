@@ -1,0 +1,165 @@
+{
+ "head_commit": "9ba981b",
+ "policy_version": "v1.4",
+ "matches": false,
+ "mismatches": [
+  {
+   "resource": "template veto-desk-chief",
+   "field": "metadata.source_commit",
+   "cloud": "1e95765",
+   "head": "9ba981b"
+  },
+  {
+   "resource": "template veto-desk-chief",
+   "field": "metadata.policy_version",
+   "cloud": "v1.1",
+   "head": "v1.4"
+  },
+  {
+   "resource": "template veto-desk-chief",
+   "field": "files",
+   "cloud": [
+    "file_00vp088nyuk8w8uge1es"
+   ],
+   "head": [
+    "file_00vpmolkiou0wfcpmnhk"
+   ]
+  },
+  {
+   "resource": "template veto-desk-chief-lite",
+   "field": "metadata.source_commit",
+   "cloud": "1e95765",
+   "head": "9ba981b"
+  },
+  {
+   "resource": "template veto-desk-chief-lite",
+   "field": "metadata.policy_version",
+   "cloud": "v1.1",
+   "head": "v1.4"
+  },
+  {
+   "resource": "template veto-desk-chief-lite",
+   "field": "files",
+   "cloud": [
+    "file_00vp088nyuk8w8uge1es"
+   ],
+   "head": [
+    "file_00vpmolkiou0wfcpmnhk"
+   ]
+  },
+  {
+   "resource": "template veto-red-team",
+   "field": "metadata.source_commit",
+   "cloud": "1e95765",
+   "head": "9ba981b"
+  },
+  {
+   "resource": "template veto-red-team",
+   "field": "metadata.policy_version",
+   "cloud": "v1.1",
+   "head": "v1.4"
+  },
+  {
+   "resource": "template veto-red-team",
+   "field": "files",
+   "cloud": [
+    "file_00vp088nyuk8w8uge1es"
+   ],
+   "head": [
+    "file_00vpmolkiou0wfcpmnhk"
+   ]
+  },
+  {
+   "resource": "template veto-guard",
+   "field": "metadata.source_commit",
+   "cloud": "1e95765",
+   "head": "9ba981b"
+  },
+  {
+   "resource": "template veto-guard",
+   "field": "metadata.policy_version",
+   "cloud": "v1.1",
+   "head": "v1.4"
+  },
+  {
+   "resource": "template veto-guard",
+   "field": "files",
+   "cloud": [
+    "file_00vp088nyuk8w8uge1es"
+   ],
+   "head": [
+    "file_00vpmolkiou0wfcpmnhk"
+   ]
+  },
+  {
+   "resource": "schedule premarket",
+   "field": "initial_events[0].content",
+   "cloud": "differs",
+   "head": "HEAD phase prompt"
+  },
+  {
+   "resource": "schedule orb",
+   "field": "initial_events[0].content",
+   "cloud": "differs",
+   "head": "HEAD phase prompt"
+  },
+  {
+   "resource": "schedule orb",
+   "field": "template_id",
+   "cloud": "tmpl_7651aa44c7f2615704129be3",
+   "head": "tmpl_a9ff9261855646915f620c82"
+  },
+  {
+   "resource": "schedule monitor",
+   "field": "initial_events[0].content",
+   "cloud": "differs",
+   "head": "HEAD phase prompt"
+  },
+  {
+   "resource": "schedule swing",
+   "field": "initial_events[0].content",
+   "cloud": "differs",
+   "head": "HEAD phase prompt"
+  },
+  {
+   "resource": "schedule flatten",
+   "field": "initial_events[0].content",
+   "cloud": "differs",
+   "head": "HEAD phase prompt"
+  },
+  {
+   "resource": "schedule postmortem",
+   "field": "initial_events[0].content",
+   "cloud": "differs",
+   "head": "HEAD phase prompt"
+  },
+  {
+   "resource": "schedule stops",
+   "field": "initial_events[0].content",
+   "cloud": "differs",
+   "head": "HEAD phase prompt"
+  }
+ ],
+ "missing": [
+  "template veto-chart-analyst",
+  "template veto-flow-analyst",
+  "template veto-red-team-challenger",
+  "schedule preclear",
+  "schedule flatten-halfday"
+ ],
+ "read_errors": [
+  {
+   "resource": "template veto-chart-analyst",
+   "http": 404
+  },
+  {
+   "resource": "template veto-flow-analyst",
+   "http": 404
+  },
+  {
+   "resource": "template veto-red-team-challenger",
+   "http": 404
+  }
+ ],
+ "cloud_credits_spent_local_ledger": 14.35
+}

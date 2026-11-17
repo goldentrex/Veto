@@ -65,7 +65,7 @@ def finalize(sid):
     return out
 
 
-def run(label, template, message, budget, timeout_s, cap):
+def run(label, template, message, budget, timeout_s, cap, abort_at=None):
     before = spent()
     if before + budget > cap:
         raise SystemExit(f"credit cap: spent {before:.2f} + budget {budget} > {cap}")
@@ -81,12 +81,16 @@ def run(label, template, message, budget, timeout_s, cap):
                      body={"events": [{"type": "user.message", "content": [{"type": "text", "text": message}]}]})
     if st >= 300:
         raise SystemExit(f"send failed {st}: {json.dumps(r)[:500]}")
-    denied, seen_running, s = [], False, {}
+    denied, seen_running, s, aborted = [], False, {}, False
     while time.time() - t0 < timeout_s:
         time.sleep(5)
         _, s = api.call("GET", f"/api/v1/forward/sessions/{sid}")
         status = s.get("status")
         seen_running |= status == "running"
+        if abort_at is not None and float((s.get("usage") or {}).get("total_credits") or 0) >= abort_at:
+            api.call("POST", f"/api/v1/forward/sessions/{sid}/cancel")
+            aborted = True
+            break
         evs = events(sid)
         n_denied = len(denied)
         for ev in evs:
@@ -116,7 +120,8 @@ def run(label, template, message, budget, timeout_s, cap):
            "session_id": sid, "status": s.get("status"), "duration_s": round(time.time() - t0, 1),
            "total_credits": usage.get("total_credits"), "model_credits": usage.get("model_credits"),
            "sandbox_credits": usage.get("sandbox_runtime_credits"), "denied_confirmations": len(denied),
-           "n_events": len(evs), "tool_calls": tools[:60], "final_message": (msgs[-1] if msgs else "")[-4000:]}
+           "n_events": len(evs), "tool_calls": tools[:60], "final_message": (msgs[-1] if msgs else "")[-4000:],
+           "aborted_ceiling": aborted}
     LEDGER.parent.mkdir(parents=True, exist_ok=True)
     with LEDGER.open("a") as f:
         f.write(json.dumps(rec) + "\n")

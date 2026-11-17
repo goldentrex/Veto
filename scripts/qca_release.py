@@ -12,7 +12,9 @@ QODER_PAT is read from .env.local by qca_api and never printed.
 from __future__ import annotations
 import argparse
 import base64
+import hashlib
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -32,7 +34,8 @@ SRC_PATHS = ["scripts", "config", "requirements.txt", "state/account.json", "sta
              "state/lessons.md"]
 NEW_SRC = "<NEW_SOURCE_FILE_ID>"
 NEW_SKILL = "<NEW_SKILL_ID:{name}>"
-PROBE_BUDGET = 12.0
+FANOUT_CEILING = 60.0
+LESSON_BUDGET = 1.5
 
 
 def head_commit() -> str:
@@ -222,6 +225,20 @@ def _apply_ops(ops: list, ids: dict, commit: str) -> dict:
     return {"log": log, "source_file_id": src_id, "skill_ids": skill_ids}
 
 
+def _lesson_check(ids: dict, commit: str, cap: float) -> dict:
+    """Post-apply: the sandbox must see the exact committed state/lessons.md (sha256 match)."""
+    want = hashlib.sha256(subprocess.run(["git", "show", f"{commit}:state/lessons.md"], cwd=ROOT,
+                                         capture_output=True, check=True).stdout).hexdigest()
+    msg = (f"{qp.BOOTSTRAP} && cd /data/workspace/veto && sha256sum state/lessons.md && wc -l state/lessons.md. "
+           'Then print only compact JSON: {"sha256": "<the hash>", "lines": <n>}. Never place a broker order.')
+    rec = qs.run("release-lesson-visibility", "veto-desk-chief-lite", msg, LESSON_BUDGET, 300, cap)
+    rec["expected_sha256"] = want
+    rec["lesson_visibility"] = "PASS" if want in re.findall(r"[0-9a-f]{64}", rec.get("final_message") or "") else "FAIL"
+    print(json.dumps({"run": "release-lesson-visibility", "status": rec["status"],
+                      "lesson_visibility": rec["lesson_visibility"], "credits": rec["total_credits"]}), flush=True)
+    return rec
+
+
 def _test_runs(ids: dict, sch: dict, cap: float) -> list:
     records = []
     for key, s in sch.items():
@@ -244,10 +261,13 @@ def _test_runs(ids: dict, sch: dict, cap: float) -> list:
         "unavailable/denied. If nothing is armed, say so and stop. Hand any TRIGGERED may_send intent to "
         "veto-guard for a dry-run gate only. Never place a broker order. Print compact JSON: "
         "armed, reviews, separation_checks, fan_out_count, guard_verdicts.")
-    rec = qs.run("release-fanout-probe", "veto-desk-chief", probe_msg, PROBE_BUDGET, 900, cap)
+    records.append(_lesson_check(ids, head_commit(), cap))
+    rec = qs.run("release-fanout-probe", "veto-desk-chief", probe_msg, FANOUT_CEILING, 900, cap,
+                 abort_at=FANOUT_CEILING)
+    rec["ceiling_credits"] = FANOUT_CEILING
     records.append(rec)
     print(json.dumps({"run": "release-fanout-probe", "status": rec["status"],
-                      "credits": rec["total_credits"]}), flush=True)
+                      "credits": rec["total_credits"], "aborted_ceiling": rec["aborted_ceiling"]}), flush=True)
     return records
 
 
@@ -262,7 +282,13 @@ def _append_doc(records: list, commit: str, applied: dict):
         lines.append(f"| {r['label']} | {r.get('status')} | {r.get('duration_s')} s | "
                      f"{r.get('total_credits')} | {r.get('denied_confirmations', 0)} |")
     lines += ["", f"- Cumulative measured test credits: {qs.spent():.2f}. All schedules manual; "
-              "trading_enabled false; every always_ask confirmation denied.", ""]
+              "trading_enabled false; every always_ask confirmation denied."]
+    for r in records:
+        if r.get("lesson_visibility"):
+            lines.append(f"- Lesson visibility: {r['lesson_visibility']} (sandbox sha256 vs HEAD {commit}).")
+        if r.get("aborted_ceiling"):
+            lines.append(f"- {r['label']}: ABORTED at the {r.get('ceiling_credits')} credit ceiling.")
+    lines.append("")
     with (ROOT / "docs" / "cloud-test-runs.md").open("a") as f:
         f.write("\n".join(lines))
 
