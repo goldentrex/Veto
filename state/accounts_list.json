@@ -1,0 +1,56 @@
+{
+ "ret_code": 0,
+ "ret_msg": "success",
+ "data": {
+  "accounts": [
+   {
+    "account_id": "5297168",
+    "account_title": "KR Margin Account [Paper Trading]",
+    "account_type": 1,
+    "market_id": 102
+   },
+   {
+    "account_id": "5297169",
+    "account_title": "HK Stock Paper Trading",
+    "account_type": 1,
+    "market_id": 1
+   },
+   {
+    "account_id": "5297170",
+    "account_title": "SG Stock Paper Trading",
+    "account_type": 1,
+    "market_id": 14
+   },
+   {
+    "account_id": "5297171",
+    "account_title": "JP Stock Paper Trading",
+    "account_type": 1,
+    "market_id": 16
+   },
+   {
+    "account_id": "5297172",
+    "account_title": "US Futures Paper Trading",
+    "account_type": 1,
+    "market_id": 11
+   },
+   {
+    "account_id": "5297173",
+    "account_title": "SG Futures Paper Trading",
+    "account_type": 1,
+    "market_id": 12
+   },
+   {
+    "account_id": "5297175",
+    "account_title": "US Margin Account [Paper Trading]",
+    "account_type": 1,
+    "market_id": 100
+   },
+   {
+    "account_id": "5830147",
+    "account_title": "Moomoo x Qoder AI Paper Trading Agent Challenge",
+    "account_type": 2,
+    "market_id": 100
+   }
+  ]
+ }
+}

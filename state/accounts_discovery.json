@@ -1,11 +1,17 @@
 {
-  "status": "PENDING_DISCOVERY",
-  "competition_id": "PENDING_DISCOVERY",
-  "matches": [],
-  "excluded": [],
-  "n_accounts": 7,
-  "pinned": "PENDING_DISCOVERY",
-  "pin_matches_discovery": false,
-  "checked_ts": "2026-11-17T03:05:05.152574+00:00",
-  "competition_account_exists": false
+ "status": "FOUND",
+ "competition_id": "5830147",
+ "matches": [
+  {
+   "account_id": "5830147",
+   "account_title": "Moomoo x Qoder AI Paper Trading Agent Challenge",
+   "market_id": 100
+  }
+ ],
+ "excluded": [],
+ "n_accounts": 8,
+ "pinned": "PENDING_DISCOVERY",
+ "pin_matches_discovery": false,
+ "checked_ts": "2026-11-17T04:46:56.072849+00:00",
+ "competition_account_exists": true
 }
