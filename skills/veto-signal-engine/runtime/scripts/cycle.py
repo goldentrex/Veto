@@ -222,13 +222,25 @@ def moomoo_quotes(path, session):
     return out
 
 
-def rehearsal_overlay(policy):
-    """Practice-account rehearsal: pins R1 to practice_id, never touches trading_enabled."""
+def rehearsal_overlay(policy, practice_size="one-share"):
+    """Practice-account rehearsal: pins R1 to practice_id, never touches trading_enabled.
+
+    one-share: 1 share SPY/QQQ only. competition: policy sizing on a fixed $100,000 notional
+    equity (any universe symbol), conservative tier and a fresh 0.5x earn-step regardless of
+    the live policy tier or the practice balance. The live config/policy.yaml is never written.
+    """
     p = dict(policy)
     p["mode"] = "rehearsal"
     p["rehearsal"] = dict(policy.get("rehearsal", {}) or {})
-    p["rehearsal"].setdefault("force_qty", 1)
-    p["rehearsal"].setdefault("symbols", ["SPY", "QQQ"])
+    p["rehearsal"]["practice_size"] = practice_size
+    if practice_size == "competition":
+        p["rehearsal"]["notional_equity"] = 100000.0
+        p["rehearsal"]["force_qty"] = None
+        p["rehearsal"]["symbols"] = None
+        p = risk_gate.apply_risk_tier({**p, "risk_tier": "conservative"}, 0.5)
+    else:
+        p["rehearsal"].setdefault("force_qty", 1)
+        p["rehearsal"].setdefault("symbols", ["SPY", "QQQ"])
     return p
 
 
@@ -416,8 +428,9 @@ def run_phase(args):
     ALLOW_NETWORK = not getattr(args, "offline", False)
     policy = risk_gate.load_policy(args.policy)
     rehearsal = bool(getattr(args, "rehearsal", False))
+    practice_size = getattr(args, "practice_size", None) or "one-share"
     if rehearsal:
-        policy = rehearsal_overlay(policy)
+        policy = rehearsal_overlay(policy, practice_size)
     universe = _load_yaml(ROOT / "config" / "universe.yaml")
     cal = _load_yaml(ROOT / "config" / "calendar.yaml")
     account_state = json.loads(Path(args.account_state).read_text()) if args.account_state and Path(args.account_state).exists() else {}
@@ -430,6 +443,9 @@ def run_phase(args):
     if rehearsal:
         acct = str(policy["accounts"]["practice_id"])
         state["account_id"] = acct
+        if practice_size == "competition":
+            state["total_equity"] = float(policy["rehearsal"]["notional_equity"])
+            state["peak_equity"] = state["total_equity"]
         if et_date == str(cal["competition_window"].get("day0_rehearsal")):
             cs["outside_window"] = False
             state["outside_window"] = False
@@ -604,7 +620,7 @@ def run_phase(args):
         pp = probe_proposal(market, state, args.probe)
         if pp:
             proposals.append(pp)
-    if rehearsal:
+    if rehearsal and policy["rehearsal"].get("symbols"):
         allowed = set(policy["rehearsal"]["symbols"])
         dropped = [p["symbol"] for p in proposals if p.get("is_entry", True) and risk_gate.split_symbol(p["symbol"])[1] not in allowed]
         proposals = [p for p in proposals if not p.get("is_entry", True) or risk_gate.split_symbol(p["symbol"])[1] in allowed]
@@ -672,7 +688,7 @@ def run_phase(args):
         extra["preclear_path"] = str(pc_path)
     if rehearsal:
         slot = vcal.to_et(dt).strftime("%H") + ("00" if vcal.to_et(dt).minute < 30 else "30")
-        force = int(policy["rehearsal"]["force_qty"])
+        force = policy["rehearsal"].get("force_qty")
         for v in verdicts:
             if not v["may_send"] or v.get("conditional"):
                 continue
@@ -682,7 +698,8 @@ def run_phase(args):
                        execution.make_key(et_date, phase, code, slot, "p" if v.get("setup") == "PROBE" else ""))
                 px = round(float(v["price"]) * (1.001 if v["side"] == "BUY" else 0.999), 2)
                 it, new = book.create_entry(key=key, account_id=acct, symbol=code, side=v["side"],
-                                            qty=min(force, v["adjusted_qty"]), price=px,
+                                            qty=v["adjusted_qty"] if force is None else min(int(force), v["adjusted_qty"]),
+                                            price=px,
                                             stop_price=v.get("stop_price"), sleeve=v.get("sleeve") or "A",
                                             proposal_id=v["proposal_id"],
                                             meta={"setup": v.get("setup"), "policy_qty": v["adjusted_qty"]},
@@ -701,13 +718,14 @@ def run_phase(args):
     elif phase == "preclear" and all((p.get("meta") or {}).get("conditional") for p in proposals):
         action = "PRECLEARED"
     elif rehearsal and book.outbox():
-        action = "OUTBOX_READY"               # rehearsal: practice account, 1 share
+        action = "OUTBOX_READY"               # rehearsal: practice account (one-share or competition size)
     elif n_may_send:
         action = "READY_FOR_HUMAN_APPROVAL"   # stage 1: never auto-sends
     else:
         action = "BLOCKED_BY_GATE"
     if rehearsal:
-        extra.update({"mode": "REHEARSAL", "account_id": acct, "new_intents": new_intents,
+        extra.update({"mode": "REHEARSAL", "account_id": acct, "practice_size": practice_size,
+                      "new_intents": new_intents,
                       "outbox": book.outbox(policy["accounts"].get("practice_market_id")),
                       "exits_due": due, "ledger_positions": book.net_positions(acct),
                       "reconcile_hold": bool(state.get("reconcile_hold"))})
@@ -764,7 +782,10 @@ def main(argv=None):
     ap.add_argument("--day1-end", action="store_true", help="enforce R4 >=3 tickers deadline")
     ap.add_argument("--offline", action="store_true", help="skip yfinance; use labelled synthetic data")
     ap.add_argument("--dry-run", action="store_true", default=True)
-    ap.add_argument("--rehearsal", action="store_true", help="practice account, 1 share, outbox for MCP")
+    ap.add_argument("--rehearsal", action="store_true", help="practice account, outbox for MCP")
+    ap.add_argument("--practice-size", choices=["one-share", "competition"], default="one-share",
+                    help="rehearsal sizing: one-share (1 share SPY/QQQ) or competition "
+                         "(policy size on fixed $100k notional equity, any universe symbol)")
     ap.add_argument("--probe", help="rehearsal only: labelled PROBE entry on this code if no sleeve fires")
     ap.add_argument("--orders", help="path to orders ledger (default state/orders.json)")
     ap.add_argument("--accounts", help="premarket: sim_trade_account_list JSON for the accounts preflight")

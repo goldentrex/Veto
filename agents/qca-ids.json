@@ -1,29 +1,33 @@
 {
- "note": "Non-secret QCA IDs. source_file is uploaded/desired, NOT deployed; H5 template/schedule updates were blocked. No tokens here. veto-analyst is RETIRED (split into veto-chart-analyst + veto-flow-analyst, prompt 05 D1); its cloud template is left untouched and out of the coordinator roster. null template ids are created by qca_release.py --apply.",
- "deployment_status": "BLOCKED_REFRESH",
- "deployed_source_file": {"id": "file_00vp088nyuk8w8uge1es", "commit": "1e95765", "policy_version": "v1.1"},
+ "note": "Released c0a0972 via scripts/qca_release.py --apply on 2026-11-17; all schedules manual; trading disabled.",
+ "deployment_status": "RELEASED_MANUAL_TRADING_DISABLED",
+ "deployed_source_file": {
+  "id": "file_00vqjwz8xh79co78m9h2",
+  "commit": "c0a0972",
+  "policy_version": "v1.4"
+ },
  "identity_id": "idn_64deb1b25f2db2d259417839",
  "environment_id": "env_00vp043td53408zps5c8",
  "moomoo_oauth_vault_id": "vault_00volylzu6cqo7jtat7a",
  "source_file": {
-  "id": "file_00vpmolkiou0wfcpmnhk",
-  "name": "veto-src-29906e3.b64.txt",
-  "commit": "29906e3"
+  "id": "file_00vqjwz8xh79co78m9h2",
+  "name": "veto-src-c0a0972.b64.txt",
+  "commit": "c0a0972"
  },
  "skills": {
-  "veto-order-guard": "skill_00vozsce5s3y9ug4o8rw",
-  "veto-post-mortem": "skill_00vozsd5mq0owzsli5i4",
-  "veto-red-team-checklist": "skill_00vozsdlskd8g8lu7bm7",
-  "veto-regime-radar": "skill_00vozse5rpgqo1dk1gr1",
-  "veto-risk-gate": "skill_00vozseplxr0gckims2i",
-  "veto-signal-engine": "skill_00vozsf9l2uiozsh3cm2"
+  "veto-order-guard": "skill_00vqjot8z7mdcx4bm6z5",
+  "veto-post-mortem": "skill_00vqjotuys7pc3ws5fld",
+  "veto-red-team-checklist": "skill_00vqjosp4y3uona7sas7",
+  "veto-regime-radar": "skill_00vqjorwhmwowmhh2n62",
+  "veto-risk-gate": "skill_00vqjosyflzwh8xt4n3e",
+  "veto-signal-engine": "skill_00vqjos9t38qom1xsi7f"
  },
  "templates": {
   "veto-analyst": "tmpl_a884aef298c140baf9a1c491",
-  "veto-chart-analyst": null,
-  "veto-flow-analyst": null,
+  "veto-chart-analyst": "tmpl_a1bd4f359f3e0d9323bdfeec",
+  "veto-flow-analyst": "tmpl_44c8edfcea483ed152f4dea2",
   "veto-red-team": "tmpl_6275d6ddfad8cbbce9951144",
-  "veto-red-team-challenger": null,
+  "veto-red-team-challenger": "tmpl_d09eddf571ca02a2284d37e7",
   "veto-guard": "tmpl_85c84b3038f8708c82622ac7",
   "veto-desk-chief": "tmpl_7651aa44c7f2615704129be3",
   "veto-desk-chief-lite": "tmpl_a9ff9261855646915f620c82"
@@ -35,6 +39,8 @@
   "stops": "sched_a1b8cecf6a1d37597ad78da0",
   "swing": "sched_a5c29b9667e7a87ebebf24d6",
   "flatten": "sched_34abaed70828261c2b227185",
-  "postmortem": "sched_87e8ea3d5bbe0136ff93a11a"
+  "postmortem": "sched_87e8ea3d5bbe0136ff93a11a",
+  "preclear": "sched_d856e07fe998c34bb4bd2a30",
+  "flatten-halfday": "sched_668e466b011aff3249057131"
  }
 }

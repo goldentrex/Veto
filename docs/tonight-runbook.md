@@ -2,8 +2,9 @@
 
 Cockpit for all modes: http://localhost:3100 (`npx next dev -p 3100`; port 3000 is another project).
 Standing limits: competition account read-only until YOU pin it; trading_enabled false until YOU change it;
-schedules stay manual; practice 5297175 = 1-share SPY/QQQ only, left flat; never the Global Paper Trading
-Competition account; risk_tier switches are user-only. SGT = ET + 13 h.
+schedules stay manual; practice 5297175 = one-share SPY/QQQ (default) or `--practice-size competition`
+(policy size on a fixed $100k notional equity, any universe symbol), left flat at session end; never the
+Global Paper Trading Competition account; risk_tier switches are user-only. SGT = ET + 13 h.
 
 ## Mode C — local shadow (READY NOW, nothing needed, 0 credits)
 - Start: `nohup python3.11 scripts/run_session.py --mode shadow >> runs/session.log 2>&1 & disown`
@@ -17,13 +18,22 @@ Competition account; risk_tier switches are user-only. SGT = ET + 13 h.
   command (stale lock is taken over automatically). Every cycle logs an action+reason, even when closed.
 
 ## Mode B — practice rehearsal (release applied for cloud; local practice needs only the bridge)
-- B1 local practice (1-share real fills on 5297175): start
+- B1 local practice: start
   `nohup python3.11 scripts/run_session.py --mode practice >> runs/session.log 2>&1 & disown`;
   stop `python3.11 scripts/run_session.py --stop`. Same cockpit panel; credits 0 cloud.
+  Two sizing options (cockpit "Local session runner" panel shows which is active):
+  - `--practice-size one-share` (DEFAULT): 1 share SPY/QQQ only.
+  - `--practice-size competition`: practice 5297175 traded at the size the policy would use on a
+    $100,000 account — notional equity fixed at $100,000 regardless of the practice balance,
+    conservative tier, earn-step 0.5×, all R1–R20 evaluated against that $100,000, any universe
+    symbol. Rehearses sizing, exposure caps, sleeve E multi-position rebalance, partial fills and
+    fees realistically. config/policy.yaml is never written; the competition account is untouched.
   The ONLY Qoder-dependent step is the order bridge. Tell the bridging task exactly:
   "In /Users/victorgaya/Documents/Software_projects/Veto: loop `python3.11 scripts/broker_bridge.py outbox`;
   for each call place it with mcp__moomoo__sim_trade_input_order using EXACTLY the given arguments
-  (acc_id 5297175, SPY/QQQ, qty 1 only — refuse anything else); record
+  (acc_id 5297175 only; if the runner heartbeat says practice_size one-share: SPY/QQQ qty 1 only —
+  refuse anything else; if competition: any universe symbol at the given policy qty — still refuse
+  any other account); record
   `python3.11 scripts/broker_bridge.py submitted <key> '<tool response JSON>'`; then save
   account_orders_detail/account_positions JSON to state/broker/orders.json and positions.json and run
   `python3.11 scripts/broker_bridge.py ingest @state/broker/orders.json @state/broker/positions.json --account 5297175`.

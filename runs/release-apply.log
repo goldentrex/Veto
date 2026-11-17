@@ -1,0 +1,192 @@
+{"run": "premarket", "status": "completed", "credits": 1.26}
+{"run": "preclear", "status": "completed", "credits": 0.71}
+{"run": "orb", "status": "completed", "credits": 0.96}
+{"run": "monitor", "status": "completed", "credits": 0.44}
+{"run": "swing", "status": "completed", "credits": 1.31}
+{"run": "flatten", "status": "completed", "credits": 0.37}
+{"run": "flatten-halfday", "status": "completed", "credits": 1.84}
+{"run": "postmortem", "status": "completed", "credits": 0.6}
+{"run": "stops", "status": "completed", "credits": 0.38}
+{"run": "release-lesson-visibility", "status": "idle", "lesson_visibility": "PASS", "credits": 1.21}
+{"run": "release-fanout-probe", "status": "idle", "credits": 2.1, "aborted_ceiling": false}
+{
+ "mode": "APPLY",
+ "result": "DONE",
+ "log": [
+  {
+   "op": "skill_upload",
+   "name": "veto-regime-radar",
+   "http": 201
+  },
+  {
+   "op": "skill_upload",
+   "name": "veto-signal-engine",
+   "http": 201
+  },
+  {
+   "op": "skill_upload",
+   "name": "veto-red-team-checklist",
+   "http": 201
+  },
+  {
+   "op": "skill_upload",
+   "name": "veto-risk-gate",
+   "http": 201
+  },
+  {
+   "op": "skill_upload",
+   "name": "veto-order-guard",
+   "http": 201
+  },
+  {
+   "op": "skill_upload",
+   "name": "veto-post-mortem",
+   "http": 201
+  },
+  {
+   "op": "source_upload",
+   "name": "veto-src-c0a0972.b64.txt",
+   "http": 201,
+   "bytes": 177932
+  },
+  {
+   "op": "template_update",
+   "name": "veto-desk-chief",
+   "http": 200
+  },
+  {
+   "op": "template_update",
+   "name": "veto-desk-chief-lite",
+   "http": 200
+  },
+  {
+   "op": "template_update",
+   "name": "veto-chart-analyst",
+   "http": 200
+  },
+  {
+   "op": "template_update",
+   "name": "veto-flow-analyst",
+   "http": 200
+  },
+  {
+   "op": "template_update",
+   "name": "veto-red-team",
+   "http": 200
+  },
+  {
+   "op": "template_update",
+   "name": "veto-red-team-challenger",
+   "http": 200
+  },
+  {
+   "op": "template_update",
+   "name": "veto-guard",
+   "http": 200
+  },
+  {
+   "op": "schedule_update",
+   "name": "premarket",
+   "http": 200
+  },
+  {
+   "op": "schedule_create",
+   "name": "preclear",
+   "http": 200
+  },
+  {
+   "op": "schedule_update",
+   "name": "orb",
+   "http": 200
+  },
+  {
+   "op": "schedule_update",
+   "name": "monitor",
+   "http": 200
+  },
+  {
+   "op": "schedule_update",
+   "name": "swing",
+   "http": 200
+  },
+  {
+   "op": "schedule_update",
+   "name": "flatten",
+   "http": 200
+  },
+  {
+   "op": "schedule_create",
+   "name": "flatten-halfday",
+   "http": 200
+  },
+  {
+   "op": "schedule_update",
+   "name": "postmortem",
+   "http": 200
+  },
+  {
+   "op": "schedule_update",
+   "name": "stops",
+   "http": 200
+  }
+ ],
+ "runs": [
+  {
+   "label": "run-premarket",
+   "status": "completed",
+   "total_credits": 1.26
+  },
+  {
+   "label": "run-preclear",
+   "status": "completed",
+   "total_credits": 0.71
+  },
+  {
+   "label": "run-orb",
+   "status": "completed",
+   "total_credits": 0.96
+  },
+  {
+   "label": "run-monitor",
+   "status": "completed",
+   "total_credits": 0.44
+  },
+  {
+   "label": "run-swing",
+   "status": "completed",
+   "total_credits": 1.31
+  },
+  {
+   "label": "run-flatten",
+   "status": "completed",
+   "total_credits": 0.37
+  },
+  {
+   "label": "run-flatten-halfday",
+   "status": "completed",
+   "total_credits": 1.84
+  },
+  {
+   "label": "run-postmortem",
+   "status": "completed",
+   "total_credits": 0.6
+  },
+  {
+   "label": "run-stops",
+   "status": "completed",
+   "total_credits": 0.38
+  },
+  {
+   "label": "release-lesson-visibility",
+   "status": "idle",
+   "total_credits": 1.21
+  },
+  {
+   "label": "release-fanout-probe",
+   "status": "idle",
+   "total_credits": 2.1
+  }
+ ],
+ "credits_total": 26.15
+}
+APPLY_RC=0

@@ -241,6 +241,11 @@ function SessionRunner({ c }: { c: Cockpit }) {
     <div className="flex flex-wrap gap-2">
       <Chip tone={tone}>local runner: {s.status}{live ? "" : s.status === "RUNNING" ? " (heartbeat stale)" : ""} · pid {s.pid}</Chip>
       <Chip tone="info">mode: {s.mode}{s.dry_clock ? " (dry-clock replay)" : ""} · {s.label}</Chip>
+      {s.mode === "practice" && (
+        <Chip tone={s.practice_size === "competition" ? "warn" : "info"}>
+          practice size: {s.practice_size ?? "one-share"}{s.practice_size === "competition" ? " · notional $100k · conservative 0.5×" : " · 1 share SPY/QQQ"}
+        </Chip>
+      )}
       <Chip tone="info">cycles {s.cycles} · errors {s.errors} · credits {s.credits}</Chip>
       <Chip tone="info">last: {s.last_tick ? `${s.last_tick.phase} ${s.last_tick.et} ET -> ${s.last_action}` : "none"}</Chip>
       <Chip tone="info">next: {s.next_tick ? `${s.next_tick.phase} ${s.next_tick.et} ET` : "postmortem done / idle cadence"}</Chip>

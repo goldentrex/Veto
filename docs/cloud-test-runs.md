@@ -130,3 +130,46 @@ Projection from measured analogues only (runs/cloud/ledger.jsonl):
 - Post-apply tests added: lesson-visibility check (sandbox sha256 of state/lessons.md vs HEAD, lite template, 1.5 budget) and one measured fan-out probe with a 60-credit ceiling that cancels the session when reached (qca_session.run abort_at).
 - New unit tests: ceiling abort cancels, below-ceiling never cancels, lesson PASS/FAIL parsing, post-apply wiring; full suite 517 passed.
 - Credits unchanged: 14.35 measured cumulative; this check spent 0 (read-only GETs).
+
+## Release c0a0972 (scripts/qca_release.py --apply, 2026-11-17T04:49:40+00:00)
+
+- BLOCKED at source_upload veto-src-c0a0972.b64.txt; no alternate route attempted; remaining ops not run.
+| label | status | duration | credits | denied asks |
+|---|---|---|---|---|
+
+- Cumulative measured test credits: 14.97. All schedules manual; trading_enabled false; every always_ask confirmation denied.
+
+## Release c0a0972 (scripts/qca_release.py --apply, 2026-11-17T04:52:13+00:00)
+
+- BLOCKED at template_update veto-desk-chief; no alternate route attempted; remaining ops not run.
+| label | status | duration | credits | denied asks |
+|---|---|---|---|---|
+
+- Cumulative measured test credits: 14.97. All schedules manual; trading_enabled false; every always_ask confirmation denied.
+
+## Release c0a0972 (scripts/qca_release.py --apply, 2026-11-17T05:00:45+00:00)
+
+- BLOCKED at template_update veto-desk-chief; no alternate route attempted; remaining ops not run.
+| label | status | duration | credits | denied asks |
+|---|---|---|---|---|
+
+- Cumulative measured test credits: 14.97. All schedules manual; trading_enabled false; every always_ask confirmation denied.
+
+## Release c0a0972 (scripts/qca_release.py --apply, 2026-11-17T05:13:58+00:00)
+
+| label | status | duration | credits | denied asks |
+|---|---|---|---|---|
+| run-premarket | completed | 34.5 s | 1.26 | 0 |
+| run-preclear | completed | 53.3 s | 0.71 | 0 |
+| run-orb | completed | 28.3 s | 0.96 | 0 |
+| run-monitor | completed | 40.6 s | 0.44 | 0 |
+| run-swing | completed | 72.1 s | 1.31 | 0 |
+| run-flatten | completed | 28.6 s | 0.37 | 0 |
+| run-flatten-halfday | completed | 134.7 s | 1.84 | 0 |
+| run-postmortem | completed | 53.0 s | 0.6 | 0 |
+| run-stops | completed | 28.3 s | 0.38 | 0 |
+| release-lesson-visibility | idle | 43.3 s | 1.21 | 0 |
+| release-fanout-probe | idle | 86.0 s | 2.1 | 0 |
+
+- Cumulative measured test credits: 26.15. All schedules manual; trading_enabled false; every always_ask confirmation denied.
+- Lesson visibility: PASS (sandbox sha256 vs HEAD c0a0972).

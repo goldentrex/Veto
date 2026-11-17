@@ -818,17 +818,17 @@
  "skills": [
   {
    "type": "custom",
-   "skill_id": "skill_00vozse5rpgqo1dk1gr1",
+   "skill_id": "skill_00vqjorwhmwowmhh2n62",
    "enabled": true
   },
   {
    "type": "custom",
-   "skill_id": "skill_00vozseplxr0gckims2i",
+   "skill_id": "skill_00vqjosyflzwh8xt4n3e",
    "enabled": true
   },
   {
    "type": "custom",
-   "skill_id": "skill_00vozsd5mq0owzsli5i4",
+   "skill_id": "skill_00vqjotuys7pc3ws5fld",
    "enabled": true
   }
  ],
@@ -838,7 +838,7 @@
   }
  },
  "files": {
-  "file_00vpmolkiou0wfcpmnhk": {
+  "file_00vqjwz8xh79co78m9h2": {
    "enabled": true
   }
  },
@@ -848,7 +848,7 @@
  "metadata": {
   "project": "veto",
   "policy_version": "v1.4",
-  "source_commit": "29906e3",
+  "source_commit": "c0a0972",
   "deployment_status": "MANUAL_ONLY_TRADING_DISABLED"
  },
  "multiagent": {
@@ -856,12 +856,12 @@
   "agents": [
    {
     "type": "agent",
-    "template_id": "<TEMPLATES_ID:veto-chart-analyst>",
+    "template_id": "tmpl_a1bd4f359f3e0d9323bdfeec",
     "name": "veto-chart-analyst"
    },
    {
     "type": "agent",
-    "template_id": "<TEMPLATES_ID:veto-flow-analyst>",
+    "template_id": "tmpl_44c8edfcea483ed152f4dea2",
     "name": "veto-flow-analyst"
    },
    {
@@ -871,7 +871,7 @@
    },
    {
     "type": "agent",
-    "template_id": "<TEMPLATES_ID:veto-red-team-challenger>",
+    "template_id": "tmpl_d09eddf571ca02a2284d37e7",
     "name": "veto-red-team-challenger"
    },
    {

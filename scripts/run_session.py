@@ -4,15 +4,19 @@
   python3.11 scripts/run_session.py --mode shadow                     # tonight, real clock
   python3.11 scripts/run_session.py --mode shadow --dry-clock 2026-11-13   # fast replay of a past session
   python3.11 scripts/run_session.py --mode practice                   # 1-share SPY/QQQ via the order bridge
+  python3.11 scripts/run_session.py --mode practice --practice-size competition
+                                                                    # policy size on $100k notional, any symbol
   python3.11 scripts/run_session.py --stop                            # clean stop (within 30 s)
 
 Shadow: real data, real gate, full decision ledger, shadow book + marks, scorecards, lessons, cockpit
 heartbeat. Committee reviews are NOT performed: intents are annotated NOT_REVIEWED(shadow) and a trigger
 without reviews is logged WOULD_HAVE_ARMED + a shadow-book row, separated from reviewed intents.
 Nothing is ever sent (dry_run + trading_enabled false + placeholder account + no bridge in shadow).
-Practice: the same loop with the rehearsal overlay (practice 5297175, 1 share SPY/QQQ); the only step
-that needs a Qoder task is the order bridge (docs/tonight-runbook.md). An intent the bridge does not
-answer within 60 s is logged BRIDGE_TIMEOUT, cancelled in the ledger and degraded to a shadow row.
+Practice: the same loop with the rehearsal overlay (practice 5297175; default 1 share SPY/QQQ, or
+--practice-size competition for policy sizing on a fixed $100,000 notional equity, conservative tier,
+0.5x earn-step, any universe symbol); the only step that needs a Qoder task is the order bridge
+(docs/tonight-runbook.md). An intent the bridge does not answer within 60 s is logged BRIDGE_TIMEOUT,
+cancelled in the ledger and degraded to a shadow row.
 
 Survives data errors and missed ticks (log, continue); refuses to start twice (pid lock file); writes
 state/session_heartbeat.json for the cockpit; exits by itself after the 16:10 ET postmortem; keeps the
@@ -94,6 +98,7 @@ class Runner:
     def __init__(self, args):
         self.args = args
         self.mode = args.mode
+        self.practice_size = getattr(args, "practice_size", "one-share") or "one-share"
         self.dry = args.dry_clock is not None
         self.label = "SHADOW_REPLAY" if self.dry else ("SHADOW" if self.mode == "shadow" else "PRACTICE_LOCAL")
         self.cal = yaml.safe_load((ROOT / "config" / "calendar.yaml").read_text())
@@ -193,6 +198,7 @@ class Runner:
                "et_date": self.et_date, "cycles": self.cycles, "errors": self.errors,
                "last_tick": self.last_tick, "last_action": self.last_action, "next_tick": self.next_tick,
                "credits": 0, "dry_clock": self.dry,
+               "practice_size": self.practice_size if self.mode == "practice" else None,
                "note": "local runner: no MCP, no LLM, zero credits" +
                        ("; fast replay of a past session" if self.dry else "")}
         self.heartbeat_path.write_text(json.dumps(doc, indent=1))
@@ -215,7 +221,7 @@ class Runner:
             broker=None, flatten_scope=kw.get("flatten_scope", "intraday"), quotes=None,
             preclear_file=str(self.preclear_path) if self.preclear_path else None,
             stops_file=str(self.stops_path) if self.stops_path else None,
-            rehearsal=self.mode == "practice", probe=None)
+            rehearsal=self.mode == "practice", practice_size=self.practice_size, probe=None)
         if self.mode == "practice" and phase == "premarket":
             af = ROOT / "state" / "accounts_list.json"
             if af.exists() and time.time() - af.stat().st_mtime < 3600:
@@ -399,7 +405,8 @@ class Runner:
                 break
         ledger.append(ledger.decision("session", "SESSION_START",
                                       reason=f"{self.mode} runner started; {skipped} past ticks skipped",
-                                      extra={"label": self.label, "pid": os.getpid(), "et_date": self.et_date}))
+                                      extra={"label": self.label, "pid": os.getpid(), "et_date": self.et_date,
+                                             "practice_size": self.practice_size if self.mode == "practice" else None}))
         self.keep_awake()
         self.heartbeat()
         last_cycle = 0.0
@@ -468,6 +475,9 @@ def do_stop(out=None):
 def main(argv=None):
     ap = argparse.ArgumentParser(description="VETO local session runner (shadow / practice); no MCP, no LLM")
     ap.add_argument("--mode", choices=["shadow", "practice"], default="shadow")
+    ap.add_argument("--practice-size", choices=["one-share", "competition"], default="one-share",
+                    help="practice mode sizing: one-share (default, 1 share SPY/QQQ) or competition "
+                         "(policy size on fixed $100k notional equity, conservative tier, 0.5x earn-step)")
     ap.add_argument("--dry-clock", help="ET date (YYYY-MM-DD) or datetime (YYYY-MM-DDTHH:MM) to replay fast")
     ap.add_argument("--out", help="isolated output root for --dry-clock (default runs/replay-session-<date>)")
     ap.add_argument("--stop", action="store_true", help="request a clean stop of the running session")

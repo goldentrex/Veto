@@ -61,6 +61,12 @@ def source_archive(commit: str) -> Path:
     return out
 
 
+def _bootstrap(commit: str) -> str:
+    # qp.BOOTSTRAP embeds the tarball name from the ids file at import time (the PREVIOUS release);
+    # the prompt must name the archive this release uploads, or a fresh sandbox cannot bootstrap.
+    return qp.BOOTSTRAP.replace(qp.SRC["name"], f"veto-src-{commit}.b64.txt")
+
+
 def build_plan(ids: dict, commit: str, templates: dict, sch: dict, manifest: dict) -> list:
     """Pure: the exact ordered operations --apply would perform. No API calls, no writes."""
     if qp.POLICY.get("trading_enabled"):
@@ -73,22 +79,34 @@ def build_plan(ids: dict, commit: str, templates: dict, sch: dict, manifest: dic
     ops.append({"kind": "source_upload", "name": f"veto-src-{commit}.b64.txt", "method": "POST",
                 "path": "/api/v1/forward/files", "file": f"<tmp>/veto-src-{commit}.b64.txt",
                 "contents": SRC_PATHS, "commit": commit})
+    # Creates first: a coordinator update references roster children the server must already see.
     for name, body in templates.items():
+        if ids["templates"].get(name):
+            continue
         body = json.loads(json.dumps(body))
         body["files"] = {NEW_SRC: {"enabled": True}}
         for s, skill_name in zip(body["skills"], qp.AGENTS[name]["skills"]):
             s["skill_id"] = NEW_SKILL.format(name=skill_name)
         body["metadata"]["source_commit"] = commit
         assert_safe(body, f"template {name}")
+        ops.append({"kind": "template_create", "name": name, "method": "POST",
+                    "path": "/api/v1/forward/templates", "id": None, "body": body})
+    for name, body in templates.items():
         tid = ids["templates"].get(name)
-        if tid:
-            ops.append({"kind": "template_update", "name": name, "method": "POST",
-                        "path": f"/api/v1/forward/templates/{tid}", "id": tid, "body": body})
-        else:
-            ops.append({"kind": "template_create", "name": name, "method": "POST",
-                        "path": "/api/v1/forward/templates", "id": None, "body": body})
+        if not tid:
+            continue
+        body = json.loads(json.dumps(body))
+        body["files"] = {NEW_SRC: {"enabled": True}}
+        for s, skill_name in zip(body["skills"], qp.AGENTS[name]["skills"]):
+            s["skill_id"] = NEW_SKILL.format(name=skill_name)
+        body["metadata"]["source_commit"] = commit
+        assert_safe(body, f"template {name}")
+        ops.append({"kind": "template_update", "name": name, "method": "POST",
+                    "path": f"/api/v1/forward/templates/{tid}", "id": tid, "body": body})
     for key, s in sch.items():
-        create = s["create"]
+        create = json.loads(json.dumps(s["create"]))
+        for ev in create["initial_events"]:
+            ev["content"] = ev["content"].replace(qp.SRC["name"], f"veto-src-{commit}.b64.txt")
         assert_safe(create, f"schedule {key}")
         sid = ids.get("schedules", {}).get(key)
         if sid:
@@ -170,9 +188,15 @@ def verify(ids: dict, commit: str, templates: dict, sch: dict) -> dict:
     return compare(_cloud_state(ids), ids, commit, templates, sch)
 
 
+def _idem(prefix: str, commit: str, body: dict) -> str:
+    # Content-derived: a corrected body is a new request (a fixed key would 409 idempotency_key_reused).
+    digest = hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest()[:16]
+    return f"{prefix}-{commit}-{digest}"
+
+
 def _apply_ops(ops: list, ids: dict, commit: str) -> dict:
     """Execute the plan in order; stop at the first blocked/failed op (no alternate route)."""
-    skill_ids, src_id, log = {}, None, []
+    skill_ids, src_id, log, created_templates = {}, None, [], {}
     for op in ops:
         if op["kind"] == "skill_upload":
             st, r = api.call("POST", op["path"], file=op["file"], idem=f"veto-rel-skill-{op['name']}-{commit}")
@@ -182,7 +206,7 @@ def _apply_ops(ops: list, ids: dict, commit: str) -> dict:
             skill_ids[op["name"]] = {"id": r.get("id"), "version": r.get("version") or r.get("latest_version")}
         elif op["kind"] == "source_upload":
             archive = source_archive(commit)
-            st, r = api.call("POST", op["path"], file=str(archive), idem=f"veto-rel-src-{commit}")
+            st, r = api.call("POST", op["path"], file=str(archive), field="file", idem=f"veto-rel-src-{commit}")
             log.append({"op": op["kind"], "name": op["name"], "http": st, "bytes": archive.stat().st_size})
             if st >= 300:
                 return {"stopped_at": op, "log": log, "response": r}
@@ -195,16 +219,26 @@ def _apply_ops(ops: list, ids: dict, commit: str) -> dict:
                 s["skill_id"] = skill_ids[nm]["id"]
                 if skill_ids[nm]["version"]:
                     s["version"] = skill_ids[nm]["version"]
+            for a in (body.get("multiagent") or {}).get("agents", []):
+                m = re.fullmatch(r"<TEMPLATES_ID:(.+)>", str(a.get("template_id")))
+                if m:
+                    resolved = created_templates.get(m.group(1)) or ids.get("templates", {}).get(m.group(1))
+                    if not resolved:
+                        return {"stopped_at": op, "log": log,
+                                "response": {"error": f"roster template {m.group(1)} has no id yet"}}
+                    a["template_id"] = resolved
             assert_safe(body, op["name"])
-            st, r = api.call("POST", op["path"], body=body, idem=f"veto-rel-tmpl-{op['name']}-{commit}")
+            st, r = api.call("POST", op["path"], body=body, idem=_idem(f"veto-rel-tmpl-{op['name']}", commit, body))
             log.append({"op": op["kind"], "name": op["name"], "http": st})
             if st >= 300:
                 return {"stopped_at": op, "log": log, "response": r}
             if op["kind"] == "template_create":
                 ids.setdefault("templates", {})[op["name"]] = r["id"]
+                created_templates[op["name"]] = r["id"]
         elif op["kind"] in ("schedule_update", "schedule_create"):
             assert_safe(op["body"], op["name"])
-            st, r = api.call("POST", op["path"], body=op["body"], idem=f"veto-rel-sched-{op['name']}-{commit}")
+            st, r = api.call("POST", op["path"], body=op["body"],
+                             idem=_idem(f"veto-rel-sched-{op['name']}", commit, op["body"]))
             log.append({"op": op["kind"], "name": op["name"], "http": st})
             if st >= 300:
                 return {"stopped_at": op, "log": log, "response": r}
@@ -229,7 +263,7 @@ def _lesson_check(ids: dict, commit: str, cap: float) -> dict:
     """Post-apply: the sandbox must see the exact committed state/lessons.md (sha256 match)."""
     want = hashlib.sha256(subprocess.run(["git", "show", f"{commit}:state/lessons.md"], cwd=ROOT,
                                          capture_output=True, check=True).stdout).hexdigest()
-    msg = (f"{qp.BOOTSTRAP} && cd /data/workspace/veto && sha256sum state/lessons.md && wc -l state/lessons.md. "
+    msg = (f"{_bootstrap(commit)} && cd /data/workspace/veto && sha256sum state/lessons.md && wc -l state/lessons.md. "
            'Then print only compact JSON: {"sha256": "<the hash>", "lines": <n>}. Never place a broker order.')
     rec = qs.run("release-lesson-visibility", "veto-desk-chief-lite", msg, LESSON_BUDGET, 300, cap)
     rec["expected_sha256"] = want
@@ -241,6 +275,7 @@ def _lesson_check(ids: dict, commit: str, cap: float) -> dict:
 
 def _test_runs(ids: dict, sch: dict, cap: float) -> list:
     records = []
+    commit = head_commit()
     for key, s in sch.items():
         sid = ids["schedules"][key]
         timeout = int(s["create"]["execution"]["timeout_ms"] / 1000) + 120
@@ -249,7 +284,7 @@ def _test_runs(ids: dict, sch: dict, cap: float) -> list:
         print(json.dumps({"run": key, "status": rec["status"], "credits": rec["total_credits"]}), flush=True)
     probe_msg = (
         "VETO release fan-out probe (plumbing test on labelled synthetic data, not a strategy result). "
-        f"{qp.BOOTSTRAP} && cd /data/workspace/veto && python3 scripts/cycle.py --phase preclear --offline "
+        f"{_bootstrap(commit)} && cd /data/workspace/veto && python3 scripts/cycle.py --phase preclear --offline "
         "--label PROBE. For each ARMED intent: have veto-chart-analyst and veto-flow-analyst review it on "
         "their disjoint inputs (they never see each other's output), then veto-red-team with the proposal "
         "plus both analyst outputs; also run veto-red-team-challenger on the same inputs and record its "
@@ -261,7 +296,7 @@ def _test_runs(ids: dict, sch: dict, cap: float) -> list:
         "unavailable/denied. If nothing is armed, say so and stop. Hand any TRIGGERED may_send intent to "
         "veto-guard for a dry-run gate only. Never place a broker order. Print compact JSON: "
         "armed, reviews, separation_checks, fan_out_count, guard_verdicts.")
-    records.append(_lesson_check(ids, head_commit(), cap))
+    records.append(_lesson_check(ids, commit, cap))
     rec = qs.run("release-fanout-probe", "veto-desk-chief", probe_msg, FANOUT_CEILING, 900, cap,
                  abort_at=FANOUT_CEILING)
     rec["ceiling_credits"] = FANOUT_CEILING

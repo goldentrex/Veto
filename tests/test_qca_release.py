@@ -17,9 +17,17 @@ COMMIT = "abc1234"
 
 @pytest.fixture(scope="module")
 def built():
-    templates, sch, errs = qp.build(write=False)
-    assert not errs
     ids = json.loads((ROOT / "agents" / "qca-ids.json").read_text())
+    # simulate the pre-release state: the three split children are not created yet
+    for name in ("veto-chart-analyst", "veto-flow-analyst", "veto-red-team-challenger"):
+        ids["templates"][name] = None
+    orig = qp.IDS
+    qp.IDS = ids
+    try:
+        templates, sch, errs = qp.build(write=False)
+    finally:
+        qp.IDS = orig
+    assert not errs
     manifest = package_skills.build(write=False)
     return templates, sch, ids, manifest
 
@@ -104,11 +112,15 @@ def test_refuses_cron_and_trading(built):
 
 def test_compare_flags_stale_cloud(built):
     templates, sch, ids, _ = built
+    ids = copy.deepcopy(ids)
+    # simulate the pre-release cloud: old source file, new schedules not created yet
+    ids["schedules"].pop("preclear", None)
+    ids["schedules"].pop("flatten-halfday", None)
     cloud = {"templates": {}, "schedules": {}, "errors": []}
     for name, tid in ids["templates"].items():
         cloud["templates"][name] = {
             "metadata": {"source_commit": "1e95765", "policy_version": "v1.1"},
-            "files": {ids["deployed_source_file"]["id"]: {"enabled": True}},
+            "files": {"file_old_deployed": {"enabled": True}},
             "environment_variables": {"VETO_TRADING_ENABLED": "false"}}
     for key, sid in ids["schedules"].items():
         cloud["schedules"][key] = {"trigger_policy": {"type": "manual"},
@@ -205,3 +217,99 @@ def test_post_apply_tests_wire_lesson_check_and_ceiling_probe(monkeypatch, capsy
     assert ("release-lesson-visibility", rel.LESSON_BUDGET, None) in seen
     assert ("release-fanout-probe", rel.FANOUT_CEILING, rel.FANOUT_CEILING) in seen
     capsys.readouterr()
+
+
+def test_source_upload_uses_singular_file_field(tmp_path, monkeypatch, built):
+    templates, sch, ids, manifest = built
+    ids = copy.deepcopy(ids)
+    ops = rel.build_plan(ids, COMMIT, templates, sch, manifest)
+    calls = []
+    def fake(method, path, body=None, file=None, idem=None, **kw):
+        calls.append((path, kw.get("field")))
+        if path == "/api/v1/forward/files":
+            return 201, {"id": "file_new"}
+        if path == "/api/v1/forward/skills":
+            return 201, {"id": f"skill_{len(calls)}", "version": 1}
+        if "templates" in path:
+            return 200, {"id": "tmpl_x"}
+        return 200, {"id": "sched_x", "trigger_policy": {"type": "manual"}}
+    monkeypatch.setattr(rel.api, "call", fake)
+    monkeypatch.setattr(rel, "IDS_PATH", tmp_path / "ids.json")
+    rel._apply_ops(ops, ids, COMMIT)
+    assert ("/api/v1/forward/files", "file") in calls
+    assert all(f in (None, "files") for p, f in calls if p == "/api/v1/forward/skills")
+
+
+def test_schedule_prompts_name_the_new_source_tarball(built):
+    templates, sch, ids, manifest = built
+    ops = rel.build_plan(copy.deepcopy(ids), COMMIT, templates, sch, manifest)
+    sched = [o for o in ops if o["kind"].startswith("schedule_")]
+    assert sched
+    for op in sched:
+        content = op["body"]["initial_events"][0]["content"]
+        assert f"veto-src-{COMMIT}.b64.txt" in content
+        assert qp.SRC["name"] not in content or qp.SRC["name"] == f"veto-src-{COMMIT}.b64.txt"
+    assert f"veto-src-{COMMIT}.b64.txt" in rel._bootstrap(COMMIT)
+
+
+def test_plan_creates_children_before_coordinator_updates(built):
+    templates, sch, ids, manifest = built
+    ops = rel.build_plan(copy.deepcopy(ids), COMMIT, templates, sch, manifest)
+    kinds = [o["kind"] for o in ops if o["kind"].startswith("template_")]
+    assert kinds == sorted(kinds, key=lambda k: 0 if k == "template_create" else 1)
+    creates = {o["name"] for o in ops if o["kind"] == "template_create"}
+    chief = next(o for o in ops if o["kind"] == "template_update" and o["name"] == "veto-desk-chief")
+    roster = {a["name"] for a in chief["body"]["multiagent"]["agents"]}
+    assert roster & creates <= creates
+
+
+def test_apply_resolves_roster_placeholders_to_created_ids(tmp_path, monkeypatch, built):
+    templates, sch, ids, manifest = built
+    ids = copy.deepcopy(ids)
+    ops = rel.build_plan(ids, COMMIT, templates, sch, manifest)
+    bodies, n = {}, [0]
+    def fake(method, path, body=None, file=None, idem=None, **kw):
+        if path == "/api/v1/forward/files":
+            return 201, {"id": "file_new"}
+        if path == "/api/v1/forward/skills":
+            n[0] += 1
+            return 201, {"id": f"skill_{n[0]}", "version": 1}
+        if path == "/api/v1/forward/templates":
+            n[0] += 1
+            return 200, {"id": f"tmpl_new_{n[0]}"}
+        if "templates/" in path:
+            bodies[path] = body
+            return 200, {"id": path.split("/")[-1]}
+        return 200, {"id": "sched_x", "trigger_policy": {"type": "manual"}}
+    monkeypatch.setattr(rel.api, "call", fake)
+    monkeypatch.setattr(rel, "IDS_PATH", tmp_path / "ids.json")
+    out = rel._apply_ops(ops, ids, COMMIT)
+    assert not out.get("stopped_at"), out
+    chief = next(b for p, b in bodies.items() if p.endswith(ids["templates"]["veto-desk-chief"]))
+    for a in chief["multiagent"]["agents"]:
+        assert "<TEMPLATES_ID:" not in a["template_id"]
+    assert chief["multiagent"]["agents"][0]["template_id"].startswith("tmpl_new_")
+
+
+def test_idem_keys_are_content_derived(tmp_path, monkeypatch, built):
+    templates, sch, ids, manifest = built
+    ops = rel.build_plan(copy.deepcopy(ids), COMMIT, templates, sch, manifest)
+    seen = {}
+    def fake(method, path, body=None, file=None, idem=None, **kw):
+        if path == "/api/v1/forward/files":
+            return 201, {"id": "file_new"}
+        if path == "/api/v1/forward/skills":
+            return 201, {"id": "skill_x", "version": 1}
+        seen[path] = idem
+        if "templates" in path:
+            return 200, {"id": path.split("/")[-1] if "templates/" in path else "tmpl_new"}
+        return 200, {"id": "sched_x", "trigger_policy": {"type": "manual"}}
+    monkeypatch.setattr(rel.api, "call", fake)
+    monkeypatch.setattr(rel, "IDS_PATH", tmp_path / "ids.json")
+    rel._apply_ops(copy.deepcopy(ops), copy.deepcopy(ids), COMMIT)
+    first = dict(seen)
+    assert first, "no template/schedule POSTs captured"
+    rel._apply_ops(copy.deepcopy(ops), copy.deepcopy(ids), COMMIT)
+    assert seen == first                      # identical bodies replay under identical keys
+    assert rel._idem("veto-rel-tmpl-x", COMMIT, {"a": 1}) != \
+        rel._idem("veto-rel-tmpl-x", COMMIT, {"a": 2})   # a corrected body is a new request

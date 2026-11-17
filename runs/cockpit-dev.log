@@ -1,0 +1,21 @@
+(node:31489) ExperimentalWarning: CommonJS module /opt/homebrew/lib/node_modules/npm/node_modules/debug/src/node.js is loading ES Module /opt/homebrew/lib/node_modules/npm/node_modules/supports-color/index.js using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+   ▲ Next.js 15.5.29
+   - Local:        http://localhost:3100
+   - Network:      http://192.168.101.6:3100
+   - Environments: .env.local
+
+ ✓ Starting...
+ ✓ Ready in 1480ms
+ ○ Compiling / ...
+(node:31514) ExperimentalWarning: CommonJS module /Users/victorgaya/Documents/Software_projects/Veto/node_modules/tailwindcss/lib/lib/load-config.js is loading ES Module /Users/victorgaya/Documents/Software_projects/Veto/tailwind.config.ts using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ Compiled / in 990ms (617 modules)
+ ✓ Compiled in 85ms (239 modules)
+ GET / 200 in 2380ms
+ GET / 200 in 586ms
+ ✓ Compiled in 389ms (617 modules)
+ GET / 200 in 384ms
+<w> [webpack.cache.PackFileCacheStrategy] Caching failed for pack: Error: ENOENT: no such file or directory, rename '/Users/victorgaya/Documents/Software_projects/Veto/.next/cache/webpack/server-development/7.pack.gz_' -> '/Users/victorgaya/Documents/Software_projects/Veto/.next/cache/webpack/server-development/7.pack.gz'
