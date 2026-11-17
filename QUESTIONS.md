@@ -211,3 +211,23 @@ on all other templates; the CLI is the local alternative. Neither is installed t
   Follow-up: trusted F-key fullscreen entry/exit passed in a fresh isolated Chromium profile.
 - H8 snapshot: cold-start proof restored the older dashboard policy snapshot. Default: regenerated it from
   local v1.2 config without fetching market/account data; deployed cloud remains v1.1.
+
+## Prompt 04 — strategy breadth (K1–K6, Nov 17)
+- K1 sleeve E: first harness run never sold holdings dropping out of the top 3 (max gross 142%) → declared
+  INVALID in the addendum, fixed harness + live generator, committed before the single corrected re-run.
+  Default: corrected run is the one evaluation; no parameter was changed after seeing results.
+- K1 E gate context: 544 VETOs are the R2 $10 internal floor on dividend-adjusted historical closes
+  (XLK/XLF/XLU 2010–12, XLE Mar 2020, XLB 2010); all 2026 closes ≥$44. Default: historical artifact, no live
+  blocker, no policy weakening; E backtest has no regime gate (live LOCKDOWN blocks via R8) — declared.
+- K2 wide A: BRK.B excluded by the $5B cap floor (mcap unavailable). Default: disclose exclusion, never
+  fetch a substitute cap to force inclusion; day-clustered t 0.854 → weight 0.5 as registered.
+- C weight: gap-adjusted fills now PRIMARY (0.5), a deliberate conservative choice made after seeing both
+  numbers (stop-fill t 1.47 vs gap t 0.865). Default: recorded as such in policy changelog and report.
+- K3 combined: weights scale sleeve pnl linearly; fixed per-order fees not rescaled. Default: disclosed
+  approximation in combined_v13_results.json and the report; no claim of exact fee accounting.
+- K4 release: template update uses POST /templates/{id} (merge-patch like schedules); the docs URL now 404s,
+  so the method is UNCONFIRMED. Default: --apply surfaces the HTTP error and stops, no alternate route;
+  --verify is GET-only and was run (cloud 1e95765/v1.1, preclear + flatten-halfday missing, 23 mismatches).
+- K5 shared state: flatten-halfday needs only broker JSON + packaged config; everything else still depends
+  on local files (see DAY1B_REPORT). Default: no autonomous cron until durable shared state exists.
+- K6 deck: skeleton only, blanks for unproduced competition numbers. Default: no slides rendered today.
