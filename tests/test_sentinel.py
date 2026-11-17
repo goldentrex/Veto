@@ -1,4 +1,5 @@
 import json
+import os
 from datetime import datetime, timezone
 
 import pytest
@@ -100,6 +101,25 @@ def test_feed_and_saved_file_errors_are_logged(env):
         raise ValueError("not RSS")
     result = sn.poll_once(policy, universe, news_file=root / "missing.json", fetch=fail)
     assert result["errors"] == 2 and result["new"] == 0
+
+
+def test_saved_news_file_staleness_flag(env):
+    root, policy, universe = env
+    policy["sentinel"]["max_age_minutes"] = 60
+    path = root / "news.json"
+    path.write_text(json.dumps({"data": {"items": [{"publish_time": 1000, "title": "Fed holds rates"}]}}))
+    os.utime(path, (1000, 1000))
+    result = sn.poll_once(policy, universe, now=1000 + 30 * 60, news_file=path, fetch=lambda *a: [])
+    assert result["sources"]["moomoo"]["stale"] is False
+    result = sn.poll_once(policy, universe, now=1000 + 120 * 60, news_file=path, fetch=lambda *a: [])
+    assert result["sources"]["moomoo"]["stale"] is True
+    rows = [json.loads(x) for p in (root / "runs").glob("*/sentinel.jsonl") for x in p.read_text().splitlines()]
+    assert any(x.get("event") == "sentinel_moomoo_stale" for x in rows)
+
+
+def test_official_feeds_are_the_working_urls():
+    assert sn.FEEDS["white_house"] == "https://www.whitehouse.gov/news/feed/"
+    assert sn.FEEDS["treasury"] == "https://home.treasury.gov/rss.xml"
 
 
 def test_active_flags_expire_and_disabled_policy_ignores_them(env):

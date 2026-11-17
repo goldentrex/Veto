@@ -21,8 +21,8 @@ from veto import ledger
 ROOT = Path(__file__).resolve().parent.parent
 FEEDS = {
     "fed": "https://www.federalreserve.gov/feeds/press_all.xml",
-    "white_house": "https://www.whitehouse.gov/feed/",
-    "treasury": "https://home.treasury.gov/news/press-releases/rss",
+    "white_house": "https://www.whitehouse.gov/news/feed/",
+    "treasury": "https://home.treasury.gov/rss.xml",
     "sec": "https://www.sec.gov/news/pressreleases.rss",
 }
 
@@ -124,7 +124,17 @@ def poll_once(policy, universe, *, news_file=None, observe_only=True, now=None, 
         try:
             rows = saved_news(news_file)
             records.extend(rows)
-            sources["moomoo"] = {"status": "SAVED_FILE", "items": len(rows)}
+            mtime = Path(news_file).stat().st_mtime
+            published = [r["published_ts"] for r in rows if r.get("published_ts")]
+            newest = max([mtime] + published)
+            age_min = (now - newest) / 60.0
+            stale = age_min > cfg.get("max_age_minutes", 60)
+            sources["moomoo"] = {"status": "SAVED_FILE", "items": len(rows), "stale": stale,
+                                 "age_minutes": round(age_min, 1), "file_mtime": mtime}
+            if stale:
+                ledger.append({"event": "sentinel_moomoo_stale", "observed_ts": now,
+                               "age_minutes": round(age_min, 1), "path": str(news_file)},
+                              path=ledger.runs_dir() / "sentinel.jsonl")
         except (OSError, ValueError, TypeError, KeyError) as e:
             errors.append({"source": "moomoo", "error": str(e)})
             sources["moomoo"] = {"status": "ERROR", "error": str(e)}
