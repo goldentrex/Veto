@@ -1,0 +1,458 @@
+accounts:
+  competition_id: SHADOW_PLACEHOLDER
+  competition_market_id: 100
+  competition_match:
+    market_ids:
+    - 100
+    require_exactly_one: true
+    title_contains_all:
+    - qoder
+    - challenge
+  excluded:
+  - account_id: null
+    expected_title: The 3rd Global Paper Trading Competition
+    reason: different competition ($100,000 start); not the Qoder challenge
+    title_contains: global paper trading competition
+  market: US
+  practice_id: '5297175'
+  practice_market_id: 100
+allowed_asset_classes:
+- stock
+- etf
+autonomy_stage: 1
+baselines:
+  shadow_book: true
+  shadow_book_measures: value of the veto layer (replaces invented capital-saved numbers)
+  spy_buy_and_hold: true
+changelog:
+- change: 'Desk v2 (prompt 05): analyst split into veto-chart-analyst / veto-flow-analyst
+    with disjoint tool sets; code combination rule in scripts/veto/committee.py (thresholds
+    below); risk_tier switch (default conservative = v1.3 numbers) with earn-the-size
+    stepping; red-team challenger (logging only); scorecards and lessons. Sleeve weights,
+    R1-R20 structure and all v1.3 limits unchanged at the conservative tier.'
+  date: '2026-11-17'
+  reason: 'Agents that read the same data mostly agree: disjoint inputs instead of
+    different personalities. risk_on is a user-only switch; the agent never changes
+    tier. Challenger promotion is a user-only one-line config change (tournament.promoted).'
+  version: v1.4
+- change: 'K1/K2/C decisions: A 1.0->0.5 on the wider S&P100+leaders universe (config/universe.yaml
+    groups.orb_wide, preclear.max_armed 10->20); C 1.0->0.5; new sleeve E (ETF relative-strength
+    core) weight 1.0; ORB live run moved 09:46->09:51 ET so the first post-range bar
+    is closed. R3/R8/R9 unchanged; E is subject to them.'
+  date: '2026-11-17'
+  reason: 'Pre-registered addenda docs/protocol-addendum-K1-sleeve-E.md and -K2-sleeve-A-wide.md,
+    each committed before its single run. K2 wide OOS day-clustered: 8 days mean +1.0229R
+    t 0.854 -> 0.5 (trade-level n=15 +0.5456R t 1.376, all shorts). K1 E OOS weekly:
+    n=421 mean +0.065%/wk t 1.32 -> 1.0. C: gap-adjusted fills are now PRIMARY (no
+    resting stops exist; a gap through a soft stop fills at the open): OOS n=423 +0.0497R
+    t 0.865 -> 0.5. This is a deliberate move to the more conservative assumption
+    made after seeing both numbers (stop-fill model gave +0.081R t 1.47 -> 1.0).'
+  version: v1.3
+- change: 'Weights by the pre-registered rule (docs/backtest-protocol.md, commit 734d4e3):
+    A 1.0 (unchanged), B 0.0 (unchanged), C 0.0->1.0, D 1.0 (not backtestable). Weight
+    now scales qty (floor(qty*weight)). Swing phase now loads VIX so the regime can
+    reach FULL.'
+  date: '2026-11-17'
+  reason: 'OOS (most recent 30% of sessions): A n=4 +2.348R t 2.52 (all 4 on 2026-11-05);
+    B n=291 -1.811R t -4.91 (60-min bars); C n=423 +0.081R t 1.47 (daily bars 2010-2026,
+    regime-gated). Rule: exp>0 & t>=1 -> 1.0; exp>0 & t<1 -> 0.5; exp<=0 -> 0. Combined
+    A+C trades 0.38/day, 1.69 distinct tickers/week.'
+  version: v1.2
+- change: 'Sleeve weights from the real-data backtest (docs/backtest-report.md): B
+    1.0->0.0, C 1.0->0.0, A stays 1.0, D unchanged (not backtestable).'
+  date: '2026-11-16'
+  reason: 'Out-of-sample expectancy over the last 20 sessions: A +2.90R (2 trades),
+    B -0.47R (16), C -0.68R (5). Negative OOS expectancy => weight 0. No parameter
+    re-tuned on the test window. Evidence is weak (tiny samples).'
+  version: v1.1
+- change: Initial policy from WINNING_PLAN.md 3.2-3.4.
+  date: '2026-11-16'
+  version: v1
+committee:
+  adaptive: false
+  adaptive_min_n: 20
+  adaptive_rank_corr_max: 0.0
+  applies_to_sleeves:
+  - A
+  chart_min_score: 2
+  flow_min_score: 1
+  no_view_half_size: true
+earn_step: 0.5
+earn_the_size:
+  enabled: true
+  full_multiplier: 1.0
+  start_multiplier: 0.5
+  winning_sessions_to_step_up: 2
+fanout:
+  max_per_day: 6
+fastjudge:
+  backend_order:
+  - deterministic
+  - cheap_llm
+  - jev
+  jev_activates_only_if: TYPESAFE_API_KEY set
+  log_every_call: true
+  may_only:
+  - veto
+  - downsize
+  state_max_tokens: 400
+  thresholds:
+    confidence_floor: 0.5
+    news_impact_negative_flag: 2
+    thesis_intact_exit_below: 0.35
+  timeout_seconds: 2
+friction:
+  activity_fee_cap_per_trade: 8.3
+  activity_fee_per_share_sold: 0.000166
+  commission_per_order: 0.0
+  intraday_round_trip_interest: 0.0
+  margin_interest_long_pa: 0.048
+  margin_interest_short_pa: 0.06
+  options:
+    activity_fee_per_contract: 0.00279
+    commission_per_contract_premium_gt_010: 0.65
+    commission_per_contract_premium_le_010: 0.15
+    min_commission_per_order: 1.99
+    platform_fee_per_contract: 0.3
+    regulatory_fee_per_contract: 0.015
+  platform_fee_per_order: 0.99
+  round_trip_fee_base: 1.98
+  slippage_bps_per_side: 2
+paper_only: true
+preclear:
+  expiry_et: '10:15'
+  max_armed: 20
+  require_review: true
+  trigger_mode: first_bar
+regime:
+  breadth_ema: 20
+  ema_fast: 10
+  ema_slow: 20
+  inputs:
+  - QQQ
+  - SPY
+  postures:
+    CAUTIOUS:
+      allowed: A and B at half size, no new swing entries
+      conditions:
+        any_of:
+          breadth_below_pct: 55.0
+          extended_above_ema20_atr: 2.0
+          vix_range:
+          - 20.0
+          - 25.0
+        qqq_above_ema20: true
+      no_new_swing: true
+      risk_multiplier: 0.5
+    DEFENSE:
+      a_shorts_only: true
+      allowed: B both directions, A shorts only at half size, no new longs in C
+      conditions:
+        qqq_below_ema20: true
+      no_new_longs_c: true
+      risk_multiplier: 0.25
+    FULL:
+      allowed: all sleeves, longs
+      conditions:
+        breadth_min_pct: 55.0
+        ema10_above_ema20: true
+        qqq_above_ema20: true
+        vix_max: 20.0
+      risk_multiplier: 1.0
+    LOCKDOWN:
+      allowed: exits only
+      conditions:
+        any_of:
+          daily_loss_stop_hit: true
+          vix_above: 30.0
+          vix_day_change_pct_min: 25.0
+      exits_only: true
+      risk_multiplier: 0.0
+  recompute_times_et:
+  - 09:15
+  - '12:00'
+  tiebreak_more_defensive_only: true
+  vix_symbol: VIX
+risk:
+  R1:
+    allowed_markets:
+    - US
+    deny_crypto: true
+    deny_futures: true
+    deny_non_us: true
+    require_pinned_account: true
+  R10:
+    daily_loss_flatten_pct: -1.5
+    daily_loss_halt_pct: -1.0
+    lockdown_until_next_session: true
+  R11:
+    drawdown_cash_pct: -5.0
+    drawdown_halve_pct: -3.0
+    human_review_required: true
+  R12:
+    halve_size_until_winners: 2
+    losing_streak_trigger: 3
+  R13:
+    extended_hours_exits_only: true
+    extended_hours_limit_only: true
+    no_new_entries_first_minutes_rth: 5
+    no_new_entries_last_minutes_rth: 10
+  R14:
+    half_day_flatten: true
+    respect_competition_end: true
+    thanksgiving_skip: true
+    use_calendar: config/calendar.yaml
+  R15:
+    missing_field_action: HOLD
+    quote_max_age_seconds: 60
+    stale_action: HOLD
+  R16:
+    every_entry_has_stop: true
+    poll_when_unsupported: true
+    resting_stop_if_supported: true
+    soft_stop_file: state/stops.json
+  R17:
+    no_averaging_down: true
+    no_same_day_reentry_after_stop: true
+  R18:
+    leveraged_inverse_intraday_only: true
+    leveraged_inverse_max_notional_pct: 10.0
+    leveraged_inverse_symbols:
+    - SQQQ
+    - TQQQ
+    - SOXL
+  R19:
+    edge_multiple_of_round_trip_cost: 3.0
+    fail_action: SKIP
+    include_slippage: true
+    round_trip_fee_base: 1.98
+  R2:
+    mktcap_min_competition: 500000000
+    mktcap_min_internal: 5000000000
+    price_min_competition: 1.0
+    price_min_internal: 10.0
+  R20:
+    require_cumqty_equals_qty: true
+    submitted_is_not_filled: true
+    verify_fill_via:
+    - deals
+    - history
+  R3:
+    exempt_price_move_breach: true
+    single_notional_absolute_pct: 38.0
+    single_notional_competition_cap_pct: 40.0
+    single_notional_internal_pct: 20.0
+  R4:
+    deadline: end_of_day1
+    min_distinct_tickers: 3
+  R5:
+    competition_cap: 200
+    orders_hard_stop: 180
+    orders_soft_stop: 60
+  R6:
+    competition_cap: 100
+    max_open_positions_internal: 12
+  R7:
+    apply_regime_multiplier: true
+    risk_per_trade_pct:
+      A: 0.125
+      C: 0.25
+  R8:
+    apply_regime_multiplier: true
+    portfolio_heat_max_pct: 3.0
+  R9:
+    gross_intraday_max_pct: 120.0
+    gross_overnight_max_pct: 60.0
+    margin_overnight_allowed: false
+risk_tier: conservative
+risk_tier_active: conservative
+risk_tiers:
+  conservative:
+    daily_loss_flatten_pct: -1.5
+    daily_loss_halt_pct: -1.0
+    portfolio_heat_max_pct: 3.0
+    risk_per_trade_pct:
+      A: 0.25
+      C: 0.5
+  risk_on:
+    daily_loss_flatten_pct: -2.0
+    daily_loss_halt_pct: -1.5
+    portfolio_heat_max_pct: 6.0
+    risk_per_trade_pct:
+      A: 0.5
+      C: 1.0
+sentinel:
+  block_minutes: 15
+  enabled: false
+  flag_impact_min: 2
+  max_age_minutes: 60
+  poll_seconds: 60
+  tighten_fraction: 0.25
+  timeout_seconds: 10
+sizing:
+  kelly_use: upper_bound_only
+  max_new_proposals_per_cycle: 3
+  method: fixed_fractional
+  min_reward_risk: 2.0
+  round_qty_to: 1
+  size_down_after_losses: true
+  size_up_only_after_wins: true
+sleeves:
+  A:
+    atr_period: 14
+    enabled: true
+    entry_limit_beyond_pct: 0.1
+    exit_et: '15:50'
+    fallback_when_no_stops:
+      entry_check_et: 09:51
+      entry_order: marketable_limit
+      opening_range_minutes: 15
+      stop_poll_minutes: 5
+    intraday: true
+    max_concurrent: 4
+    name: Opening-range breakout (stocks in play)
+    no_profit_target: true
+    notional_per_name_max_pct: 15.0
+    opening_range_minutes: 5
+    risk_per_trade_pct: 0.125
+    rvol_baseline_days: 14
+    rvol_min: 1.5
+    shorts_only_in_defense: true
+    stop_atr_fraction: 0.1
+    stop_floor: opening_range_midpoint_distance
+    top_n: 4
+    weight: 0.5
+  B:
+    check_minutes:
+    - 0
+    - 30
+    enabled: true
+    first_half_hour_predicts_last: true
+    flat_by_et: '15:55'
+    flat_inside_band: true
+    intraday: true
+    long_above_upper: true
+    name: Index intraday momentum (QQQ/SPY)
+    noise_band_lookback_sessions: 14
+    noise_band_shift_overnight_gap: true
+    notional_cap_pct: 35.0
+    notional_formula: equity * 0.005 / qqq_14d_daily_vol
+    short_below_lower: true
+    symbols:
+    - QQQ
+    - SPY
+    trailing_exit: max(upper_band, VWAP)
+    vol_lookback_days: 14
+    vol_target_daily_pct: 0.5
+    weight: 0.0
+  C:
+    atr_period: 14
+    atr_stop_mult: 1.5
+    close_all_by: '2026-11-25T15:45:00-05:00'
+    eligibility: minervini_trend_template
+    enabled: true
+    entry_et: '15:30'
+    entry_order: limit_near_close
+    exit_before_earnings: true
+    hold_days:
+    - 2
+    - 5
+    intraday: false
+    max_positions: 4
+    min_reward_risk: 2.0
+    move_stop_to_breakeven_after_partial: true
+    name: Swing trend (2-5 day holds, small)
+    notional_each_max_pct: 12.0
+    only_in_posture: FULL
+    partial_fraction: 0.5
+    partial_take_at_r: 2.0
+    ranking: clenow_slope_x_r2
+    risk_per_trade_pct: 0.25
+    sector_rs_top_n: 5
+    sector_rs_weights:
+      R1: 0.2
+      R12: 0.3
+      R3: 0.2
+      R6: 0.3
+    setups:
+    - ema_crossback
+    - base_n_break
+    - vcp_breakout
+    slope_window_days: 90
+    stop: min(structural_low, 1.5*ATR14)
+    trail_ema: 10
+    weight: 0.5
+  D:
+    applies_to_any_universe_name_reporting: true
+    carry_into_c_if_close_top_quartile: 0.25
+    enabled: true
+    gap_atr_min: 1.0
+    gap_down_no_longs_semi: true
+    gap_down_shorts_only_in_defense: true
+    hard_stop: gap_day_low
+    intraday: true
+    name: Post-earnings drift (event)
+    primary_symbol: NVDA
+    require_holds_5min_or: true
+    trade_day_after_print: true
+    weight: 1.0
+  E:
+    close_all_by: '2026-11-25T15:45:00-05:00'
+    enabled: true
+    intraday: false
+    max_per_etf_pct: 20.0
+    max_total_pct: 45.0
+    min_history_days: 253
+    name: ETF relative-strength core (weekly rank, vol-targeted)
+    rebalance: first live session, then first session of each ISO week at 15:30 ET
+      (swing phase)
+    rebalance_band_pct: 1.0
+    score_weights:
+      R1: 0.2
+      R12: 0.3
+      R3: 0.2
+      R6: 0.3
+    stop_mode: close_only
+    symbols:
+    - SPY
+    - QQQ
+    - IWM
+    - XLK
+    - XLF
+    - XLE
+    - XLV
+    - XLY
+    - XLP
+    - XLI
+    - XLU
+    - XLB
+    - XLC
+    - XLRE
+    - TLT
+    - GLD
+    target_vol_annual: 0.05
+    top_n: 3
+    trend_sma_days: 100
+    vol_days: 20
+    weight: 1.0
+  core_beta:
+    decide_et: '15:45'
+    enabled: true
+    guarantees_min_tickers: true
+    only_in_posture: FULL
+    overnight: true
+    qqq_pct: 10.0
+    spy_pct: 15.0
+    zero_in_other_postures: true
+  options:
+    enabled: false
+    note: fees + volume x20 fill + auto-exercise risk outweigh benefit for 8-day Sharpe
+stop_orders_supported: false
+stop_poll_interval_minutes: 5
+tournament:
+  challengers:
+    red_team: veto-red-team-challenger
+  enabled: true
+  promoted: null
+trading_enabled: false
+version: v1.4

@@ -550,7 +550,7 @@ def run_phase(args):
         extra = {"stops_checked": len(book.soft_stops(acct)), "soft_stops": book.soft_stops(acct),
                  "note": "soft stops from ledger FILLED qty"}
     elif phase == "stops":
-        stops_file = ROOT / "state" / "stops.json"
+        stops_file = Path(getattr(args, "stops_file", None) or ROOT / "state" / "stops.json")
         stops = json.loads(stops_file.read_text()) if stops_file.exists() else []
         codes = list(dict.fromkeys([risk_gate.split_symbol(s.get("symbol"))[1] for s in stops] + pc_watch)) or ["SPY"]
         market = load_market(codes, policy, want_intraday=True, want_daily=False, moomoo_dir=args.moomoo_dir, now=dt)
@@ -772,6 +772,7 @@ def main(argv=None):
     ap.add_argument("--quotes", help="raw quote_stock_quote JSON; overrides bar-close quotes")
     ap.add_argument("--label", help="label stored on preclear intents (e.g. REPLAY)")
     ap.add_argument("--preclear-file", help="preclear intents doc (default state/preclear/<et_date>.json)")
+    ap.add_argument("--stops-file", help="soft-stop file for the stops phase (default state/stops.json)")
     args = ap.parse_args(argv)
     import time
     t0 = time.time()

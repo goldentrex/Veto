@@ -56,8 +56,8 @@
   "d86d71ec0babc14e8ed2a632b56db4520aec25e93287947a7c1c5d582d22469c": 1794869513.181099,
   "7bc121c8fe11a7c3dcfa858cff71da63d57896768ef49d28b247705474d05220": 1794869513.181099
  },
- "polls": 61,
- "updated_ts": 1794873076.0504901,
+ "polls": 66,
+ "updated_ts": 1794889643.423393,
  "sources": {
   "fed": {
    "status": "OK",
@@ -76,8 +76,8 @@
    "items": 25
   },
   "moomoo": {
-   "status": "SAVED_FILE",
-   "items": 10
+   "status": "UNAVAILABLE",
+   "reason": "no saved news file supplied"
   }
  }
 }

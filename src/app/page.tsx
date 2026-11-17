@@ -232,6 +232,23 @@ function Scorecards({ c }: { c: Cockpit }) {
   );
 }
 
+function SessionRunner({ c }: { c: Cockpit }) {
+  const s = c.session as Record<string, any> | null;
+  if (!s) return <Empty>No local runner heartbeat yet. Start: python3.11 scripts/run_session.py --mode shadow</Empty>;
+  const live = s.status === "RUNNING" && !c.stamps.session.stale;
+  const tone = live ? "ok" : s.status === "RUNNING" ? "warn" : "info";
+  return (
+    <div className="flex flex-wrap gap-2">
+      <Chip tone={tone}>local runner: {s.status}{live ? "" : s.status === "RUNNING" ? " (heartbeat stale)" : ""} · pid {s.pid}</Chip>
+      <Chip tone="info">mode: {s.mode}{s.dry_clock ? " (dry-clock replay)" : ""} · {s.label}</Chip>
+      <Chip tone="info">cycles {s.cycles} · errors {s.errors} · credits {s.credits}</Chip>
+      <Chip tone="info">last: {s.last_tick ? `${s.last_tick.phase} ${s.last_tick.et} ET -> ${s.last_action}` : "none"}</Chip>
+      <Chip tone="info">next: {s.next_tick ? `${s.next_tick.phase} ${s.next_tick.et} ET` : "postmortem done / idle cadence"}</Chip>
+      <Chip tone="info">heartbeat {c.stamps.session.as_of ? new Date(c.stamps.session.as_of).toLocaleTimeString("en-US", { timeZone: "America/New_York", hour12: false }) + " ET" : "never"}</Chip>
+    </div>
+  );
+}
+
 export default async function Page({ searchParams }: { searchParams: Promise<{ rule?: string }> }) {
   const { rule } = await searchParams;
   const c = await loadCockpit();
@@ -254,6 +271,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ r
             <span className="text-[11px] text-gray-400">page rendered {new Date(c.generated_at).toLocaleTimeString("en-US", { timeZone: "America/New_York", hour12: false })} ET</span>
           </div>
         </header>
+
+        <Panel title="Local session runner (shadow / practice, zero credits)" stamp={c.stamps.session} id="session">
+          <SessionRunner c={c} />
+        </Panel>
 
         <Panel title="Guardrails" stamp={c.stamps.practice} id="guardrails">
           <div className="mb-3 flex flex-wrap gap-2">

@@ -1,0 +1,9 @@
+{
+ "status": "DONE",
+ "label": "SHADOW_REPLAY",
+ "et_date": "2026-11-16",
+ "mode": "shadow",
+ "cycles": 103,
+ "errors": 0,
+ "note": "fast replay; window override labelled; reviews NOT_REVIEWED(shadow); nothing sent"
+}

@@ -1,0 +1,154 @@
+{
+ "et_date": "2026-11-16",
+ "as_of_et": "2026-11-16 16:10",
+ "label": "SHADOW_REPLAY",
+ "attribution_status": "AVAILABLE",
+ "reasons": [],
+ "veto_book": {
+  "pnl": 0,
+  "n": 0,
+  "r": 0,
+  "account_id": "SHADOW_PLACEHOLDER",
+  "trades": []
+ },
+ "shadow_book": {
+  "pnl": -194.3,
+  "n": 3,
+  "r": -0.403,
+  "duplicates_folded": 0,
+  "positions": [
+   {
+    "code": "XLV",
+    "side": "BUY",
+    "sleeve": "E",
+    "qty": 66,
+    "entry": 188.85000610351562,
+    "stop": 169.8493601989746,
+    "entry_ts": 1794861000.0,
+    "proposal_id": "P0001",
+    "verdicts": [
+     "VETO"
+    ],
+    "adjusted_qty": 66,
+    "duplicates": 0,
+    "phase": "swing",
+    "rules": [
+     "R2",
+     "R8"
+    ],
+    "label": null,
+    "exit_ts": null,
+    "exit": null,
+    "exit_reason": null,
+    "mark": 187.91000366210938,
+    "status": "OPEN",
+    "pnl": -62.04,
+    "r": -0.049,
+    "sent_qty": 0,
+    "sent": false,
+    "gate_bucket": "vetoed"
+   },
+   {
+    "code": "XLE",
+    "side": "BUY",
+    "sleeve": "E",
+    "qty": 133,
+    "entry": 64.95999908447266,
+    "stop": 61.78211696624756,
+    "entry_ts": 1794861000.0,
+    "proposal_id": "P0002",
+    "verdicts": [
+     "VETO"
+    ],
+    "adjusted_qty": 133,
+    "duplicates": 0,
+    "phase": "swing",
+    "rules": [
+     "R2"
+    ],
+    "label": null,
+    "exit_ts": null,
+    "exit": null,
+    "exit_reason": null,
+    "mark": 63.71500015258789,
+    "status": "OPEN",
+    "pnl": -165.58,
+    "r": -0.392,
+    "sent_qty": 0,
+    "sent": false,
+    "gate_bucket": "vetoed"
+   },
+   {
+    "code": "XLP",
+    "side": "BUY",
+    "sleeve": "E",
+    "qty": 119,
+    "entry": 92.3499984741211,
+    "stop": 85.00103439331055,
+    "entry_ts": 1794861000.0,
+    "proposal_id": "P0003",
+    "verdicts": [
+     "VETO"
+    ],
+    "adjusted_qty": 119,
+    "duplicates": 0,
+    "phase": "swing",
+    "rules": [
+     "R2",
+     "R8"
+    ],
+    "label": null,
+    "exit_ts": null,
+    "exit": null,
+    "exit_reason": null,
+    "mark": 92.62999725341797,
+    "status": "OPEN",
+    "pnl": 33.32,
+    "r": 0.038,
+    "sent_qty": 0,
+    "sent": false,
+    "gate_bucket": "vetoed"
+   }
+  ]
+ },
+ "baseline": {
+  "status": "UNAVAILABLE",
+  "reason": "no SPY bar on 2026-11-17 yet (first open not reached)"
+ },
+ "veto_minus_shadow": 194.3,
+ "attribution": {
+  "vetoed": {
+   "usd": 194.31,
+   "r": 0.403,
+   "n": 3
+  },
+  "downsized": {
+   "usd": 0.0,
+   "r": 0.0,
+   "n": 0
+  },
+  "approved_not_sent": {
+   "usd": 0.0,
+   "r": 0.0,
+   "n": 0
+  },
+  "sent": {
+   "usd": 0.0,
+   "r": 0.0,
+   "n": 0
+  },
+  "not_reviewed": {
+   "usd": 0.0,
+   "r": 0.0,
+   "n": 0
+  }
+ },
+ "attributed_to_vetoes_usd": 194.31,
+ "attributed_to_vetoes_r": 0.403,
+ "attributed_to_vetoes_n": 3,
+ "residual_execution_usd": -0.01,
+ "shadow_rows": {
+  "real": 3,
+  "entries": 3
+ }
+}

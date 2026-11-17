@@ -16,11 +16,33 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pandas as pd
+import yaml
 
 from . import calendar as vcal, data, ledger
 
 FLAT_ET = {"A": "15:50", "D": "15:50", "B": "15:55"}
 CAPITAL = 100000.0
+CONFIG_ROOT = Path(__file__).resolve().parent.parent.parent
+
+
+def flat_overrides(et_date):
+    """Calendar rules that bind the shadow book too: (default intraday cutoff, {code: cutoff}).
+    NVDA print day -> semis flat by 15:45; half day -> every intraday sleeve flat by 12:45."""
+    try:
+        cal = yaml.safe_load((CONFIG_ROOT / "config" / "calendar.yaml").read_text())
+        uni = yaml.safe_load((CONFIG_ROOT / "config" / "universe.yaml").read_text())
+    except OSError:
+        return None, {}
+    default = None
+    hd = vcal.half_day(et_date, cal)
+    if hd:
+        default = hd.get("flat_by_et", "12:45")
+    per_code = {}
+    for ev in cal.get("events") or []:
+        if str(ev.get("date")) == str(et_date) and ev.get("rule") == "semis_zero_by_1545":
+            for code in (uni.get("groups") or {}).get("semis", []):
+                per_code[code] = ev.get("flatten_by_et", "15:45")
+    return default, per_code
 
 
 def _et_index(df):
@@ -83,7 +105,7 @@ def _ts(iso):
     return datetime.fromisoformat(str(iso).replace("Z", "+00:00")).timestamp()
 
 
-def dedupe(rows, bars, now):
+def dedupe(rows, bars, now, default_flat=None, code_flat=None):
     """Open shadow positions; repeats while one is open are folded into it."""
     positions = []
     for r in sorted(rows, key=lambda x: x["t"]):
@@ -101,20 +123,21 @@ def dedupe(rows, bars, now):
              "entry": float(r["entry_price"]), "stop": r.get("stop"), "entry_ts": t, "proposal_id": r["proposal_id"],
              "verdicts": [r.get("verdict")], "adjusted_qty": r.get("adjusted_qty"), "duplicates": 0,
              "phase": r.get("phase"), "rules": r.get("rules"), "label": r.get("label"), "exit_ts": None}
-        _exit(p, bars.get(code), now)
+        _exit(p, bars.get(code), now, default_flat, (code_flat or {}).get(code))
         positions.append(p)
     return positions
 
 
-def _exit(p, df, now):
-    """Entry bar is skipped (intrabar order unknown); stop on later bars; intraday flat at the bar ending at cutoff."""
+def _exit(p, df, now, default_flat=None, code_flat=None):
+    """Entry bar is skipped (intrabar order unknown); stop on later bars; intraday flat at the bar ending at cutoff.
+    code_flat (e.g. semis 15:45 on NVDA print day) and default_flat (half day) override the sleeve cutoff."""
     p.update(exit=None, exit_ts=None, exit_reason=None, mark=None, status="UNMARKED")
     if df is None or len(df) == 0:
         return
     t0 = pd.Timestamp(p["entry_ts"], unit="s", tz="UTC").tz_convert(vcal.ET)
     bars = df[df.index >= t0.floor("5min") + pd.Timedelta(minutes=5)]
     long_, stop = p["side"] == "BUY", p.get("stop")
-    flat = FLAT_ET.get(p["sleeve"])
+    flat = code_flat or (default_flat if p["sleeve"] in FLAT_ET else None) or FLAT_ET.get(p["sleeve"])
     cutoff = None
     if flat:
         h, m = _hm(flat)
@@ -206,8 +229,9 @@ def sent_qty(p, veto_rows):
 def attribute(positions, veto_rows):
     """Signed effect vs the shadow book, by gate outcome. Positive = the gate (or not sending) avoided a loss.
     vetoed/downsized are gate effects; approved_not_sent = trading disabled; sent = size sent below the policy
-    size (1-share rehearsal); the rest of VETO - shadow is execution and exit timing (residual)."""
-    by = {k: [0.0, 0.0, 0] for k in ("vetoed", "downsized", "approved_not_sent", "sent")}
+    size (1-share rehearsal); not_reviewed = shadow-only intents with no committee review (never a gate effect);
+    the rest of VETO - shadow is execution and exit timing (residual)."""
+    by = {k: [0.0, 0.0, 0] for k in ("vetoed", "downsized", "approved_not_sent", "sent", "not_reviewed")}
     unmarked = 0
     for p in positions:
         pnl, r = _pnl(p)
@@ -219,7 +243,9 @@ def attribute(positions, veto_rows):
             unmarked += 1
             p["gate_bucket"] = "unmarked"
             continue
-        if not ok and not p["sent"]:
+        if any(v == "NOT_REVIEWED" for v in p["verdicts"]):
+            key, frac = "not_reviewed", 1.0   # shadow-only: no committee review happened; not a gate veto
+        elif not ok and not p["sent"]:
             key, frac = "vetoed", 1.0
         elif "APPROVE" not in ok and "DOWNSIZE" in ok and p.get("adjusted_qty") is not None and p["qty"]:
             key, frac = "downsized", 1.0 - min(1.0, float(p["adjusted_qty"]) / p["qty"])
@@ -240,7 +266,8 @@ def report(et_date, now, book_path, account_id, baseline_start, allow_network=Tr
     veto_codes = _veto_codes(book_path, account_id)
     codes = sorted({str(r["symbol"]).split(".")[-1] for r in rows} | veto_codes | {"SPY"})
     bars, missing = load_bars(codes, now, allow_network)
-    positions = dedupe(rows, bars, now)
+    default_flat, code_flat = flat_overrides(et_date)
+    positions = dedupe(rows, bars, now, default_flat, code_flat)
     vrows = veto_book(book_path, account_id, et_date, bars, now)
     attr, unmarked = attribute(positions, vrows)
     sh = [p["pnl"] for p in positions]
@@ -268,7 +295,7 @@ def report(et_date, now, book_path, account_id, baseline_start, allow_network=Tr
         "attributed_to_vetoes_r": attributed_r if ok else None,
         "attributed_to_vetoes_n": attr["vetoed"]["n"] + attr["downsized"]["n"],
         "residual_execution_usd": round(veto_pnl - shadow_pnl - attributed - attr["approved_not_sent"]["usd"]
-                                        - attr["sent"]["usd"], 2) if ok else None,
+                                        - attr["sent"]["usd"] - attr["not_reviewed"]["usd"], 2) if ok else None,
         "shadow_rows": rowcount,
     }
 

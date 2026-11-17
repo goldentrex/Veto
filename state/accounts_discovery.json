@@ -1,0 +1,11 @@
+{
+  "status": "PENDING_DISCOVERY",
+  "competition_id": "PENDING_DISCOVERY",
+  "matches": [],
+  "excluded": [],
+  "n_accounts": 7,
+  "pinned": "PENDING_DISCOVERY",
+  "pin_matches_discovery": false,
+  "checked_ts": "2026-11-17T03:05:05.152574+00:00",
+  "competition_account_exists": false
+}
