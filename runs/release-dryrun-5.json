@@ -1,0 +1,473 @@
+{
+ "mode": "DRY_RUN",
+ "head_commit": "6c74540",
+ "content_hash": "2cbd874458dd25e37d44917f2d64b0290228d547f5bf21762e4c0c2124e20904",
+ "operations": [
+  {
+   "kind": "skill_upload",
+   "name": "veto-regime-radar",
+   "method": "POST",
+   "path": "/api/v1/forward/skills",
+   "file": "/Users/victorgaya/Documents/Software_projects/Veto/skill-packages/veto-regime-radar.zip",
+   "sha256": "075f53ff0eb7f6997685f44f5cbb0148b507ca0caa610d5bcf3bd3a78d6cd4ab"
+  },
+  {
+   "kind": "skill_upload",
+   "name": "veto-signal-engine",
+   "method": "POST",
+   "path": "/api/v1/forward/skills",
+   "file": "/Users/victorgaya/Documents/Software_projects/Veto/skill-packages/veto-signal-engine.zip",
+   "sha256": "91200711c9bc7412e8f21e3664adfc71d4ba94147dd9f0b2a7eee57fd2acd1a8"
+  },
+  {
+   "kind": "skill_upload",
+   "name": "veto-red-team-checklist",
+   "method": "POST",
+   "path": "/api/v1/forward/skills",
+   "file": "/Users/victorgaya/Documents/Software_projects/Veto/skill-packages/veto-red-team-checklist.zip",
+   "sha256": "8c133fa2914e55ac4c7ccb1d238dc2511e9af24c963ae54bf48254d85477d84f"
+  },
+  {
+   "kind": "skill_upload",
+   "name": "veto-risk-gate",
+   "method": "POST",
+   "path": "/api/v1/forward/skills",
+   "file": "/Users/victorgaya/Documents/Software_projects/Veto/skill-packages/veto-risk-gate.zip",
+   "sha256": "6523ec6ac2e23302164134665a2058eb5ca887a862701ec9ac1984c5ab95c70b"
+  },
+  {
+   "kind": "skill_upload",
+   "name": "veto-order-guard",
+   "method": "POST",
+   "path": "/api/v1/forward/skills",
+   "file": "/Users/victorgaya/Documents/Software_projects/Veto/skill-packages/veto-order-guard.zip",
+   "sha256": "cf952fd8b7b4159bf345364f56932045c192794f520c715141803c2fa9adcf57"
+  },
+  {
+   "kind": "skill_upload",
+   "name": "veto-post-mortem",
+   "method": "POST",
+   "path": "/api/v1/forward/skills",
+   "file": "/Users/victorgaya/Documents/Software_projects/Veto/skill-packages/veto-post-mortem.zip",
+   "sha256": "0ac843199360c3a84c236db95bd59d6f2a6ea5f0999b5d663e3bfec43ae844ed"
+  },
+  {
+   "kind": "source_upload",
+   "name": "veto-src-2cbd874458dd25e3.b64.txt",
+   "method": "POST",
+   "path": "/api/v1/forward/files",
+   "file": "<tmp>/veto-src-2cbd874458dd25e3.b64.txt",
+   "contents": [
+    "scripts",
+    "config",
+    "requirements.txt",
+    "state/account.json",
+    "state/policy_snapshot.json",
+    "state/lessons.md"
+   ],
+   "commit": "6c74540",
+   "content_hash": "2cbd874458dd25e37d44917f2d64b0290228d547f5bf21762e4c0c2124e20904"
+  },
+  {
+   "kind": "template_update",
+   "name": "veto-desk-chief",
+   "method": "POST",
+   "path": "/api/v1/forward/templates/tmpl_7651aa44c7f2615704129be3",
+   "id": "tmpl_7651aa44c7f2615704129be3",
+   "body_summary": {
+    "trigger_policy": null,
+    "template_id": null,
+    "files": [
+     "<NEW_SOURCE_FILE_ID>"
+    ],
+    "source_commit": "6c74540",
+    "source_content_hash": "2cbd874458dd25e37d44917f2d64b0290228d547f5bf21762e4c0c2124e20904",
+    "VETO_TRADING_ENABLED": "false",
+    "message_chars": 0
+   }
+  },
+  {
+   "kind": "template_update",
+   "name": "veto-desk-chief-lite",
+   "method": "POST",
+   "path": "/api/v1/forward/templates/tmpl_a9ff9261855646915f620c82",
+   "id": "tmpl_a9ff9261855646915f620c82",
+   "body_summary": {
+    "trigger_policy": null,
+    "template_id": null,
+    "files": [
+     "<NEW_SOURCE_FILE_ID>"
+    ],
+    "source_commit": "6c74540",
+    "source_content_hash": "2cbd874458dd25e37d44917f2d64b0290228d547f5bf21762e4c0c2124e20904",
+    "VETO_TRADING_ENABLED": "false",
+    "message_chars": 0
+   }
+  },
+  {
+   "kind": "template_update",
+   "name": "veto-chart-analyst",
+   "method": "POST",
+   "path": "/api/v1/forward/templates/tmpl_a1bd4f359f3e0d9323bdfeec",
+   "id": "tmpl_a1bd4f359f3e0d9323bdfeec",
+   "body_summary": {
+    "trigger_policy": null,
+    "template_id": null,
+    "files": [
+     "<NEW_SOURCE_FILE_ID>"
+    ],
+    "source_commit": "6c74540",
+    "source_content_hash": "2cbd874458dd25e37d44917f2d64b0290228d547f5bf21762e4c0c2124e20904",
+    "VETO_TRADING_ENABLED": "false",
+    "message_chars": 0
+   }
+  },
+  {
+   "kind": "template_update",
+   "name": "veto-flow-analyst",
+   "method": "POST",
+   "path": "/api/v1/forward/templates/tmpl_44c8edfcea483ed152f4dea2",
+   "id": "tmpl_44c8edfcea483ed152f4dea2",
+   "body_summary": {
+    "trigger_policy": null,
+    "template_id": null,
+    "files": [
+     "<NEW_SOURCE_FILE_ID>"
+    ],
+    "source_commit": "6c74540",
+    "source_content_hash": "2cbd874458dd25e37d44917f2d64b0290228d547f5bf21762e4c0c2124e20904",
+    "VETO_TRADING_ENABLED": "false",
+    "message_chars": 0
+   }
+  },
+  {
+   "kind": "template_update",
+   "name": "veto-red-team",
+   "method": "POST",
+   "path": "/api/v1/forward/templates/tmpl_6275d6ddfad8cbbce9951144",
+   "id": "tmpl_6275d6ddfad8cbbce9951144",
+   "body_summary": {
+    "trigger_policy": null,
+    "template_id": null,
+    "files": [
+     "<NEW_SOURCE_FILE_ID>"
+    ],
+    "source_commit": "6c74540",
+    "source_content_hash": "2cbd874458dd25e37d44917f2d64b0290228d547f5bf21762e4c0c2124e20904",
+    "VETO_TRADING_ENABLED": "false",
+    "message_chars": 0
+   }
+  },
+  {
+   "kind": "template_update",
+   "name": "veto-red-team-challenger",
+   "method": "POST",
+   "path": "/api/v1/forward/templates/tmpl_d09eddf571ca02a2284d37e7",
+   "id": "tmpl_d09eddf571ca02a2284d37e7",
+   "body_summary": {
+    "trigger_policy": null,
+    "template_id": null,
+    "files": [
+     "<NEW_SOURCE_FILE_ID>"
+    ],
+    "source_commit": "6c74540",
+    "source_content_hash": "2cbd874458dd25e37d44917f2d64b0290228d547f5bf21762e4c0c2124e20904",
+    "VETO_TRADING_ENABLED": "false",
+    "message_chars": 0
+   }
+  },
+  {
+   "kind": "template_update",
+   "name": "veto-guard",
+   "method": "POST",
+   "path": "/api/v1/forward/templates/tmpl_85c84b3038f8708c82622ac7",
+   "id": "tmpl_85c84b3038f8708c82622ac7",
+   "body_summary": {
+    "trigger_policy": null,
+    "template_id": null,
+    "files": [
+     "<NEW_SOURCE_FILE_ID>"
+    ],
+    "source_commit": "6c74540",
+    "source_content_hash": "2cbd874458dd25e37d44917f2d64b0290228d547f5bf21762e4c0c2124e20904",
+    "VETO_TRADING_ENABLED": "false",
+    "message_chars": 0
+   }
+  },
+  {
+   "kind": "schedule_update",
+   "name": "premarket",
+   "method": "POST",
+   "path": "/api/v1/forward/schedules/sched_774e881d4807ccc425ba5df5",
+   "id": "sched_774e881d4807ccc425ba5df5",
+   "body_summary": {
+    "trigger_policy": {
+     "type": "manual"
+    },
+    "template_id": "tmpl_7651aa44c7f2615704129be3",
+    "files": [],
+    "source_commit": null,
+    "source_content_hash": null,
+    "VETO_TRADING_ENABLED": null,
+    "message_chars": 725
+   }
+  },
+  {
+   "kind": "schedule_update",
+   "name": "preclear",
+   "method": "POST",
+   "path": "/api/v1/forward/schedules/sched_d856e07fe998c34bb4bd2a30",
+   "id": "sched_d856e07fe998c34bb4bd2a30",
+   "body_summary": {
+    "trigger_policy": {
+     "type": "manual"
+    },
+    "template_id": "tmpl_7651aa44c7f2615704129be3",
+    "files": [],
+    "source_commit": null,
+    "source_content_hash": null,
+    "VETO_TRADING_ENABLED": null,
+    "message_chars": 1368
+   }
+  },
+  {
+   "kind": "schedule_update",
+   "name": "orb",
+   "method": "POST",
+   "path": "/api/v1/forward/schedules/sched_5b0a5fdabd52e1718324c751",
+   "id": "sched_5b0a5fdabd52e1718324c751",
+   "body_summary": {
+    "trigger_policy": {
+     "type": "manual"
+    },
+    "template_id": "tmpl_a9ff9261855646915f620c82",
+    "files": [],
+    "source_commit": null,
+    "source_content_hash": null,
+    "VETO_TRADING_ENABLED": null,
+    "message_chars": 677
+   }
+  },
+  {
+   "kind": "schedule_update",
+   "name": "monitor",
+   "method": "POST",
+   "path": "/api/v1/forward/schedules/sched_8eaff69ce7702332454ae72a",
+   "id": "sched_8eaff69ce7702332454ae72a",
+   "body_summary": {
+    "trigger_policy": {
+     "type": "manual"
+    },
+    "template_id": "tmpl_a9ff9261855646915f620c82",
+    "files": [],
+    "source_commit": null,
+    "source_content_hash": null,
+    "VETO_TRADING_ENABLED": null,
+    "message_chars": 531
+   }
+  },
+  {
+   "kind": "schedule_update",
+   "name": "swing",
+   "method": "POST",
+   "path": "/api/v1/forward/schedules/sched_a5c29b9667e7a87ebebf24d6",
+   "id": "sched_a5c29b9667e7a87ebebf24d6",
+   "body_summary": {
+    "trigger_policy": {
+     "type": "manual"
+    },
+    "template_id": "tmpl_7651aa44c7f2615704129be3",
+    "files": [],
+    "source_commit": null,
+    "source_content_hash": null,
+    "VETO_TRADING_ENABLED": null,
+    "message_chars": 527
+   }
+  },
+  {
+   "kind": "schedule_update",
+   "name": "flatten",
+   "method": "POST",
+   "path": "/api/v1/forward/schedules/sched_34abaed70828261c2b227185",
+   "id": "sched_34abaed70828261c2b227185",
+   "body_summary": {
+    "trigger_policy": {
+     "type": "manual"
+    },
+    "template_id": "tmpl_a9ff9261855646915f620c82",
+    "files": [],
+    "source_commit": null,
+    "source_content_hash": null,
+    "VETO_TRADING_ENABLED": null,
+    "message_chars": 531
+   }
+  },
+  {
+   "kind": "schedule_update",
+   "name": "flatten-halfday",
+   "method": "POST",
+   "path": "/api/v1/forward/schedules/sched_668e466b011aff3249057131",
+   "id": "sched_668e466b011aff3249057131",
+   "body_summary": {
+    "trigger_policy": {
+     "type": "manual"
+    },
+    "template_id": "tmpl_a9ff9261855646915f620c82",
+    "files": [],
+    "source_commit": null,
+    "source_content_hash": null,
+    "VETO_TRADING_ENABLED": null,
+    "message_chars": 850
+   }
+  },
+  {
+   "kind": "schedule_update",
+   "name": "postmortem",
+   "method": "POST",
+   "path": "/api/v1/forward/schedules/sched_87e8ea3d5bbe0136ff93a11a",
+   "id": "sched_87e8ea3d5bbe0136ff93a11a",
+   "body_summary": {
+    "trigger_policy": {
+     "type": "manual"
+    },
+    "template_id": "tmpl_a9ff9261855646915f620c82",
+    "files": [],
+    "source_commit": null,
+    "source_content_hash": null,
+    "VETO_TRADING_ENABLED": null,
+    "message_chars": 537
+   }
+  },
+  {
+   "kind": "schedule_update",
+   "name": "stops",
+   "method": "POST",
+   "path": "/api/v1/forward/schedules/sched_a1b8cecf6a1d37597ad78da0",
+   "id": "sched_a1b8cecf6a1d37597ad78da0",
+   "body_summary": {
+    "trigger_policy": {
+     "type": "manual"
+    },
+    "template_id": "tmpl_a9ff9261855646915f620c82",
+    "files": [],
+    "source_commit": null,
+    "source_content_hash": null,
+    "VETO_TRADING_ENABLED": null,
+    "message_chars": 527
+   }
+  }
+ ],
+ "cloud_diff": {
+  "head_commit": "6c74540",
+  "content_hash": "2cbd874458dd25e37d44917f2d64b0290228d547f5bf21762e4c0c2124e20904",
+  "policy_version": "v1.4",
+  "matches": false,
+  "mismatches": [
+   {
+    "resource": "template veto-desk-chief",
+    "field": "metadata.source_content_hash",
+    "cloud": null,
+    "head": "2cbd874458dd25e37d44917f2d64b0290228d547f5bf21762e4c0c2124e20904"
+   },
+   {
+    "resource": "template veto-desk-chief-lite",
+    "field": "metadata.source_content_hash",
+    "cloud": null,
+    "head": "2cbd874458dd25e37d44917f2d64b0290228d547f5bf21762e4c0c2124e20904"
+   },
+   {
+    "resource": "template veto-chart-analyst",
+    "field": "metadata.source_content_hash",
+    "cloud": null,
+    "head": "2cbd874458dd25e37d44917f2d64b0290228d547f5bf21762e4c0c2124e20904"
+   },
+   {
+    "resource": "template veto-flow-analyst",
+    "field": "metadata.source_content_hash",
+    "cloud": null,
+    "head": "2cbd874458dd25e37d44917f2d64b0290228d547f5bf21762e4c0c2124e20904"
+   },
+   {
+    "resource": "template veto-red-team",
+    "field": "metadata.source_content_hash",
+    "cloud": null,
+    "head": "2cbd874458dd25e37d44917f2d64b0290228d547f5bf21762e4c0c2124e20904"
+   },
+   {
+    "resource": "template veto-red-team-challenger",
+    "field": "metadata.source_content_hash",
+    "cloud": null,
+    "head": "2cbd874458dd25e37d44917f2d64b0290228d547f5bf21762e4c0c2124e20904"
+   },
+   {
+    "resource": "template veto-guard",
+    "field": "metadata.source_content_hash",
+    "cloud": null,
+    "head": "2cbd874458dd25e37d44917f2d64b0290228d547f5bf21762e4c0c2124e20904"
+   },
+   {
+    "resource": "schedule premarket",
+    "field": "initial_events[0].content",
+    "cloud": "differs",
+    "head": "released phase prompt"
+   },
+   {
+    "resource": "schedule preclear",
+    "field": "initial_events[0].content",
+    "cloud": "differs",
+    "head": "released phase prompt"
+   },
+   {
+    "resource": "schedule orb",
+    "field": "initial_events[0].content",
+    "cloud": "differs",
+    "head": "released phase prompt"
+   },
+   {
+    "resource": "schedule monitor",
+    "field": "initial_events[0].content",
+    "cloud": "differs",
+    "head": "released phase prompt"
+   },
+   {
+    "resource": "schedule swing",
+    "field": "initial_events[0].content",
+    "cloud": "differs",
+    "head": "released phase prompt"
+   },
+   {
+    "resource": "schedule flatten",
+    "field": "initial_events[0].content",
+    "cloud": "differs",
+    "head": "released phase prompt"
+   },
+   {
+    "resource": "schedule flatten-halfday",
+    "field": "initial_events[0].content",
+    "cloud": "differs",
+    "head": "released phase prompt"
+   },
+   {
+    "resource": "schedule postmortem",
+    "field": "initial_events[0].content",
+    "cloud": "differs",
+    "head": "released phase prompt"
+   },
+   {
+    "resource": "schedule stops",
+    "field": "initial_events[0].content",
+    "cloud": "differs",
+    "head": "released phase prompt"
+   }
+  ],
+  "missing": [],
+  "read_errors": [],
+  "cloud_credits_spent_local_ledger": 31.29
+ },
+ "apply_command": "python3.11 scripts/qca_release.py --apply",
+ "never": [
+  "cron",
+  "trading_enabled=true",
+  "go-live payloads"
+ ]
+}

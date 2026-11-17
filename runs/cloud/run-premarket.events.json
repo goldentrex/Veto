@@ -1,39 +1,39 @@
 [
  {
-  "id": "evt_00vqoo3xx1jwgzdcpdgx",
-  "processed_at": "2026-11-17T05:45:30.349490913Z",
-  "session_id": "sess_00vqoo33qrz0gsb22l5t",
+  "id": "evt_00vrigr8frqww65e8jvc",
+  "processed_at": "2026-11-17T11:19:31.123185399Z",
+  "session_id": "sess_00vrigq7t9vcximn9k24",
   "type": "session.status_running"
  },
  {
-  "id": "evt_00vqoo3xx1jwha0cfadb",
-  "processed_at": "2026-11-17T05:45:30.349490913Z",
-  "session_id": "sess_00vqoo33qrz0gsb22l5t",
-  "session_thread_id": "sthr_00vqoo3nsgmwwm41k8q9",
+  "id": "evt_00vrigr8frqwx98kfigt",
+  "processed_at": "2026-11-17T11:19:31.123185399Z",
+  "session_id": "sess_00vrigq7t9vcximn9k24",
+  "session_thread_id": "sthr_00vrigqyl6osgst7pu6u",
   "type": "session.thread_status_running"
  },
  {
   "content": [
    {
-    "text": "VETO scheduled phase: premarket. Follow your system prompt. First call mcp__Moomoo__sim_trade_account_list and write its raw JSON result to /tmp/accounts.json (accounts preflight; never pin or trade an account from it). Start with: [ -f /data/workspace/veto/scripts/cycle.py ] || (mkdir -p /data/workspace/veto && base64 -d /data/workspace/veto-src-af769c7.b64.txt | tar xz -C /data/workspace/veto) && cd /data/workspace/veto && python3 scripts/cycle.py --phase premarket --account-state state/account.json --accounts /tmp/accounts.json. The script refuses on holidays and outside the competition window; if it prints NO_ACTION, stop there, but always report accounts_preflight when present. Print compact JSON only.",
+    "text": "VETO scheduled phase: premarket. Follow your system prompt. First call mcp__Moomoo__sim_trade_account_list and write its raw JSON result to /tmp/accounts.json (accounts preflight; never pin or trade an account from it). Start with: [ -f /data/workspace/veto/scripts/cycle.py ] || (mkdir -p /data/workspace/veto && base64 -d /data/workspace/veto-src-2cbd874458dd25e3.b64.txt | tar xz -C /data/workspace/veto) && cd /data/workspace/veto && python3 scripts/cycle.py --phase premarket --account-state state/account.json --accounts /tmp/accounts.json. The script refuses on holidays and outside the competition window; if it prints NO_ACTION, stop there, but always report accounts_preflight when present. Print compact JSON only.",
     "type": "text"
    }
   ],
-  "id": "evt_00vqoo3wblvy9niqvq4n",
-  "processed_at": "2026-11-17T05:45:30.349490913Z",
-  "session_id": "sess_00vqoo33qrz0gsb22l5t",
+  "id": "evt_00vrigr71ts012tnqy1y",
+  "processed_at": "2026-11-17T11:19:31.123185399Z",
+  "session_id": "sess_00vrigq7t9vcximn9k24",
   "type": "user.message"
  },
  {
-  "id": "evt_00vqoo3wglon57elxp6d",
-  "processed_at": "2026-11-17T05:45:30.372963767Z",
-  "session_id": "sess_00vqoo33qrz0gsb22l5t",
+  "id": "evt_00vrigr76tkoxi7lp2nz",
+  "processed_at": "2026-11-17T11:19:31.143571411Z",
+  "session_id": "sess_00vrigq7t9vcximn9k24",
   "type": "span.model_request_start"
  },
  {
-  "id": "evt_00vqoo84ie4g0yl6m5u4",
-  "processed_at": "2026-11-17T05:45:33.625624Z",
-  "session_id": "sess_00vqoo33qrz0gsb22l5t",
+  "id": "evt_00vrigvh1lkhsrtfrw9j",
+  "processed_at": "2026-11-17T11:19:35.311922Z",
+  "session_id": "sess_00vrigq7t9vcximn9k24",
   "type": "agent.thinking"
  },
  {
@@ -41,12 +41,12 @@
   "evaluation": {
    "type": "always_allow"
   },
-  "id": "evt_00vqooa8y9zwgtn40z8a",
+  "id": "evt_00vrigzaghc743q6tbcf",
   "input": {},
   "mcp_server_name": "Moomoo",
   "name": "mcp__Moomoo__sim_trade_account_list",
-  "processed_at": "2026-11-17T05:45:34.105363Z",
-  "session_id": "sess_00vqoo33qrz0gsb22l5t",
+  "processed_at": "2026-11-17T11:19:36.655709Z",
+  "session_id": "sess_00vrigq7t9vcximn9k24",
   "type": "agent.mcp_tool_use"
  },
  {
@@ -54,25 +54,25 @@
   "evaluation": {
    "type": "always_allow"
   },
-  "id": "evt_00vqooadqkn404r1dw08",
+  "id": "evt_00vrigzh6pbeom2x2jmn",
   "input": {
-   "command": "[ -f /data/workspace/veto/scripts/cycle.py ] && echo REPO_EXISTS || echo REPO_MISSING",
-   "description": "Check if veto repo exists"
+   "command": "[ -f /data/workspace/veto/scripts/cycle.py ] || (mkdir -p /data/workspace/veto && base64 -d /data/workspace/veto-src-2cbd874458dd25e3.b64.txt | tar xz -C /data/workspace/veto) && ls /data/workspace/veto",
+   "description": "Extract veto repo if missing and list contents"
   },
   "name": "Bash",
-  "processed_at": "2026-11-17T05:45:34.105363Z",
-  "session_id": "sess_00vqoo33qrz0gsb22l5t",
+  "processed_at": "2026-11-17T11:19:36.655709Z",
+  "session_id": "sess_00vrigq7t9vcximn9k24",
   "type": "agent.tool_use"
  },
  {
-  "id": "evt_00vqoob5wgb281xbvf5t",
+  "id": "evt_00vrih1vw83k0vy6b7nf",
   "is_error": false,
-  "model_request_start_id": "evt_00vqoo3wglon57elxp6d",
+  "model_request_start_id": "evt_00vrigr76tkoxi7lp2nz",
   "model_usage": {
-   "credits": 0.82
+   "credits": 0.83
   },
-  "processed_at": "2026-11-17T05:45:34.105363Z",
-  "session_id": "sess_00vqoo33qrz0gsb22l5t",
+  "processed_at": "2026-11-17T11:19:36.655709Z",
+  "session_id": "sess_00vrigq7t9vcximn9k24",
   "type": "span.model_request_end"
  },
  {
@@ -82,37 +82,37 @@
     "type": "text"
    }
   ],
-  "id": "evt_00vqoocfykwldraqyoog",
+  "id": "evt_00vrih2zpkfeqqr39ewl",
   "is_error": false,
-  "mcp_tool_use_id": "evt_00vqooa8y9zwgtn40z8a",
-  "processed_at": "2026-11-17T05:45:34.786185Z",
-  "session_id": "sess_00vqoo33qrz0gsb22l5t",
+  "mcp_tool_use_id": "evt_00vrigzaghc743q6tbcf",
+  "processed_at": "2026-11-17T11:19:37.2465Z",
+  "session_id": "sess_00vrigq7t9vcximn9k24",
   "type": "agent.mcp_tool_result"
  },
  {
   "content": [
    {
-    "text": "REPO_MISSING\n",
+    "text": "config\nrequirements.txt\nscripts\nstate\n",
     "type": "text"
    }
   ],
-  "id": "evt_00vqoouuw4p34u1h6ttm",
+  "id": "evt_00vrihj3h1lhchk5hpwr",
   "is_error": false,
-  "processed_at": "2026-11-17T05:45:44.343456Z",
-  "session_id": "sess_00vqoo33qrz0gsb22l5t",
-  "tool_use_id": "evt_00vqooadqkn404r1dw08",
+  "processed_at": "2026-11-17T11:19:45.604983Z",
+  "session_id": "sess_00vrigq7t9vcximn9k24",
+  "tool_use_id": "evt_00vrigzh6pbeom2x2jmn",
   "type": "agent.tool_result"
  },
  {
-  "id": "evt_00vqoouxo0mwxnrulwyp",
-  "processed_at": "2026-11-17T05:45:44.382713274Z",
-  "session_id": "sess_00vqoo33qrz0gsb22l5t",
+  "id": "evt_00vrihj5hgni9lt2bbsi",
+  "processed_at": "2026-11-17T11:19:45.633138728Z",
+  "session_id": "sess_00vrigq7t9vcximn9k24",
   "type": "span.model_request_start"
  },
  {
-  "id": "evt_00vqooxbyhnnlfhr56gv",
-  "processed_at": "2026-11-17T05:45:46.033478Z",
-  "session_id": "sess_00vqoo33qrz0gsb22l5t",
+  "id": "evt_00vrihkz8qbcw4prs7yv",
+  "processed_at": "2026-11-17T11:19:47.938736Z",
+  "session_id": "sess_00vrigq7t9vcximn9k24",
   "type": "agent.thinking"
  },
  {
@@ -120,99 +120,151 @@
   "evaluation": {
    "type": "always_allow"
   },
-  "id": "evt_00vqooy5krym8kgsp1j6",
+  "id": "evt_00vrihnmevb41d34n6zq",
   "input": {
-   "command": "cat > /tmp/accounts.json <<'EOF'\n{\"ret_code\":0,\"ret_msg\":\"success\",\"data\":{\"accounts\":[{\"account_id\":\"5297168\",\"account_title\":\"KR Margin Account [Paper Trading]\",\"account_type\":1,\"broker_id\":0,\"intra_account_id\":0,\"market_id\":102},{\"account_id\":\"5297169\",\"account_title\":\"HK Stock Paper Trading\",\"account_type\":1,\"broker_id\":0,\"intra_account_id\":0,\"market_id\":1},{\"account_id\":\"5297170\",\"account_title\":\"SG Stock Paper Trading\",\"account_type\":1,\"broker_id\":0,\"intra_account_id\":0,\"market_id\":14},{\"account_id\":\"5297171\",\"account_title\":\"JP Stock Paper Trading\",\"account_type\":1,\"broker_id\":0,\"intra_account_id\":0,\"market_id\":16},{\"account_id\":\"5297172\",\"account_title\":\"US Futures Paper Trading\",\"account_type\":1,\"broker_id\":0,\"intra_account_id\":0,\"market_id\":11},{\"account_id\":\"5297173\",\"account_title\":\"SG Futures Paper Trading\",\"account_type\":1,\"broker_id\":0,\"intra_account_id\":0,\"market_id\":12},{\"account_id\":\"5297175\",\"account_title\":\"US Margin Account [Paper Trading]\",\"account_type\":1,\"broker_id\":0,\"intra_account_id\":0,\"market_id\":100},{\"account_id\":\"5830147\",\"account_title\":\"Moomoo x Qoder AI Paper Trading Agent Challenge\",\"account_type\":2,\"broker_id\":0,\"intra_account_id\":0,\"market_id\":100}]}}\nEOF\nmkdir -p /data/workspace/veto && base64 -d /data/workspace/veto-src-af769c7.b64.txt | tar xz -C /data/workspace/veto && cd /data/workspace/veto && python3 scripts/cycle.py --phase premarket --account-state state/account.json --accounts /tmp/accounts.json",
-   "description": "Write accounts JSON, extract repo, run premarket phase"
+   "command": "cat > /tmp/accounts.json <<'EOF'\n{\"ret_code\":0,\"ret_msg\":\"success\",\"data\":{\"accounts\":[{\"account_id\":\"5297168\",\"account_title\":\"KR Margin Account [Paper Trading]\",\"account_type\":1,\"broker_id\":0,\"intra_account_id\":0,\"market_id\":102},{\"account_id\":\"5297169\",\"account_title\":\"HK Stock Paper Trading\",\"account_type\":1,\"broker_id\":0,\"intra_account_id\":0,\"market_id\":1},{\"account_id\":\"5297170\",\"account_title\":\"SG Stock Paper Trading\",\"account_type\":1,\"broker_id\":0,\"intra_account_id\":0,\"market_id\":14},{\"account_id\":\"5297171\",\"account_title\":\"JP Stock Paper Trading\",\"account_type\":1,\"broker_id\":0,\"intra_account_id\":0,\"market_id\":16},{\"account_id\":\"5297172\",\"account_title\":\"US Futures Paper Trading\",\"account_type\":1,\"broker_id\":0,\"intra_account_id\":0,\"market_id\":11},{\"account_id\":\"5297173\",\"account_title\":\"SG Futures Paper Trading\",\"account_type\":1,\"broker_id\":0,\"intra_account_id\":0,\"market_id\":12},{\"account_id\":\"5297175\",\"account_title\":\"US Margin Account [Paper Trading]\",\"account_type\":1,\"broker_id\":0,\"intra_account_id\":0,\"market_id\":100},{\"account_id\":\"5830147\",\"account_title\":\"Moomoo x Qoder AI Paper Trading Agent Challenge\",\"account_type\":2,\"broker_id\":0,\"intra_account_id\":0,\"market_id\":100}]}}\nEOF\ncat /data/workspace/veto/state/lessons.md 2>/dev/null; echo ---; cat /data/workspace/veto/state/account.json 2>/dev/null",
+   "description": "Write accounts.json; read lessons and account state"
   },
   "name": "Bash",
-  "processed_at": "2026-11-17T05:45:49.116043Z",
-  "session_id": "sess_00vqoo33qrz0gsb22l5t",
+  "processed_at": "2026-11-17T11:19:53.339775Z",
+  "session_id": "sess_00vrigq7t9vcximn9k24",
   "type": "agent.tool_use"
  },
  {
-  "id": "evt_00vqop4334x6o0800yy1",
+  "id": "evt_00vrihy14n4sg3qztqm0",
   "is_error": false,
-  "model_request_start_id": "evt_00vqoouxo0mwxnrulwyp",
+  "model_request_start_id": "evt_00vrihj5hgni9lt2bbsi",
   "model_usage": {
    "credits": 0.09
   },
-  "processed_at": "2026-11-17T05:45:49.116043Z",
-  "session_id": "sess_00vqoo33qrz0gsb22l5t",
+  "processed_at": "2026-11-17T11:19:53.339775Z",
+  "session_id": "sess_00vrigq7t9vcximn9k24",
   "type": "span.model_request_end"
  },
  {
   "content": [
    {
-    "text": "{\"phase\":\"premarket\",\"date\":\"2026-11-17\",\"action\":\"NO_ACTION\",\"regime\":\"CAUTIOUS\",\"session\":\"closed\",\"now_et\":\"00:45\",\"data_sources\":{\"real\":0,\"synthetic\":0},\"synthetic_data\":false,\"n_proposals\":0,\"n_may_send\":0,\"verdicts\":[],\"trading_enabled\":false,\"account_pinned\":false,\"ledger\":\"/data/workspace/veto/runs/2026-11-17/decisions.jsonl\",\"proposals_file\":\"/data/workspace/veto/runs/2026-11-17/premarket_proposals.json\",\"skip_reason\":\"market closed\",\"accounts_preflight\":{\"status\":\"FOUND\",\"competition_id\":\"5830147\",\"matches\":[{\"account_id\":\"5830147\",\"account_title\":\"Moomoo x Qoder AI Paper Trading Agent Challenge\",\"market_id\":100}],\"excluded\":[],\"n_accounts\":8,\"pinned\":\"PENDING_DISCOVERY\",\"pin_matches_discovery\":false,\"checked_ts\":\"2026-11-17T05:45:50.424021+00:00\",\"competition_account_exists\":true},\"wall_seconds\":0.06}\n",
+    "text": "# VETO lessons (postmortem-maintained; max 10 dated one-liners, newest first)\n\nLessons may tighten or add checks. Raising size, loosening limits or removing rules is a proposed policy change for the user, never a lesson. Tags: [chart] [flow] [red] [guard] [desk]. Each line cites a ledger record (runs/<date>/decisions.jsonl ts or order key). Carried to cloud sessions via the release source archive (state/lessons.md in SRC_PATHS).\n\n- 2026-11-13 [desk] REPLAY 2026-11-13: red-team VETO at review kept 1113-orb-ACN out before trigger; keep requiring all three stored reviews before any entry (runs/2026-11-13/desk2/replay.json)\n---\n{\n  \"account_id\": \"PENDING_DISCOVERY\",\n  \"account_title\": \"Qoder AI Trading Agent Challenge\",\n  \"market\": \"US\",\n  \"read_only\": true,\n  \"total_equity\": 100000.0,\n  \"cash\": 100000.0,\n  \"regime\": \"CAUTIOUS\",\n  \"positions\": [],\n  \"distinct_tickers_today\": [],\n  \"orders_today\": 0,\n  \"daily_pnl_pct\": 0.0,\n  \"peak_equity\": 100000.0,\n  \"current_drawdown_pct\": 0.0,\n  \"losing_streak\": 0,\n  \"winners_since_streak\": 0,\n  \"stopped_out_today\": [],\n  \"_note\": \"Placeholder snapshot. Competition account is READ-ONLY; no connector installed so the real accountId is PENDING_DISCOVERY and the gate fail-closes (R1 VETO). Pin the real id in config/policy.yaml in the morning before any order.\"\n}",
     "type": "text"
    }
   ],
-  "id": "evt_00vqop6qbrdhd6i983qc",
+  "id": "evt_00vrihyr7ma68ydfrmtw",
   "is_error": false,
-  "processed_at": "2026-11-17T05:45:50.504803Z",
-  "session_id": "sess_00vqoo33qrz0gsb22l5t",
-  "tool_use_id": "evt_00vqooy5krym8kgsp1j6",
+  "processed_at": "2026-11-17T11:19:53.732968Z",
+  "session_id": "sess_00vrigq7t9vcximn9k24",
+  "tool_use_id": "evt_00vrihnmevb41d34n6zq",
   "type": "agent.tool_result"
  },
  {
-  "id": "evt_00vqop6s76mtd6xfzsld",
-  "processed_at": "2026-11-17T05:45:50.531546061Z",
-  "session_id": "sess_00vqoo33qrz0gsb22l5t",
+  "id": "evt_00vrihyt81c75dwpollb",
+  "processed_at": "2026-11-17T11:19:53.760182647Z",
+  "session_id": "sess_00vrigq7t9vcximn9k24",
   "type": "span.model_request_start"
  },
  {
-  "id": "evt_00vqop88fkdfk0h4lbq1",
-  "processed_at": "2026-11-17T05:45:52.778789Z",
-  "session_id": "sess_00vqoo33qrz0gsb22l5t",
+  "id": "evt_00vrii0mfc934z2wxypa",
+  "processed_at": "2026-11-17T11:19:55.744532Z",
+  "session_id": "sess_00vrigq7t9vcximn9k24",
+  "type": "agent.thinking"
+ },
+ {
+  "evaluated_permission": "allow",
+  "evaluation": {
+   "type": "always_allow"
+  },
+  "id": "evt_00vrii2odcqv43fvngvw",
+  "input": {
+   "command": "cd /data/workspace/veto && python3 scripts/cycle.py --phase premarket --account-state state/account.json --accounts /tmp/accounts.json",
+   "description": "Run premarket cycle backbone"
+  },
+  "name": "Bash",
+  "processed_at": "2026-11-17T11:19:56.37609Z",
+  "session_id": "sess_00vrigq7t9vcximn9k24",
+  "type": "agent.tool_use"
+ },
+ {
+  "id": "evt_00vrii3vq2lmo5dnx8a0",
+  "is_error": false,
+  "model_request_start_id": "evt_00vrihyt81c75dwpollb",
+  "model_usage": {
+   "credits": 0.08
+  },
+  "processed_at": "2026-11-17T11:19:56.37609Z",
+  "session_id": "sess_00vrigq7t9vcximn9k24",
+  "type": "span.model_request_end"
+ },
+ {
+  "content": [
+   {
+    "text": "{\"phase\":\"premarket\",\"date\":\"2026-11-17\",\"action\":\"NO_ACTION\",\"regime\":\"DEFENSE\",\"session\":\"premarket\",\"now_et\":\"06:19\",\"data_sources\":{\"real\":70,\"synthetic\":0},\"synthetic_data\":false,\"n_proposals\":0,\"n_may_send\":0,\"verdicts\":[],\"trading_enabled\":false,\"account_pinned\":true,\"ledger\":\"/data/workspace/veto/runs/2026-11-17/decisions.jsonl\",\"proposals_file\":\"/data/workspace/veto/runs/2026-11-17/premarket_proposals.json\",\"watchlist\":\"VETO\",\"rvol_baselines_computed\":20,\"regime_inputs_note\":\"VIX source UNCONFIRMED live; synthetic/offline labelled\",\"attribution\":{\"attribution_status\":\"AVAILABLE\",\"reasons\":[],\"veto_minus_shadow\":0,\"attribution\":{\"vetoed\":{\"usd\":0.0,\"r\":0.0,\"n\":0},\"downsized\":{\"usd\":0.0,\"r\":0.0,\"n\":0},\"approved_not_sent\":{\"usd\":0.0,\"r\":0.0,\"n\":0},\"sent\":{\"usd\":0.0,\"r\":0.0,\"n\":0},\"not_reviewed\":{\"usd\":0.0,\"r\":0.0,\"n\":0}},\"attributed_to_vetoes_usd\":0.0,\"attributed_to_vetoes_r\":0.0,\"attributed_to_vetoes_n\":0,\"residual_execution_usd\":0.0,\"veto_pnl\":0,\"veto_n\":0,\"veto_r\":0,\"shadow_pnl\":0,\"shadow_n\":0,\"shadow_r\":0,\"baseline_pnl\":null,\"baseline_status\":\"UNAVAILABLE\"},\"accounts_preflight\":{\"status\":\"FOUND\",\"competition_id\":\"5830147\",\"matches\":[{\"account_id\":\"5830147\",\"account_title\":\"Moomoo x Qoder AI Paper Trading Agent Challenge\",\"market_id\":100}],\"excluded\":[],\"n_accounts\":8,\"pinned\":\"5830147\",\"pin_matches_discovery\":true,\"checked_ts\":\"2026-11-17T11:19:57.397826+00:00\",\"competition_account_exists\":true},\"wall_seconds\":10.89}\n",
+    "type": "text"
+   }
+  ],
+  "id": "evt_00vriiqwdfk002tk923p",
+  "is_error": false,
+  "processed_at": "2026-11-17T11:20:08.33904Z",
+  "session_id": "sess_00vrigq7t9vcximn9k24",
+  "tool_use_id": "evt_00vrii2odcqv43fvngvw",
+  "type": "agent.tool_result"
+ },
+ {
+  "id": "evt_00vriiqzmss8x7oc7660",
+  "processed_at": "2026-11-17T11:20:08.384423952Z",
+  "session_id": "sess_00vrigq7t9vcximn9k24",
+  "type": "span.model_request_start"
+ },
+ {
+  "id": "evt_00vriisnacirk1wcrhrj",
+  "processed_at": "2026-11-17T11:20:10.637569Z",
+  "session_id": "sess_00vrigq7t9vcximn9k24",
   "type": "agent.thinking"
  },
  {
   "content": [
    {
-    "text": "```json\n{\"phase\":\"premarket\",\"date\":\"2026-11-17\",\"action\":\"NO_ACTION\",\"reasons\":[\"market closed (00:45 ET)\"],\"regime\":\"CAUTIOUS\",\"n_proposals\":0,\"n_may_send\":0,\"trading_enabled\":false,\"accounts_preflight\":{\"status\":\"FOUND\",\"competition_id\":\"5830147\",\"match\":\"Moomoo x Qoder AI Paper Trading Agent Challenge (market_id=100)\",\"excluded\":[],\"pinned\":\"PENDING_DISCOVERY\",\"pin_matches_discovery\":false},\"ledger\":\"runs/2026-11-17/decisions.jsonl\"}\n```\n\nCycle stopped at NO_ACTION per script (market closed). Preflight note: discovery found exactly one competition account (`5830147`), but `config/policy.yaml` still reads `PENDING_DISCOVERY` \u2014 a human must pin it before the gate can ever allow a send. Nothing was traded or pinned by me.",
+    "text": "```json\n{\"phase\":\"premarket\",\"date\":\"2026-11-17\",\"action\":\"NO_ACTION\",\"regime\":\"DEFENSE\",\"session\":\"premarket\",\"now_et\":\"06:19\",\n \"accounts_preflight\":{\"status\":\"FOUND\",\"competition_id\":\"5830147\",\"competition_account_exists\":true,\"matches\":[{\"account_id\":\"5830147\",\"account_title\":\"Moomoo x Qoder AI Paper Trading Agent Challenge\",\"market_id\":100}],\"excluded\":[],\"n_accounts\":8,\"pinned\":\"5830147\",\"pin_matches_discovery\":true},\n \"trading_enabled\":false,\"account_pinned\":true,\"data_sources\":{\"real\":70,\"synthetic\":0},\"n_proposals\":0,\"n_may_send\":0,\"verdicts\":[],\n \"regime_inputs_note\":\"VIX source UNCONFIRMED live; synthetic/offline labelled\",\n \"ledger\":\"runs/2026-11-17/decisions.jsonl\",\"watchlist\":\"VETO\",\"rvol_baselines_computed\":20,\n \"attribution_status\":\"AVAILABLE\",\"baseline_status\":\"UNAVAILABLE\",\n \"lessons_applied\":[\"2026-11-13 [desk] require all three stored reviews (chart/flow/red) before any ORB entry; red VETO at review keeps intent out\"]}\n```\n\nScript printed NO_ACTION \u2014 stopping here per premarket protocol. Notable: preflight FOUND with unique match 5830147 and pin matches discovery; regime DEFENSE; `trading_enabled: false` so all gates remain fail-closed regardless.",
     "type": "text"
    }
   ],
-  "id": "evt_00vqopbb0308wwlo73m5",
-  "processed_at": "2026-11-17T05:45:54.743151Z",
-  "session_id": "sess_00vqoo33qrz0gsb22l5t",
+  "id": "evt_00vriivj4npc0ecovqfy",
+  "processed_at": "2026-11-17T11:20:15.76824Z",
+  "session_id": "sess_00vrigq7t9vcximn9k24",
   "type": "agent.message"
  },
  {
-  "id": "evt_00vqopews9i4gcz3g06l",
+  "id": "evt_00vrij58bg3cw0yhxawz",
   "is_error": false,
-  "model_request_start_id": "evt_00vqop6s76mtd6xfzsld",
+  "model_request_start_id": "evt_00vriiqzmss8x7oc7660",
   "model_usage": {
    "credits": 0.09
   },
-  "processed_at": "2026-11-17T05:45:54.743151Z",
-  "session_id": "sess_00vqoo33qrz0gsb22l5t",
+  "processed_at": "2026-11-17T11:20:15.76824Z",
+  "session_id": "sess_00vrigq7t9vcximn9k24",
   "type": "span.model_request_end"
  },
  {
-  "id": "evt_00vqopex293i8nlw0kfl",
-  "processed_at": "2026-11-17T05:45:54.743151Z",
-  "session_id": "sess_00vqoo33qrz0gsb22l5t",
-  "session_thread_id": "sthr_00vqoo3nsgmwwm41k8q9",
+  "id": "evt_00vrij58nxl34kzwrscw",
+  "processed_at": "2026-11-17T11:20:15.76824Z",
+  "session_id": "sess_00vrigq7t9vcximn9k24",
+  "session_thread_id": "sthr_00vrigqyl6osgst7pu6u",
   "stop_reason": {
    "type": "end_turn"
   },
   "type": "session.thread_status_idle"
  },
  {
-  "id": "evt_00vqopextpzb4flxmg4g",
-  "model_credits": 1.01,
-  "processed_at": "2026-11-17T05:45:54.743151Z",
-  "sandbox_runtime_credits": 0,
-  "session_id": "sess_00vqoo33qrz0gsb22l5t",
-  "total_credits": 1.01,
+  "id": "evt_00vrij59zdnnkwqpkkod",
+  "model_credits": 1.11,
+  "processed_at": "2026-11-17T11:20:15.76824Z",
+  "sandbox_runtime_credits": 0.13,
+  "session_id": "sess_00vrigq7t9vcximn9k24",
+  "total_credits": 1.25,
   "type": "session.usage"
  },
  {
-  "id": "evt_00vqopewda41sk0481i2",
-  "processed_at": "2026-11-17T05:45:54.743151Z",
-  "session_id": "sess_00vqoo33qrz0gsb22l5t",
+  "id": "evt_00vrij57tysxs42568wh",
+  "processed_at": "2026-11-17T11:20:15.76824Z",
+  "session_id": "sess_00vrigq7t9vcximn9k24",
   "stop_reason": {
    "type": "end_turn"
   },

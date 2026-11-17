@@ -1,37 +1,37 @@
-# TONIGHT_READY — 2026-11-17 ~12:47 SGT (00:47 ET Tue; session opens 22:30 SGT)
+# TONIGHT_READY — 2026-11-17 ~19:45 SGT (06:45 ET Tue; session opens 22:30 SGT)
 
-Competition account: **FOUND** — 5830147 "Moomoo x Qoder AI Paper Trading Agent Challenge" (market 100,
-exactly one title match; Global Paper Trading Competition absent). NOT pinned — pinning is user-only;
-state/accounts_discovery.json reports FOUND, policy still PENDING_DISCOVERY. Polling stopped.
+Competition account: **5830147 PINNED** (user-confirmed ~11:45 SGT; "Moomoo x Qoder AI Paper Trading Agent
+Challenge", market 100, $100,000 flat re-verified 19:15 SGT). Global Paper Trading Competition excluded.
 
-Modes: C READY now. B READY now for local practice (bridge task needed for fills); cloud B needs your
-`qca_release.py --apply`. A NOT READY: needs your pin of 5830147, trading_enabled true (stage 1),
---apply, then --verify rc=0. NO-GO defaults unchanged; full steps in docs/tonight-runbook.md.
+Cloud release: **APPLIED + VERIFIED** by user ~19:30 SGT. Content hash 2cbd874458dd25e3 (HEAD 6c74540,
+policy v1.4); --verify matches=true, 0 mismatches. Lesson visibility PASS; fan-out probe under ceiling.
+fastjudge short-side fix, 6/day fan-out cap and account-matching rule are now deployed.
+Credits: **42.02 of 150** cumulative. All schedules manual; trading_enabled false.
 
-- T1 PASS: Nov16+Nov13 replays 103 cycles each, 0 errors; 20-min real-clock run all NO_ACTION+reason;
-  --stop clean; cockpit session panel verified at :3100; caffeinate+nohup detached launch documented.
-- T2 PASS: practice mode via outbox bridge; BRIDGE_TIMEOUT 60s degrade-to-shadow tested, no retry storm;
-  bridge instructions in runbook; cost not measurable locally (0 cloud credits); no orders placed.
-- T3 PASS: reuse_session PERSISTS (0.62 cr, throwaway probe; DELETE 405 host-blocked → schedule paused);
-  cloud_sync.py complete+tested, logged no-op without vault token; cron-safe phases in docs/qca-notes.md
-  (preclear→orb hand-off needs reuse_session or git sync; all schedules stay manual).
-- T4 PASS: dry-run rc=0, --verify rc=1 (cloud 1e95765/v1.1 vs HEAD v1.4: 7 templates, 9 manual schedules,
-  6 skills, lessons; 3 templates + 2 schedules missing in cloud). Post-apply lesson-visibility check and
-  60-credit-ceiling fan-out probe added. --apply NEVER run. Diff: docs/cloud-test-runs.md.
-- T5 PASS: white_house /news/feed/ + treasury rss.xml fixed (all 4 feeds OK live, 0 errors); moomoo
-  staleness flag added; sentinel stays disabled, observe-only would-be flags logged beside decisions.
-- T6 PASS: docs/tonight-runbook.md rewritten, one page, modes A/B/C + bedtime + NVDA/sleeve-D Wed notes.
+Broker path: moomoo MCP re-authorized ~19:10 SGT. Practice probe PASS on 5297175: 1-share SPY@650 +
+QQQ@580 limits placed (3379732/3379733), status 2, remarks verbatim, cancelled → status 5 in ~30 s,
+flat reconcile, cash unchanged. Audit: runs/2026-11-17/rehearsal.jsonl. Suite: **537 passed**.
 
-Credits: 14.97 measured cumulative (14.35 + 0.62 probe); tonight prep otherwise 0; local runner 0.
-Suite: 520 passed. Milestones committed+pushed through ccc8a68 (+ discovery/report commit).
+Modes: C READY. B READY (release applied; local B1 needs only the bridge task). A NOT TONIGHT:
+Tuesday is observe-only by plan; stage-1 half-size go-live is Wed Nov 18 after the gates below.
+
+- T1 PASS: replays 103 cycles each, 0 errors; real-clock run NO_ACTION+reason; --stop clean; cockpit verified.
+- T2 PASS: practice via outbox bridge; BRIDGE_TIMEOUT 60 s degrade-to-shadow, no retry storm.
+- T3 PASS: reuse_session PERSISTS; cloud_sync.py complete; cron-safe phases documented; schedules manual.
+- T4 PASS: dry-run rc=0 → user --apply DONE → --verify matches=true (this supersedes the earlier rc=1 diff).
+- T5 PASS: all 4 official feeds OK live; moomoo staleness flag; sentinel observe-only.
+- T6 PASS: docs/tonight-runbook.md one page, modes A/B/C + bedtime + NVDA/sleeve-D Wed notes.
 
 Start (C): nohup python3.11 scripts/run_session.py --mode shadow >> runs/session.log 2>&1 & disown
-Start (B): nohup python3.11 scripts/run_session.py --mode practice >> runs/session.log 2>&1 & disown
-Start (A/B-cloud, after preconditions): python3.11 scripts/qca_schedules.py --phases premarket,preclear,orb,monitor,stops,swing,flatten,postmortem --cap 55
-Stop (C/B-local): python3.11 scripts/run_session.py --stop
-Stop (A/B-cloud): python3.11 scripts/qca_schedules.py --stop-all --apply
-Stop (any, cockpit): http://localhost:3100 — session panel shows status/heartbeat; cloud Fleet panel shows runs.
+Start (B1): nohup python3.11 scripts/run_session.py --mode practice >> runs/session.log 2>&1 & disown
+  (--practice-size one-share DEFAULT, or --practice-size competition for policy sizing on $100k notional)
+Start (B2-cloud): python3.11 scripts/qca_schedules.py --phases premarket,preclear,orb,monitor,stops,swing,flatten,postmortem --cap 55
+Stop (C/B1): python3.11 scripts/run_session.py --stop
+Stop (B2): python3.11 scripts/qca_schedules.py --stop-all --apply
+Watch: http://localhost:3100 — session panel + Fleet panel + Cloud usage.
 
-Your next decisions: pin 5830147 in config/policy.yaml (in-app confirmation), choose mode at 22:00 SGT.
-NVDA prints after tonight's close; semis flat by 15:45 ET today; sleeve D trades Wed only (gap≥1×ATR,
-5-min OR hold, stop=gap-day low). FOMC minutes Wed 14:00 ET.
+Wed Nov 18 stage-1 gates (all must hold): account pinned+verified ✓; release refreshed+verified ✓;
+tonight's session log reviewed; YOU flip trading_enabled (autonomy_stage 1, risk_tier conservative);
+YOU switch schedules to cron. Stage-2 exception-only oversight approved by user AFTER first clean
+stage-1 session. NVDA prints after tonight's close; semis flat by 15:45 ET today; sleeve D trades Wed
+only (gap≥1×ATR, 5-min OR hold, stop=gap-day low). FOMC minutes Wed 14:00 ET.

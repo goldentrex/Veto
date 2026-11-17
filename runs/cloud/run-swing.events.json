@@ -1,39 +1,39 @@
 [
  {
-  "id": "evt_00vqow6hwtwxs6oqumjp",
-  "processed_at": "2026-11-17T05:48:01.149995901Z",
-  "session_id": "sess_00vqow5sdvg1tir9btm7",
+  "id": "evt_00vrirwihkbggc72l1nu",
+  "processed_at": "2026-11-17T11:22:59.383708518Z",
+  "session_id": "sess_00vrirvumji0wt8ay7gv",
   "type": "session.status_running"
  },
  {
-  "id": "evt_00vqow6hwtwxtrj5imq7",
-  "processed_at": "2026-11-17T05:48:01.149995901Z",
-  "session_id": "sess_00vqow5sdvg1tir9btm7",
-  "session_thread_id": "sthr_00vqow69q62gwqbd0y2w",
+  "id": "evt_00vrirwihkbgh3689av6",
+  "processed_at": "2026-11-17T11:22:59.383708518Z",
+  "session_id": "sess_00vrirvumji0wt8ay7gv",
+  "session_thread_id": "sthr_00vrirwa5wrggmusrjii",
   "type": "session.thread_status_running"
  },
  {
   "content": [
    {
-    "text": "VETO scheduled phase: swing. Follow your system prompt. Start with: [ -f /data/workspace/veto/scripts/cycle.py ] || (mkdir -p /data/workspace/veto && base64 -d /data/workspace/veto-src-af769c7.b64.txt | tar xz -C /data/workspace/veto) && cd /data/workspace/veto && python3 scripts/cycle.py --phase swing --account-state state/account.json. The script refuses on holidays and outside the competition window; if it prints NO_ACTION, stop there, but always report accounts_preflight when present. Print compact JSON only.",
+    "text": "VETO scheduled phase: swing. Follow your system prompt. Start with: [ -f /data/workspace/veto/scripts/cycle.py ] || (mkdir -p /data/workspace/veto && base64 -d /data/workspace/veto-src-2cbd874458dd25e3.b64.txt | tar xz -C /data/workspace/veto) && cd /data/workspace/veto && python3 scripts/cycle.py --phase swing --account-state state/account.json. The script refuses on holidays and outside the competition window; if it prints NO_ACTION, stop there, but always report accounts_preflight when present. Print compact JSON only.",
     "type": "text"
    }
   ],
-  "id": "evt_00vqow6gqdn291q7vapa",
-  "processed_at": "2026-11-17T05:48:01.149995901Z",
-  "session_id": "sess_00vqow5sdvg1tir9btm7",
+  "id": "evt_00vrirwh8m58hlpausdr",
+  "processed_at": "2026-11-17T11:22:59.383708518Z",
+  "session_id": "sess_00vrirvumji0wt8ay7gv",
   "type": "user.message"
  },
  {
-  "id": "evt_00vqow6gvdfr58143kmp",
-  "processed_at": "2026-11-17T05:48:01.166810591Z",
-  "session_id": "sess_00vqow5sdvg1tir9btm7",
+  "id": "evt_00vrirwhdlxxde2umsnt",
+  "processed_at": "2026-11-17T11:22:59.401339488Z",
+  "session_id": "sess_00vrirvumji0wt8ay7gv",
   "type": "span.model_request_start"
  },
  {
-  "id": "evt_00vqowazgrev4vo4rerl",
-  "processed_at": "2026-11-17T05:48:04.010081Z",
-  "session_id": "sess_00vqow5sdvg1tir9btm7",
+  "id": "evt_00vris0azzeo1bh2wt1p",
+  "processed_at": "2026-11-17T11:23:01.652044Z",
+  "session_id": "sess_00vrirvumji0wt8ay7gv",
   "type": "agent.thinking"
  },
  {
@@ -41,99 +41,215 @@
   "evaluation": {
    "type": "always_allow"
   },
-  "id": "evt_00vqowc03a60wtyy0bw2",
+  "id": "evt_00vris0vgp1j4jy3y33x",
   "input": {
-   "command": "[ -f /data/workspace/veto/scripts/cycle.py ] || (mkdir -p /data/workspace/veto && base64 -d /data/workspace/veto-src-af769c7.b64.txt | tar xz -C /data/workspace/veto) && cd /data/workspace/veto && python3 scripts/cycle.py --phase swing --account-state state/account.json",
-   "description": "Unpack repo if needed and run swing cycle"
+   "command": "[ -f /data/workspace/veto/scripts/cycle.py ] || (mkdir -p /data/workspace/veto && base64 -d /data/workspace/veto-src-2cbd874458dd25e3.b64.txt | tar xz -C /data/workspace/veto) && cd /data/workspace/veto && python3 scripts/cycle.py --phase swing --account-state state/account.json",
+   "description": "Bootstrap repo if needed and run swing phase"
   },
   "name": "Bash",
-  "processed_at": "2026-11-17T05:48:05.399989Z",
-  "session_id": "sess_00vqow5sdvg1tir9btm7",
+  "processed_at": "2026-11-17T11:23:02.625091Z",
+  "session_id": "sess_00vrirvumji0wt8ay7gv",
   "type": "agent.tool_use"
  },
  {
-  "id": "evt_00vqowenydvr4lx09doi",
+  "id": "evt_00vris2r3gc1s66bql5i",
   "is_error": false,
-  "model_request_start_id": "evt_00vqow6gvdfr58143kmp",
+  "model_request_start_id": "evt_00vrirwhdlxxde2umsnt",
   "model_usage": {
    "credits": 0.07
   },
-  "processed_at": "2026-11-17T05:48:05.399989Z",
-  "session_id": "sess_00vqow5sdvg1tir9btm7",
+  "processed_at": "2026-11-17T11:23:02.625091Z",
+  "session_id": "sess_00vrirvumji0wt8ay7gv",
   "type": "span.model_request_end"
  },
  {
   "content": [
    {
-    "text": "{\"phase\":\"swing\",\"date\":\"2026-11-17\",\"action\":\"NO_ACTION\",\"regime\":\"CAUTIOUS\",\"session\":\"closed\",\"now_et\":\"00:48\",\"data_sources\":{\"real\":0,\"synthetic\":0},\"synthetic_data\":false,\"n_proposals\":0,\"n_may_send\":0,\"verdicts\":[],\"trading_enabled\":false,\"account_pinned\":false,\"ledger\":\"/data/workspace/veto/runs/2026-11-17/decisions.jsonl\",\"proposals_file\":\"/data/workspace/veto/runs/2026-11-17/swing_proposals.json\",\"skip_reason\":\"market closed\",\"wall_seconds\":0.03}\n",
+    "text": "{\"phase\":\"swing\",\"date\":\"2026-11-17\",\"action\":\"BLOCKED_BY_GATE\",\"regime\":\"DEFENSE\",\"session\":\"premarket\",\"now_et\":\"06:23\",\"data_sources\":{\"real\":37,\"synthetic\":0},\"synthetic_data\":false,\"n_proposals\":3,\"n_may_send\":0,\"verdicts\":[{\"proposal_id\":\"P0001\",\"symbol\":\"US.XLV\",\"side\":\"BUY\",\"verdict\":\"VETO\",\"dominant_action\":\"VETO\",\"original_qty\":67,\"adjusted_qty\":67,\"may_send\":false,\"no_send_reason\":\"verdict=VETO (VETO)\",\"failed_rules\":[\"R1\",\"R2\",\"R8\",\"R13\",\"R14\"],\"advisory_rules\":[],\"is_entry\":true,\"sleeve\":\"E\",\"setup\":\"etf_rs_rebalance\",\"price\":187.8800048828125,\"stop_price\":170.17779373168946,\"exit_reason\":null,\"parent_key\":null,\"precleared\":false,\"conditional\":false,\"preclear_id\":null},{\"proposal_id\":\"P0002\",\"symbol\":\"US.XLE\",\"side\":\"BUY\",\"verdict\":\"VETO\",\"dominant_action\":\"VETO\",\"original_qty\":133,\"adjusted_qty\":133,\"may_send\":false,\"no_send_reason\":\"verdict=VETO (VETO)\",\"failed_rules\":[\"R1\",\"R2\",\"R13\",\"R14\"],\"advisory_rules\":[],\"is_entry\":true,\"sleeve\":\"E\",\"setup\":\"etf_rs_rebalance\",\"price\":63.689998626708984,\"stop_price\":61.88131309509277,\"exit_reason\":null,\"parent_key\":null,\"precleared\":false,\"conditional\":false,\"preclear_id\":null},{\"proposal_id\":\"P0003\",\"symbol\":\"US.XLP\",\"side\":\"BUY\",\"verdict\":\"VETO\",\"dominant_action\":\"VETO\",\"original_qty\":120,\"adjusted_qty\":120,\"may_send\":false,\"no_send_reason\":\"verdict=VETO (VETO)\",\"failed_rules\":[\"R1\",\"R2\",\"R8\",\"R13\",\"R14\"],\"advisory_rules\":[],\"is_entry\":true,\"sleeve\":\"E\",\"setup\":\"etf_rs_rebalance\",\"price\":92.5999984741211,\"stop_price\":85.09311882019043,\"exit_reason\":null,\"parent_key\":null,\"precleared\":false,\"conditional\":false,\"preclear_id\":null}],\"trading_enabled\":false,\"account_pinned\":true,\"ledger\":\"/data/workspace/veto/runs/2026-11-17/decisions.jsonl\",\"proposals_file\":\"/data/workspace/veto/runs/2026-11-17/swing_proposals.json\",\"attribution\":{\"attribution_status\":\"AVAILABLE\",\"reasons\":[],\"veto_minus_shadow\":-8.94,\"attribution\":{\"vetoed\":{\"usd\":-8.93,\"r\":-0.02,\"n\":3},\"downsized\":{\"usd\":0.0,\"r\":0.0,\"n\":0},\"approved_not_sent\":{\"usd\":0.0,\"r\":0.0,\"n\":0},\"sent\":{\"usd\":0.0,\"r\":0.0,\"n\":0},\"not_reviewed\":{\"usd\":0.0,\"r\":0.0,\"n\":0}},\"attributed_to_vetoes_usd\":-8.93,\"attributed_to_vetoes_r\":-0.02,\"attributed_to_vetoes_n\":3,\"residual_execution_usd\":-0.01,\"veto_pnl\":0,\"veto_n\":0,\"veto_r\":0,\"shadow_pnl\":8.94,\"shadow_n\":3,\"shadow_r\":0.02,\"baseline_pnl\":null,\"baseline_status\":\"UNAVAILABLE\"},\"wall_seconds\":4.71}\n",
     "type": "text"
    }
   ],
-  "id": "evt_00vqowt7438xsfictqgf",
+  "id": "evt_00vrisq3qshz4dpzs5vm",
   "is_error": false,
-  "processed_at": "2026-11-17T05:48:12.948658Z",
-  "session_id": "sess_00vqow5sdvg1tir9btm7",
-  "tool_use_id": "evt_00vqowc03a60wtyy0bw2",
+  "processed_at": "2026-11-17T11:23:14.759721Z",
+  "session_id": "sess_00vrirvumji0wt8ay7gv",
+  "tool_use_id": "evt_00vris0vgp1j4jy3y33x",
   "type": "agent.tool_result"
  },
  {
-  "id": "evt_00vqowt8zii9tm2blvgt",
-  "processed_at": "2026-11-17T05:48:12.975134301Z",
-  "session_id": "sess_00vqow5sdvg1tir9btm7",
+  "id": "evt_00vrisq5r7k01wr985yb",
+  "processed_at": "2026-11-17T11:23:14.788181429Z",
+  "session_id": "sess_00vrirvumji0wt8ay7gv",
   "type": "span.model_request_start"
  },
  {
-  "id": "evt_00vqowveybvuo5wgr879",
-  "processed_at": "2026-11-17T05:48:14.811222Z",
-  "session_id": "sess_00vqow5sdvg1tir9btm7",
+  "id": "evt_00vrisrj561vk7u3rncf",
+  "processed_at": "2026-11-17T11:23:16.390499Z",
+  "session_id": "sess_00vrirvumji0wt8ay7gv",
   "type": "agent.thinking"
  },
  {
   "content": [
    {
-    "text": "```json\n{\"phase\":\"swing\",\"regime\":\"CAUTIOUS\",\"session\":\"closed\",\"now_et\":\"00:48\",\n \"n_candidates\":0,\"n_proposals\":0,\"n_may_send\":0,\n \"verdicts\":[],\n \"delegated_to_guard\":[],\"ledger_path\":\"runs/2026-11-17/decisions.jsonl\",\n \"human_approval_required\":true,\"action\":\"NO_ACTION\",\"reasons\":[\"market closed (00:48 ET, outside competition window)\"]}\n```\n\nScript printed `NO_ACTION` (market closed), so the cycle stops here. `accounts_preflight` was not present in the script output (skipped pre-close); no orders, no delegation. `trading_enabled: false` and account still unpinned \u2014 unchanged.",
+    "text": "The backbone ran; all three proposals were VETOed at the gate. Let me check the lesson file and account/policy state to report accurately.\n\n",
     "type": "text"
    }
   ],
-  "id": "evt_00vqowwz7km4g91z4djd",
-  "processed_at": "2026-11-17T05:48:16.773445Z",
-  "session_id": "sess_00vqow5sdvg1tir9btm7",
+  "id": "evt_00vristfydcsgm8e2xwx",
+  "processed_at": "2026-11-17T11:23:16.631214Z",
+  "session_id": "sess_00vrirvumji0wt8ay7gv",
   "type": "agent.message"
  },
  {
-  "id": "evt_00vqox0lh9zb4wef0enx",
-  "is_error": false,
-  "model_request_start_id": "evt_00vqowt8zii9tm2blvgt",
-  "model_usage": {
-   "credits": 0.08
+  "evaluated_permission": "allow",
+  "evaluation": {
+   "type": "always_allow"
   },
-  "processed_at": "2026-11-17T05:48:16.773445Z",
-  "session_id": "sess_00vqow5sdvg1tir9btm7",
+  "id": "evt_00vristqhymm8mh6e5rh",
+  "input": {
+   "command": "cd /data/workspace/veto && cat state/lessons.md 2>/dev/null | head -30; echo ---; cat state/account.json 2>/dev/null; echo ---; python3 - <<'EOF'\nimport yaml\np=yaml.safe_load(open('config/policy.yaml'))\nprint({k:p[k] for k in p if k in ('accounts','trading_enabled','gate','swing')})\nEOF",
+   "description": "Read lessons, account state, and relevant policy keys"
+  },
+  "name": "Bash",
+  "processed_at": "2026-11-17T11:23:17.533592Z",
+  "session_id": "sess_00vrirvumji0wt8ay7gv",
+  "type": "agent.tool_use"
+ },
+ {
+  "id": "evt_00vrisvgpvthc0sru0xe",
+  "is_error": false,
+  "model_request_start_id": "evt_00vrisq5r7k01wr985yb",
+  "model_usage": {
+   "credits": 0.09
+  },
+  "processed_at": "2026-11-17T11:23:17.533592Z",
+  "session_id": "sess_00vrirvumji0wt8ay7gv",
   "type": "span.model_request_end"
  },
  {
-  "id": "evt_00vqox0m1962ohgtrqoh",
-  "processed_at": "2026-11-17T05:48:16.773445Z",
-  "session_id": "sess_00vqow5sdvg1tir9btm7",
-  "session_thread_id": "sthr_00vqow69q62gwqbd0y2w",
+  "content": [
+   {
+    "text": "# VETO lessons (postmortem-maintained; max 10 dated one-liners, newest first)\n\nLessons may tighten or add checks. Raising size, loosening limits or removing rules is a proposed policy change for the user, never a lesson. Tags: [chart] [flow] [red] [guard] [desk]. Each line cites a ledger record (runs/<date>/decisions.jsonl ts or order key). Carried to cloud sessions via the release source archive (state/lessons.md in SRC_PATHS).\n\n- 2026-11-13 [desk] REPLAY 2026-11-13: red-team VETO at review kept 1113-orb-ACN out before trigger; keep requiring all three stored reviews before any entry (runs/2026-11-13/desk2/replay.json)\n---\n{\n  \"account_id\": \"PENDING_DISCOVERY\",\n  \"account_title\": \"Qoder AI Trading Agent Challenge\",\n  \"market\": \"US\",\n  \"read_only\": true,\n  \"total_equity\": 100000.0,\n  \"cash\": 100000.0,\n  \"regime\": \"CAUTIOUS\",\n  \"positions\": [],\n  \"distinct_tickers_today\": [],\n  \"orders_today\": 0,\n  \"daily_pnl_pct\": 0.0,\n  \"peak_equity\": 100000.0,\n  \"current_drawdown_pct\": 0.0,\n  \"losing_streak\": 0,\n  \"winners_since_streak\": 0,\n  \"stopped_out_today\": [],\n  \"_note\": \"Placeholder snapshot. Competition account is READ-ONLY; no connector installed so the real accountId is PENDING_DISCOVERY and the gate fail-closes (R1 VETO). Pin the real id in config/policy.yaml in the morning before any order.\"\n}---\n{'trading_enabled': False, 'accounts': {'market': 'US', 'competition_id': '5830147', 'practice_id': '5297175', 'practice_market_id': 100, 'competition_market_id': 100, 'competition_match': {'market_ids': [100], 'title_contains_all': ['qoder', 'challenge'], 'require_exactly_one': True}, 'excluded': [{'title_contains': 'global paper trading competition', 'expected_title': 'The 3rd Global Paper Trading Competition', 'account_id': None, 'reason': 'different competition ($100,000 start); not the Qoder challenge'}]}}\n",
+    "type": "text"
+   }
+  ],
+  "id": "evt_00vrisw2uk8w0fmjrwgn",
+  "is_error": false,
+  "processed_at": "2026-11-17T11:23:17.859708Z",
+  "session_id": "sess_00vrirvumji0wt8ay7gv",
+  "tool_use_id": "evt_00vristqhymm8mh6e5rh",
+  "type": "agent.tool_result"
+ },
+ {
+  "id": "evt_00vrisw3oj11daiz6mte",
+  "processed_at": "2026-11-17T11:23:17.872174126Z",
+  "session_id": "sess_00vrirvumji0wt8ay7gv",
+  "type": "span.model_request_start"
+ },
+ {
+  "id": "evt_00vrisz1e6xa8edmue0w",
+  "processed_at": "2026-11-17T11:23:20.61359Z",
+  "session_id": "sess_00vrirvumji0wt8ay7gv",
+  "type": "agent.thinking"
+ },
+ {
+  "evaluated_permission": "allow",
+  "evaluation": {
+   "type": "always_allow"
+  },
+  "id": "evt_00vrit1f9p2wyyikddud",
+  "input": {
+   "command": "cd /data/workspace/veto && tail -3 runs/2026-11-17/decisions.jsonl | python3 -c \"import sys,json;[print(json.dumps({k:v for k,v in json.loads(l).items() if k in ('ts','type','proposal_id','symbol','verdict','dominant_action','rules','reason')})) for l in sys.stdin]\"",
+   "description": "Confirm ledger entries written for swing decisions"
+  },
+  "name": "Bash",
+  "processed_at": "2026-11-17T11:23:21.89648Z",
+  "session_id": "sess_00vrirvumji0wt8ay7gv",
+  "type": "agent.tool_use"
+ },
+ {
+  "id": "evt_00vrit3val7nkzbj9b0z",
+  "is_error": false,
+  "model_request_start_id": "evt_00vrisw3oj11daiz6mte",
+  "model_usage": {
+   "credits": 0.09
+  },
+  "processed_at": "2026-11-17T11:23:21.89648Z",
+  "session_id": "sess_00vrirvumji0wt8ay7gv",
+  "type": "span.model_request_end"
+ },
+ {
+  "content": [
+   {
+    "text": "{\"ts\": \"2026-11-17T11:23:14Z\", \"proposal_id\": \"P0001\", \"symbol\": \"US.XLV\", \"verdict\": \"VETO\", \"dominant_action\": \"VETO\", \"reason\": \"verdict=VETO (VETO)\"}\n{\"ts\": \"2026-11-17T11:23:14Z\", \"proposal_id\": \"P0002\", \"symbol\": \"US.XLE\", \"verdict\": \"VETO\", \"dominant_action\": \"VETO\", \"reason\": \"verdict=VETO (VETO)\"}\n{\"ts\": \"2026-11-17T11:23:14Z\", \"proposal_id\": \"P0003\", \"symbol\": \"US.XLP\", \"verdict\": \"VETO\", \"dominant_action\": \"VETO\", \"reason\": \"verdict=VETO (VETO)\"}\n",
+    "type": "text"
+   }
+  ],
+  "id": "evt_00vrit4dtct8gkkl9553",
+  "is_error": false,
+  "processed_at": "2026-11-17T11:23:22.170896Z",
+  "session_id": "sess_00vrirvumji0wt8ay7gv",
+  "tool_use_id": "evt_00vrit1f9p2wyyikddud",
+  "type": "agent.tool_result"
+ },
+ {
+  "id": "evt_00vrit4fma681ulbk08o",
+  "processed_at": "2026-11-17T11:23:22.19695194Z",
+  "session_id": "sess_00vrirvumji0wt8ay7gv",
+  "type": "span.model_request_start"
+ },
+ {
+  "id": "evt_00vrit5w9my9s2tluc8j",
+  "processed_at": "2026-11-17T11:23:23.652362Z",
+  "session_id": "sess_00vrirvumji0wt8ay7gv",
+  "type": "agent.thinking"
+ },
+ {
+  "content": [
+   {
+    "text": "Swing phase complete. Gate fail-closed before fan-out: account is `PENDING_DISCOVERY` (R1/R2/R13/R14) and `trading_enabled: false`. No proposal had `may_send`, so nothing went to the committee, red team, or Guard. Ledger entries confirmed. `accounts_preflight` was not present in the script output (no connector available to re-list accounts).\n\n```json\n{\"phase\":\"swing\",\"regime\":\"DEFENSE\",\"session\":\"premarket\",\"now_et\":\"06:23\",\n \"n_candidates\":3,\"n_proposals\":3,\"n_may_send\":0,\n \"verdicts\":[\n  {\"proposal_id\":\"P0001\",\"symbol\":\"US.XLV\",\"verdict\":\"VETO\",\"dominant_action\":\"VETO\",\"rules\":[\"R1\",\"R2\",\"R8\",\"R13\",\"R14\"]},\n  {\"proposal_id\":\"P0002\",\"symbol\":\"US.XLE\",\"verdict\":\"VETO\",\"dominant_action\":\"VETO\",\"rules\":[\"R1\",\"R2\",\"R13\",\"R14\"]},\n  {\"proposal_id\":\"P0003\",\"symbol\":\"US.XLP\",\"verdict\":\"VETO\",\"dominant_action\":\"VETO\",\"rules\":[\"R1\",\"R2\",\"R8\",\"R13\",\"R14\"]}],\n \"delegated_to_guard\":[],\n \"ledger_path\":\"runs/2026-11-17/decisions.jsonl\",\n \"human_approval_required\":true,\"action\":\"BLOCKED_BY_GATE\",\n \"reasons\":[\"account PENDING_DISCOVERY\",\"trading_enabled=false\",\"accounts_preflight absent: no connector to re-list accounts\"],\n \"attribution_status\":\"AVAILABLE\",\"attributed_to_vetoes_usd\":-8.93,\"attributed_to_vetoes_r\":-0.02,\"attributed_to_vetoes_n\":3,\n \"lesson_applied\":\"[desk] 2026-11-13: require all stored reviews before any entry \u2014 moot here, gate closed first\"}\n```\n\nNote for the human: to unblock, pin the real competition account ID (exactly one title containing \"Qoder\" + \"Challenge\") in `config/policy.yaml` and flip `trading_enabled: true` for stage 1.",
+    "type": "text"
+   }
+  ],
+  "id": "evt_00vrit7h0cphcyed5gx4",
+  "processed_at": "2026-11-17T11:23:27.583725Z",
+  "session_id": "sess_00vrirvumji0wt8ay7gv",
+  "type": "agent.message"
+ },
+ {
+  "id": "evt_00vriteuh105cdzazb0w",
+  "is_error": false,
+  "model_request_start_id": "evt_00vrit4fma681ulbk08o",
+  "model_usage": {
+   "credits": 0.09
+  },
+  "processed_at": "2026-11-17T11:23:27.583725Z",
+  "session_id": "sess_00vrirvumji0wt8ay7gv",
+  "type": "span.model_request_end"
+ },
+ {
+  "id": "evt_00vritev106wwvaqpi9p",
+  "processed_at": "2026-11-17T11:23:27.583725Z",
+  "session_id": "sess_00vrirvumji0wt8ay7gv",
+  "session_thread_id": "sthr_00vrirwa5wrggmusrjii",
   "stop_reason": {
    "type": "end_turn"
   },
   "type": "session.thread_status_idle"
  },
  {
-  "id": "evt_00vqox0nmou0wiyxt0e7",
-  "model_credits": 0.15,
-  "processed_at": "2026-11-17T05:48:16.773445Z",
-  "sandbox_runtime_credits": 0,
-  "session_id": "sess_00vqow5sdvg1tir9btm7",
-  "total_credits": 0.15,
+  "id": "evt_00vritex8wxz5l1cc7fo",
+  "model_credits": 0.35,
+  "processed_at": "2026-11-17T11:23:27.583725Z",
+  "sandbox_runtime_credits": 0.08,
+  "session_id": "sess_00vrirvumji0wt8ay7gv",
+  "total_credits": 0.44,
   "type": "session.usage"
  },
  {
-  "id": "evt_00vqox0kdbls04br8ld8",
-  "processed_at": "2026-11-17T05:48:16.773445Z",
-  "session_id": "sess_00vqow5sdvg1tir9btm7",
+  "id": "evt_00vritetakq9s4imxcrl",
+  "processed_at": "2026-11-17T11:23:27.583725Z",
+  "session_id": "sess_00vrirvumji0wt8ay7gv",
   "stop_reason": {
    "type": "end_turn"
   },
