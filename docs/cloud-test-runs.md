@@ -107,3 +107,15 @@ Projection from measured analogues only (runs/cloud/ledger.jsonl):
   each analyst's enabled MCP set equals exactly its lane slice, every other read tool hidden + always_deny
   (qca_payloads.validate + tests/test_qca_payloads.py::test_analyst_tool_lanes_are_disjoint_and_enforced).
 - Additional measured cloud test credits this prompt so far: 0.00 (read-only --verify only); cumulative ledger 14.35 of 150.
+
+## D4 challenger credits (2026-11-17)
+- Challenger = veto-red-team-challenger, GLM-5.3-Flash (gfmodel, price_factor 0.1 — same factor as the
+  champion DeepSeek-Flash dfmodel 0.1, cheapest capable family-distinct option in docs/qca-models.json).
+- Measured challenger credits/day: NOT RUN (cloud stale at 1e95765/v1.1; challenger template 404).
+- Projection (labelled, from measured analogues): ≤1.99/session × ≤6 reviewed intents/day = **≤11.94/day**,
+  already inside the desk-v2 high projection 184.8/day (82% of 225). No budget cut needed.
+- Logging: `python scripts/preclear.py challenge --id <ID> --output '<JSON>'` validates the same fixed
+  contract and appends runs/<date>/challenger.jsonl with decision_effect:false; preclear reviews untouched
+  (tests/test_tournament.py). Scoring: scripts/veto/tournament.py (postmortem hook writes state/tournament.json).
+- Promotion: user-only one-line `tournament.promoted: red_team` in config/policy.yaml swaps champion/challenger
+  models at payload build (families stay distinct, validate still passes); code never writes it (tested).

@@ -198,7 +198,7 @@ def guard_card(orders_path):
     return out
 
 
-def build(runs_root=None, orders_path=None, preclear_dir=None, now=None, allow_network=True):
+def collect(runs_root=None, orders_path=None, preclear_dir=None, now=None, allow_network=True):
     runs_root = Path(runs_root) if runs_root else ROOT / "runs"
     orders_path = Path(orders_path) if orders_path else ROOT / "state" / "orders.json"
     preclear_dir = Path(preclear_dir) if preclear_dir else ROOT / "state" / "preclear"
@@ -217,14 +217,23 @@ def build(runs_root=None, orders_path=None, preclear_dir=None, now=None, allow_n
         positions.extend(rep["shadow_book"]["positions"])
         unmarked += sum(1 for p in rep["shadow_book"]["positions"] if p.get("pnl") is None)
     marked = [p for p in positions if p.get("pnl") is not None]
+    return {"now": now, "dates": dates, "positions": positions, "marked": marked,
+            "unmarked": unmarked, "comm": comm, "rules": rules,
+            "runs_root": runs_root, "orders_path": orders_path}
+
+
+def build(runs_root=None, orders_path=None, preclear_dir=None, now=None, allow_network=True):
+    data = collect(runs_root, orders_path, preclear_dir, now, allow_network)
+    now, dates = data["now"], data["dates"]
+    positions, marked, comm, rules = data["positions"], data["marked"], data["comm"], data["rules"]
     return {
         "generated_at": now.isoformat(timespec="seconds"), "min_n": MIN_N,
         "dates": dates, "shadow_positions": len(positions), "shadow_marked": len(marked),
-        "shadow_unmarked": unmarked,
+        "shadow_unmarked": data["unmarked"],
         "analysts": {role: analyst_card(marked, comm, role) for role in ("chart_analyst", "flow_analyst")},
         "red_team": red_card(marked, comm),
-        "gate": gate_card(positions, rules, runs_root, dates),
-        "guard": guard_card(orders_path),
+        "gate": gate_card(positions, rules, data["runs_root"], dates),
+        "guard": guard_card(data["orders_path"]),
         "note": "Realised R from the shadow book (closed-bar exit model); n<10 is insufficient data, not a finding.",
     }
 

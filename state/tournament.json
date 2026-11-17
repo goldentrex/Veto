@@ -1,0 +1,58 @@
+{
+ "generated_at": "2026-11-17T02:43:43+00:00",
+ "enabled": true,
+ "promoted": null,
+ "shadow_marked": 1,
+ "roles": {
+  "red_team": {
+   "challenger_template": "veto-red-team-challenger",
+   "champion": {
+    "n": 0,
+    "insufficient_data": true,
+    "killed": {
+     "n": 0,
+     "n_with_r": 0,
+     "sum_r": null,
+     "mean_r": null,
+     "pnl": null
+    },
+    "kept": {
+     "n": 0,
+     "n_with_r": 0,
+     "sum_r": null,
+     "mean_r": null,
+     "pnl": null
+    }
+   },
+   "challenger": {
+    "n": 0,
+    "insufficient_data": true,
+    "killed": {
+     "n": 0,
+     "n_with_r": 0,
+     "sum_r": null,
+     "mean_r": null,
+     "pnl": null
+    },
+    "kept": {
+     "n": 0,
+     "n_with_r": 0,
+     "sum_r": null,
+     "mean_r": null,
+     "pnl": null
+    }
+   },
+   "paired": {
+    "n_paired": 0,
+    "n_agree": 0,
+    "n_disagree": 0,
+    "challenger_veto_champion_keep_pnl": 0,
+    "champion_veto_challenger_keep_pnl": 0,
+    "disagreements": []
+   },
+   "noise_statement": "insufficient data: n_paired=0 (<10); any observed difference could be noise and is not a finding",
+   "recommendation": "keep_champion"
+  }
+ },
+ "promotion": "USER-ONLY one-line change: tournament.promoted: <role> in config/policy.yaml; code never promotes and the challenger never affects a decision"
+}

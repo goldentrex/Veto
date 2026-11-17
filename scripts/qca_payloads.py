@@ -99,13 +99,20 @@ def mcp_configs(guard: bool, scope: str | None = None) -> list:
 
 def template(name: str) -> dict:
     spec = AGENTS[name]
+    model = dict(spec["model"])
+    # D4 promotion: user-only one-line change tournament.promoted: red_team swaps the
+    # champion/challenger models (families stay distinct). Code never writes `promoted`.
+    if (POLICY.get("tournament") or {}).get("promoted") == "red_team" and \
+            name in ("veto-red-team", "veto-red-team-challenger"):
+        other = "veto-red-team-challenger" if name == "veto-red-team" else "veto-red-team"
+        model = dict(AGENTS[other]["model"])
     builtin = [{"name": t, "enabled": t not in spec["builtin_off"],
                 "permission_policy": {"type": "always_allow" if t not in spec["builtin_off"] else "always_deny"}}
                for t in BUILTIN]
     body = {
         "name": name,
         "description": spec["description"],
-        "model": spec["model"],
+        "model": model,
         "environment_id": IDS["environment_id"],
         "system": system_prompt(spec.get("prompt_from", name)),
         "max_tool_rounds": spec["rounds"],
@@ -138,9 +145,10 @@ def phase_prompt(phase: str, entry: dict | None = None) -> str:
         pre = ("This is the only ORB fan-out: after the script arms intents, review at most fanout.max_per_day "
                "intents (policy.yaml; highest RVOL first; the review command enforces the cap). For each, have "
                "veto-chart-analyst and veto-flow-analyst review it on their disjoint inputs (they never see each "
-               "other's output), then veto-red-team with the proposal plus both analyst outputs, and log "
-               "veto-red-team-challenger's verdict on the same inputs to runs/<date>/challenger.jsonl "
-               "(challenger never decides). Record each verdict with its full JSON: python3 scripts/preclear.py "
+               "other's output), then veto-red-team with the proposal plus both analyst outputs, and record "
+               "veto-red-team-challenger's verdict on the same inputs with python3 scripts/preclear.py "
+               "challenge --id <ID> --output '<challenger JSON>' (logged to runs/<date>/challenger.jsonl; "
+               "challenger never decides). Record each verdict with its full JSON: python3 scripts/preclear.py "
                "review --id <ID> --by chart_analyst|flow_analyst|red_team --verdict CLEAR|DOWNSIZE|VETO "
                "[--qty N] --output '<reviewer JSON>' --note '...'. The code committee combines them at trigger. ")
     elif phase == "orb":

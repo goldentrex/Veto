@@ -327,6 +327,19 @@ def postmortem_lessons(et_date, dt, allow_network=True):
         return {"error": str(e)[:200]}
 
 
+def postmortem_tournament(dt, allow_network=True):
+    """D4: champion vs challenger on scorecard metrics. Logged/scored only; never promotes."""
+    try:
+        from veto import tournament as vt
+        out = vt.compare(runs_root=ledger.ROOT / "runs", orders_path=ledger.ROOT / "state" / "orders.json",
+                         preclear_dir=ledger.ROOT / "state" / "preclear", now=dt, allow_network=allow_network)
+        (ledger.ROOT / "state" / "tournament.json").write_text(json.dumps(out, indent=1, default=str) + "\n")
+        return {role: {"n_paired": r["paired"]["n_paired"], "recommendation": r["recommendation"]}
+                for role, r in out["roles"].items()}
+    except Exception as e:
+        return {"error": str(e)[:200]}
+
+
 def gate_all(proposals, state, policy, phase, date, dry_run):
     verdicts, decisions = [], []
     cap = (policy.get("fanout") or {}).get("max_per_day")
@@ -703,6 +716,7 @@ def run_phase(args):
     if phase == "postmortem" and not skip_reason:
         extra["scorecards"] = postmortem_scorecards(dt, allow_network=ALLOW_NETWORK and not getattr(args, "offline", False))
         extra["lessons"] = postmortem_lessons(et_date, dt, allow_network=ALLOW_NETWORK and not getattr(args, "offline", False))
+        extra["tournament"] = postmortem_tournament(dt, allow_network=ALLOW_NETWORK and not getattr(args, "offline", False))
 
     if not decisions:
         ledger.append(ledger.decision(phase, action, reason=skip_reason or "no proposals this cycle",

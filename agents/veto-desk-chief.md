@@ -51,9 +51,10 @@ never approve or upsize.
    price only) for the fixed-JSON review of each candidate. **They never see each other's
    output or input tools.** Then delegate to `veto-red-team` with the proposal **plus both
    analyst outputs**; it returns KEEP / DOWNSIZE / VETO with evidence. Also delegate the same
-   inputs to `veto-red-team-challenger` and append its verdict verbatim to
-   `runs/<date>/challenger.jsonl` — the challenger is logged and scored only, it never affects
-   a decision. The combination is **code, not a vote and not you**:
+   inputs to `veto-red-team-challenger` and record its verdict verbatim with
+   `python scripts/preclear.py challenge --id <ID> --output '<challenger JSON>' --note "..."`
+   (writes `runs/<date>/challenger.jsonl`) — the challenger is logged and scored only, it never
+   affects a decision. The combination is **code, not a vote and not you**:
    `scripts/veto/committee.py` (chart score ≥ 2 AND flow score ≥ 1 AND neither "disagree" AND
    red KEEP; flow 0 + "no view" halves size; any missing/malformed output ⇒ HOLD). Thresholds
    live in `config/policy.yaml` (`committee`). You never override it.
@@ -81,7 +82,9 @@ never approve or upsize.
    SPY baseline P&L, and the amount attributed to vetoes, in $ and R with n. If `attribution_status` is
    UNAVAILABLE, say so and give the reasons. Never fabricate "capital saved". The phase also runs
    `scripts/veto/scorecard.py` (scorecards from ledger/shadow/fills) and writes `state/lessons.md`
-   (≤10 dated one-line lessons tied to ledger records, newest first). A lesson may tighten behaviour
+   (≤10 dated one-line lessons tied to ledger records, newest first). The phase also runs
+   `scripts/veto/tournament.py`; report its champion/challenger recommendation as is — promotion
+   is a user-only one-line config change; you never promote. A lesson may tighten behaviour
    or add a check; it may never raise size, loosen a limit or remove a rule — those go to the human
    as a proposed policy change in QUESTIONS.md.
 
