@@ -68,7 +68,9 @@ def adapt_moomoo_candles(payload) -> pd.DataFrame:
 
 def yahoo_symbol(symbol):
     code = str(symbol).upper().split(".", 1)[1] if str(symbol).upper().startswith("US.") else str(symbol).upper()
-    return "^VIX" if code in ("VIX", "^VIX") else code
+    if code in ("VIX", "^VIX"):
+        return "^VIX"
+    return code.replace(".", "-")     # BRK.B -> BRK-B
 
 
 CACHE_TTL_SECONDS = {"5m": 20, "1d": 6 * 3600}

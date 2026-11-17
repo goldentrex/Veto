@@ -10,7 +10,7 @@ python -m pip install -r requirements.txt
 python scripts/risk_gate.py --print-config
 python -m pytest -q
 python scripts/qca_payloads.py --check
-python scripts/cycle.py --phase orb --offline --now 2026-11-17T09:46:00-05:00
+python scripts/cycle.py --phase orb --offline --now 2026-11-17T09:51:00-05:00
 ```
 Expected: v1, trading_enabled=false, both account IDs PENDING_DISCOVERY, no order sent and
 n_may_send=0. pytest may print normal test output; executable desk scripts emit compact JSON.
@@ -20,7 +20,7 @@ reproducible environment; use the documented Python version and verify tests on 
 ## 2. All-phase offline smoke test
 ```bash
 python scripts/cycle.py --phase premarket --offline --now 2026-11-17T09:15:00-05:00
-python scripts/cycle.py --phase orb --offline --now 2026-11-17T09:46:00-05:00
+python scripts/cycle.py --phase orb --offline --now 2026-11-17T09:51:00-05:00
 python scripts/cycle.py --phase monitor --offline --now 2026-11-17T10:00:00-05:00
 python scripts/cycle.py --phase swing --offline --now 2026-11-17T15:30:00-05:00
 python scripts/cycle.py --phase flatten --offline --now 2026-11-17T15:50:00-05:00
@@ -81,7 +81,7 @@ See agents/schedules.md for documented API commands. These are BLOCKED drafts un
 5. Test cloud Python/deps, outbound access and durable state across sessions. Reconcile pending
    orders, full/partial fills, ledger and filled-quantity stops with no assumed empty order book.
 6. Verify loss, earnings, swing and half-day exits plus emergency-order handling; unresolved exit
-   gaps block deployment even if entry tests pass. Verify ORB uses the shipped 09:46 draft for
+   gaps block deployment even if entry tests pass. Verify ORB uses the shipped 09:51 draft for
    the 15-minute fallback and add an independently verified half-day flatten trigger.
 7. Run a tiny approved practice test using its own reviewed procedure, not by switching the gate's
    competition pin. Only one share SPY/QQQ; explicitly approve, verify fills, close/cancel, reconcile.

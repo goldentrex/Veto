@@ -31,28 +31,44 @@ function BookCard({ b }: { b: Book | null }) {
 const SERIES = [
   { key: "veto", name: "VETO book (real fills)", color: "#047857" },
   { key: "shadow", name: "Shadow book (unfiltered, modelled exits)", color: "#7c3aed" },
-  { key: "baseline", name: "SPY buy-and-hold ($100k)", color: "#6b7280" },
+  { key: "baseline", name: "SPY buy-and-hold", color: "#6b7280" },
 ] as const;
 
-function Spark({ pts, k, color }: { pts: CurvePoint[]; k: "veto" | "shadow" | "baseline"; color: string }) {
-  const W = 560, H = 54, P = 2;
+// attribution.CAPITAL: every book starts at $100k, so % = pnl / 1000.
+const START_CAPITAL = 100_000;
+const toPct = (v: number) => (v / START_CAPITAL) * 100;
+
+function CombinedChart({ pts }: { pts: CurvePoint[] }) {
+  const W = 560, H = 120, P = 4;
   const xs = pts.map((_, i) => P + (i * (W - 2 * P)) / Math.max(1, pts.length - 1));
-  const vals = pts.map((p) => p[k]);
-  const real = vals.filter((v): v is number => v != null);
-  if (real.length === 0) return <div className="flex h-[54px] items-center text-[11px] text-gray-400">no real marks</div>;
-  const lo = Math.min(0, ...real), hi = Math.max(0, ...real), span = hi - lo || 1;
+  const all = SERIES.flatMap((s) => pts.map((p) => p[s.key])).filter((v): v is number => v != null).map(toPct);
+  if (all.length === 0) return <div className="flex h-[120px] items-center text-[11px] text-gray-400">no real marks</div>;
+  const lo = Math.min(0, ...all), hi = Math.max(0, ...all), span = hi - lo || 1;
   const y = (v: number) => P + (H - 2 * P) * (1 - (v - lo) / span);
-  const segs: string[] = [];
-  let cur = "";
-  vals.forEach((v, i) => {
-    if (v == null) { if (cur) segs.push(cur); cur = ""; return; }
-    cur += `${cur ? "L" : "M"}${xs[i].toFixed(1)},${y(v).toFixed(1)}`;
-  });
-  if (cur) segs.push(cur);
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="h-[54px] w-full" preserveAspectRatio="none" role="img">
+    <svg viewBox={`0 0 ${W} ${H}`} className="h-[120px] w-full" preserveAspectRatio="none" role="img"
+      aria-label="VETO, shadow and SPY in percent of starting capital">
       <line x1={0} x2={W} y1={y(0)} y2={y(0)} stroke="#d1d5db" strokeDasharray="3 3" strokeWidth={1} />
-      {segs.map((d, i) => <path key={i} d={d} fill="none" stroke={color} strokeWidth={1.5} vectorEffect="non-scaling-stroke" />)}
+      {SERIES.map((s) => {
+        const segs: string[] = [];
+        let cur = "";
+        pts.forEach((p, i) => {
+          const v = p[s.key];
+          if (v == null) { if (cur) segs.push(cur); cur = ""; return; }
+          cur += `${cur ? "L" : "M"}${xs[i].toFixed(1)},${y(toPct(v)).toFixed(1)}`;
+        });
+        if (cur) segs.push(cur);
+        return <path key={s.key} d={segs.join("")} fill="none" stroke={s.color} strokeWidth={1.5} vectorEffect="non-scaling-stroke" />;
+      })}
+      {SERIES.flatMap((s) => pts.map((p, i) => {
+        const v = p[s.key];
+        if (v == null) return null;
+        return (
+          <circle key={`${s.key}-${i}`} cx={xs[i]} cy={y(toPct(v))} r={4} fill="transparent">
+            <title>{`${s.name} · ${p.as_of_et.slice(11)} ET · ${usd(v)} · ${pct(toPct(v), 3)}`}</title>
+          </circle>
+        );
+      }))}
     </svg>
   );
 }
@@ -68,15 +84,20 @@ function Curves({ c }: { c: Cockpit }) {
             <div className="mb-1 flex items-center gap-2 text-[11px]">
               <span className="font-semibold text-gray-800">{cv.date}</span>
               {cv.label && <Chip tone="warn">{cv.label}</Chip>}
-              <span className="text-gray-400">{cv.points.length} marks · {cv.points[0].as_of_et.slice(11)}–{last.as_of_et.slice(11)} ET · each line on its own $ scale, dashed = $0</span>
+              <span className="text-gray-400">{cv.points.length} marks · {cv.points[0].as_of_et.slice(11)}–{last.as_of_et.slice(11)} ET · one axis: % of each book&apos;s $100k start · dashed = 0% · hover for dollars</span>
             </div>
-            {SERIES.map((s) => (
-              <div key={s.key} className="grid grid-cols-[13rem_1fr_5.5rem] items-center gap-2">
-                <span className="truncate text-[11px] text-gray-600"><span className="mr-1 inline-block h-2 w-2 rounded-full" style={{ background: s.color }} />{s.name}</span>
-                <Spark pts={cv.points} k={s.key} color={s.color} />
-                <span className="text-right font-mono text-[11px]">{usd(last[s.key])}</span>
-              </div>
-            ))}
+            <CombinedChart pts={cv.points} />
+            <table className="mt-1 w-full text-[11px]">
+              <tbody>
+                {SERIES.map((s) => (
+                  <tr key={s.key}>
+                    <td className="text-gray-600"><span className="mr-1 inline-block h-2 w-2 rounded-full" style={{ background: s.color }} />{s.name}</td>
+                    <td className="text-right font-mono">{usd(last[s.key])}</td>
+                    <td className="w-20 text-right font-mono text-gray-500">{last[s.key] == null ? "—" : pct(toPct(last[s.key]!), 3)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         );
       })}

@@ -339,7 +339,7 @@ def r9_gross(proposal, state, policy, c):
     if not eq or eq <= 0:
         return _res("R9", False, None, "equity>0", HOLD, "missing equity")
     overnight = bool(proposal.get("hold_overnight", False)) or c["session"] == "afterhours" \
-        or proposal.get("sleeve") in ("C", "core_beta")
+        or proposal.get("sleeve") in ("C", "E", "core_beta")
     cap = cfg["gross_overnight_max_pct"] if overnight else cfg["gross_intraday_max_pct"]
     projected = (c["gross_usd"] + c["notional"]) / eq * 100.0
     if overnight and projected > 100.0 and not cfg.get("margin_overnight_allowed", False):
@@ -503,7 +503,7 @@ def r18_leveraged(proposal, state, policy, c):
     if not c["is_entry"]:
         return _res("R18", True, None, None, PASS, "exit: leveraged n/a")
     if cfg.get("leveraged_inverse_intraday_only", True):
-        if proposal.get("hold_overnight") or proposal.get("sleeve") in ("C", "core_beta") \
+        if proposal.get("hold_overnight") or proposal.get("sleeve") in ("C", "E", "core_beta") \
                 or c["session"] == "afterhours":
             return _res("R18", False, "overnight", "intraday only", VETO, "leveraged/inverse overnight forbidden")
     eq = c["equity"]
@@ -596,7 +596,7 @@ def _downsize_targets(proposal, state, policy, c):
     targets.append(math.floor(max(0.0, avail3) / price))
     # R9
     overnight = bool(proposal.get("hold_overnight", False)) or c["session"] == "afterhours" \
-        or proposal.get("sleeve") in ("C", "core_beta")
+        or proposal.get("sleeve") in ("C", "E", "core_beta")
     cap9 = cfg["R9"]["gross_overnight_max_pct"] if overnight else cfg["R9"]["gross_intraday_max_pct"]
     avail9 = eq * cap9 / 100.0 - c["gross_usd"]
     targets.append(math.floor(max(0.0, avail9) / price))

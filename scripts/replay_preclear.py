@@ -1,4 +1,4 @@
-"""Replay one past session through preclear (09:36) -> orb (09:46) -> stops checks (09:51..10:16).
+"""Replay one past session through preclear (09:36) -> orb (09:51) -> stops checks (09:51..10:16).
 
 Real bars only (yfinance cache / network; no synthetic fallback accepted). All writes are redirected to
 --out (ledger ROOT, preclear doc, order ledger); dry run, nothing is sent. Two variants:
@@ -30,7 +30,7 @@ def _replay_build_state(*a, **k):
     return state, cs
 
 
-TIMES = ["09:36", "09:46", "09:51", "09:56", "10:01", "10:06", "10:11", "10:16"]
+TIMES = ["09:36", "09:51", "09:56", "10:01", "10:06", "10:11", "10:16"]
 
 
 def run_variant(name, date, out, policy_file, account_file):
@@ -39,7 +39,7 @@ def run_variant(name, date, out, policy_file, account_file):
     ledger.ROOT = vdir
     steps = []
     for t in TIMES:
-        phase = "preclear" if t == "09:36" else "orb" if t == "09:46" else "stops"
+        phase = "preclear" if t == "09:36" else "orb" if t == "09:51" else "stops"
         ns = argparse.Namespace(phase=phase, now=f"{date}T{t}:00-05:00", offline=False, dry_run=True,
                                 account_state=str(account_file), policy=str(policy_file), moomoo_dir=None,
                                 reporting=None, day1_end=False, orders=str(vdir / "orders.json"), label="REPLAY")

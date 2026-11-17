@@ -11,7 +11,7 @@ in DEFENSE. Stop distance=max(0.10xATR14, absolute entry-to-range-midpoint dista
 x posture, <=15% name notional, <=4 A positions. No target; intended flatten 15:50 ET.
 
 Resting stops unsupported selects a 15-minute range. Preclear reviews conditional intents at
-09:36; orb at 09:46 waits for a closed breakout bar, first eligible at 09:50 via a later stop check.
+09:36; orb at 09:51 runs after the first post-range bar closes at 09:50.
 Untriggered intents expire at 10:15; trigger-time code re-gates without analyst/red-team fan-out.
 Map marketable_limit to an explicit broker limit price. Five-minute soft stops are not native stops.
 

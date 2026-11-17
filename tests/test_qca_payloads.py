@@ -70,18 +70,22 @@ def test_no_secrets_only_placeholders(built):
 
 def test_schedules_created_manual_then_cron(built):
     sch = built[1]
-    assert set(sch) == {"premarket", "preclear", "orb", "monitor", "swing", "flatten", "postmortem", "stops"}
-    for phase, s in sch.items():
+    assert set(sch) == {"premarket", "preclear", "orb", "monitor", "swing", "flatten",
+                        "flatten-halfday", "postmortem", "stops"}
+    for key, s in sch.items():
         c = s["create"]
-        assert c["trigger_policy"] == {"type": "manual"}, phase
+        assert c["trigger_policy"] == {"type": "manual"}, key
         assert c["execution"]["max_attempts"] in (1, 2)
         assert c["execution"]["max_concurrent_runs"] == 1
         assert c["initial_events"][0]["type"] == "user.message"
-        assert f"--phase {phase}" in c["initial_events"][0]["content"]
+        assert f"--phase {c['metadata']['phase']}" in c["initial_events"][0]["content"]
         tp = s["go_live"]["trigger_policy"]
         assert tp["type"] == "cron" and tp["timezone"] == "America/New_York"
         assert len(tp["expression"].split()) == 5
-        assert tp["expression"].endswith("1-5")
+        if key == "flatten-halfday":
+            assert tp["expression"] == "45 12 27 11 *"
+        else:
+            assert tp["expression"].endswith("1-5")
 
 
 def test_strong_phases_use_strong_template(built):
@@ -93,7 +97,7 @@ def test_strong_phases_use_strong_template(built):
 
 
 def test_orb_waits_for_fifteen_minute_range(built):
-    assert built[1]["orb"]["go_live"]["trigger_policy"]["expression"] == "46 9 * * 1-5"
+    assert built[1]["orb"]["go_live"]["trigger_policy"]["expression"] == "51 9 * * 1-5"
     assert built[1]["preclear"]["go_live"]["trigger_policy"]["expression"] == "36 9 * * 1-5"
 
 

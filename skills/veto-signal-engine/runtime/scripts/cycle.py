@@ -412,12 +412,17 @@ def run_phase(args):
         extra = {"watchlist": universe.get("watchlist_name"), "rvol_baselines_computed": len([v for v in baselines.values() if v]),
                  "regime_inputs_note": "VIX source UNCONFIRMED live; synthetic/offline labelled"}
     elif phase == "preclear":
-        syms = list(dict.fromkeys(U.stock_codes(universe) + ["SPY", "QQQ", "VIX"]))
+        leaders = U.stock_codes(universe)
+        wide = universe.get("groups", {}).get("orb_wide") or leaders
+        regime_syms = list(dict.fromkeys(leaders + ["SPY", "QQQ", "VIX"]))
+        syms = list(dict.fromkeys(wide + regime_syms))
         market = load_market(syms, policy, want_intraday=True, want_daily=True, moomoo_dir=args.moomoo_dir, now=dt)
         market.update({"universe": universe, "universe_meta": umeta, "state": state})
-        state["regime"] = compute_regime(market["daily"], umeta, policy, state)
+        # regime stays on the pre-adoption symbol set so adding ORB candidates cannot move breadth
+        state["regime"] = compute_regime({s: market["daily"][s] for s in regime_syms if s in market["daily"]},
+                                         umeta, policy, state)
         market["state"] = state
-        market["orb_candidates"] = U.stock_codes(universe)
+        market["orb_candidates"] = wide
         proposals += vpre.candidates(market, policy)
         reporting = args.reporting.split(",") if args.reporting else []
         if reporting:
@@ -433,14 +438,27 @@ def run_phase(args):
         if phase == "monitor":
             proposals += sleeve_index_momentum.generate(market, policy)
     elif phase == "swing":
-        syms = U.stock_codes(universe) + ["SPY", "QQQ", "VIX"] + universe.get("groups", {}).get("spdr_sectors", [])
+        e_cfg = policy.get("sleeves", {}).get("E", {})
+        e_syms = e_cfg.get("symbols", []) if e_cfg.get("enabled") and float(e_cfg.get("weight", 0)) > 0 else []
+        syms = U.stock_codes(universe) + ["SPY", "QQQ", "VIX"] + universe.get("groups", {}).get("spdr_sectors", []) + e_syms
         syms = list(dict.fromkeys(syms))
         market = load_market(syms, policy, want_intraday=False, want_daily=True, moomoo_dir=args.moomoo_dir, now=dt)
         market.update({"universe": universe, "universe_meta": umeta, "state": state})
-        state["regime"] = compute_regime(market["daily"], umeta, policy, state)
+        # breadth stays on the pre-E symbol set so the core's ETFs cannot move the regime
+        base_daily = {s: df for s, df in market["daily"].items() if s not in e_syms or s in ("SPY", "QQQ")}
+        state["regime"] = compute_regime(base_daily, umeta, policy, state)
         market["state"] = state
         proposals += sleeve_swing.generate(market, policy)
         proposals += core_beta_proposals(market, policy, state)
+        if e_syms:
+            from veto import sleeve_etf_rs
+            for sym in e_syms:
+                sma = sleeve_etf_rs.sma100(market["daily"].get(sym))
+                if sma is not None:
+                    q = market.setdefault("quotes", {}).setdefault(sym, {})
+                    q["trail_level"] = sma          # close-only E exit level for due_exits
+            proposals += sleeve_etf_rs.generate(market, policy,
+                                                due=sleeve_etf_rs.rebalance_due(book, acct, et_date))
     elif phase == "flatten" and book.intents:
         market = load_market([risk_gate.split_symbol(p.get("symbol"))[1] for p in state["positions"]] or ["SPY"],
                              policy, want_intraday=True, want_daily=False, moomoo_dir=args.moomoo_dir, now=dt)
@@ -450,15 +468,17 @@ def run_phase(args):
         market = load_market([risk_gate.split_symbol(p.get("symbol"))[1] for p in state["positions"]] or ["SPY"],
                              policy, want_intraday=True, want_daily=False, moomoo_dir=args.moomoo_dir, now=dt)
         market["universe_meta"] = umeta
+        scope_all = getattr(args, "flatten_scope", "intraday") == "all"
         for p in state["positions"]:
             code = risk_gate.split_symbol(p.get("symbol"))[1]
-            if p.get("sleeve") in ("A", "B", "D") or p.get("intraday"):
+            if scope_all or p.get("sleeve") in ("A", "B", "D") or p.get("intraday"):
                 q = U.get_quote(market, code)
                 proposals.append(exit_proposal(symbol=code, side="SELL" if float(p.get("qty", 0)) > 0 else "BUY",
                                                qty=abs(int(p.get("qty", 0))), price=q["price"], sleeve=p.get("sleeve", "A"),
                                                quote_ts=q["quote_ts"], account_id=state.get("account_id"),
                                                reason="flat_by_close", session=state["session"]))
-        extra = {"flatten_deadline_et": vcal.flatten_deadline_et(dt, cal, "A")}
+        extra = {"flatten_deadline_et": vcal.flatten_deadline_et(dt, cal, "A"),
+                 "flatten_scope": getattr(args, "flatten_scope", "intraday")}
     elif phase == "stops" and book.intents:
         codes = list(dict.fromkeys([risk_gate.split_symbol(p.get("symbol"))[1] for p in state["positions"]]
                                    + pc_watch)) or ["SPY"]
@@ -541,6 +561,13 @@ def run_phase(args):
     if book.intents and not skip_reason:
         due = vexits.due_exits(book, dt, cal, policy, universe, market.get("quotes", {}), state,
                                account_id=acct, synthetic=synthetic_data)
+        if phase == "flatten" and getattr(args, "flatten_scope", "intraday") == "all":
+            covered = {e["parent_key"] for e in due}
+            for it in book.open_entries(acct):
+                q = book.open_qty(it["key"]) - book.pending_exit_qty(it["key"])
+                if q >= 1 and it["key"] not in covered:
+                    due.append({"parent_key": it["key"], "code": it["code"], "qty": int(q),
+                                "reason": "flatten_all", "priority": 96})
         for e in due:
             parent = book.intents[e["parent_key"]]
             q = U.get_quote(market, e["code"]) if market.get("quotes") or market.get("intraday") else {}
@@ -672,6 +699,8 @@ def main(argv=None):
     ap.add_argument("--accounts", help="premarket: sim_trade_account_list JSON for the accounts preflight")
     ap.add_argument("--broker", help="dir with raw sim_trade_position_list (positions.json) and "
                                      "sim_trade_history_order_list (orders.json): rebuild state from the broker")
+    ap.add_argument("--flatten-scope", choices=["intraday", "all"], default="intraday",
+                    help="flatten phase: intraday sleeves only (15:50) or every position (Nov 27 12:45)")
     ap.add_argument("--quotes", help="raw quote_stock_quote JSON; overrides bar-close quotes")
     ap.add_argument("--label", help="label stored on preclear intents (e.g. REPLAY)")
     ap.add_argument("--preclear-file", help="preclear intents doc (default state/preclear/<et_date>.json)")

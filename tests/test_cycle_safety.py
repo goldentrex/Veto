@@ -86,7 +86,6 @@ def test_calendar_skip_does_not_load_market(tmp_path, monkeypatch, now, reason):
 
 
 def test_market_inputs_exclude_future_and_uncompleted_bars(monkeypatch):
-    now = datetime.fromisoformat("2026-11-17T09:46:00-05:00")
     daily_index = pd.date_range("2026-11-16", periods=3, tz="America/New_York")
     intraday_index = pd.date_range("2026-11-17T09:35:00", periods=4, freq="5min", tz="America/New_York")
     def candles(symbol, interval, *args, **kwargs):
@@ -94,9 +93,16 @@ def test_market_inputs_exclude_future_and_uncompleted_bars(monkeypatch):
         frame = pd.DataFrame({"open": 500., "high": 501., "low": 499., "close": 500., "volume": 1000.}, index=index)
         return frame, {"synthetic": False, "source": "test"}
     monkeypatch.setattr(data, "get_candles", candles)
+    # 09:48: the 09:45-09:50 bar is still forming -> excluded
+    now = datetime.fromisoformat("2026-11-17T09:48:00-05:00")
     market = cycle.load_market(["SPY"], active_policy(), now=now)
     assert list(market["daily"]["SPY"].index) == [daily_index[0]]
     assert list(market["intraday"]["SPY"].index) == list(intraday_index[:2])
+    assert market["quotes"]["SPY"]["quote_ts"] <= now.timestamp()
+    # 09:51 (the orb run): the 09:45-09:50 bar has closed -> included; 09:50 still forming
+    now = datetime.fromisoformat("2026-11-17T09:51:00-05:00")
+    market = cycle.load_market(["SPY"], active_policy(), now=now)
+    assert list(market["intraday"]["SPY"].index) == list(intraday_index[:3])
     assert market["quotes"]["SPY"]["quote_ts"] <= now.timestamp()
 
 
@@ -110,9 +116,9 @@ def test_synthetic_cycle_blocks_even_with_active_policy_and_fresh_proposal(tmp_p
     monkeypatch.setattr(cycle, "load_market", lambda *args, **kwargs: {
         "daily": {}, "intraday": {}, "quotes": {}, "sources": {"real": 0, "synthetic": 1}})
     proposal = base_proposal()
-    proposal["quote_ts"] = datetime.fromisoformat("2026-11-17T09:46:00-05:00").timestamp()
+    proposal["quote_ts"] = datetime.fromisoformat("2026-11-17T09:51:00-05:00").timestamp()
     monkeypatch.setattr(cycle.vpre, "candidates", lambda *args: [proposal])
-    result = cycle.run_phase(args_for("preclear", "2026-11-17T09:46:00-05:00", account_file, policy_file))
+    result = cycle.run_phase(args_for("preclear", "2026-11-17T09:51:00-05:00", account_file, policy_file))
     assert result["n_proposals"] == 1
     assert result["n_may_send"] == 0
     assert result["action"] == "BLOCKED_BY_GATE"

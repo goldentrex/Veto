@@ -1,5 +1,5 @@
 {
- "version": "v1.2",
+ "version": "v1.3",
  "trading_enabled": false,
  "paper_only": true,
  "autonomy_stage": 1,
@@ -60,7 +60,7 @@
  "sleeves": {
   "A": {
    "name": "Opening-range breakout (stocks in play)",
-   "weight": 1.0,
+   "weight": 0.5,
    "enabled": true
   },
   "B": {
@@ -70,7 +70,7 @@
   },
   "C": {
    "name": "Swing trend (2-5 day holds, small)",
-   "weight": 1.0,
+   "weight": 0.5,
    "enabled": true
   },
   "D": {
@@ -80,6 +80,12 @@
   }
  },
  "changelog": [
+  {
+   "version": "v1.3",
+   "date": "2026-11-17",
+   "change": "K1/K2/C decisions: A 1.0->0.5 on the wider S&P100+leaders universe (config/universe.yaml groups.orb_wide, preclear.max_armed 10->20); C 1.0->0.5; new sleeve E (ETF relative-strength core) weight 1.0; ORB live run moved 09:46->09:51 ET so the first post-range bar is closed. R3/R8/R9 unchanged; E is subject to them.",
+   "reason": "Pre-registered addenda docs/protocol-addendum-K1-sleeve-E.md and -K2-sleeve-A-wide.md, each committed before its single run. K2 wide OOS day-clustered: 8 days mean +1.0229R t 0.854 -> 0.5 (trade-level n=15 +0.5456R t 1.376, all shorts). K1 E OOS weekly: n=421 mean +0.065%/wk t 1.32 -> 1.0. C: gap-adjusted fills are now PRIMARY (no resting stops exist; a gap through a soft stop fills at the open): OOS n=423 +0.0497R t 0.865 -> 0.5. This is a deliberate move to the more conservative assumption made after seeing both numbers (stop-fill model gave +0.081R t 1.47 -> 1.0)."
+  },
   {
    "version": "v1.2",
    "date": "2026-11-17",
@@ -205,7 +211,7 @@
    },
    {
     "phase": "orb",
-    "et": "09:46"
+    "et": "09:51"
    },
    {
     "phase": "monitor",
@@ -218,6 +224,10 @@
    {
     "phase": "flatten",
     "et": "15:50"
+   },
+   {
+    "phase": "flatten",
+    "et": "12:45 Nov 27"
    },
    {
     "phase": "postmortem",

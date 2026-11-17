@@ -1,0 +1,22 @@
+{
+ "gate_failed_rule_counts": {
+  "R2": 410,
+  "R8": 1
+ },
+ "by_era": {
+  "pre2010": {
+   "R2": 392
+  },
+  "2010plus": {
+   "R2": 18,
+   "R8": 1
+  }
+ },
+ "gross_pct": {
+  "mean": 32.19,
+  "max": 46.68,
+  "days_over_45": 1004,
+  "days_over_60": 0,
+  "n_days": 6755
+ }
+}

@@ -29,7 +29,7 @@ No live-securities, crypto, futures or excluded Global Paper Trading Competition
 - These are real-data backtests, not proof of an edge or competition performance; D/core_beta frequency is unmeasured.
 
 ## Operational path
-- 09:36 preclear reviews conditional ORB intents; 09:46 orb checks closed bars with no analyst/red-team fan-out.
+- 09:36 preclear reviews conditional ORB intents; 09:51 orb checks closed bars with no analyst/red-team fan-out.
 - The first 09:45–09:50 breakout bar becomes eligible at 09:50; stop checks can trigger it; intents expire at 10:15.
 - R1–R20 gate records every rule, decision and no-action; deterministic caps and posture scale quantity.
 - Reducing exits have priority: only account/asset safety R1 and verified-fill R20 bind; entry kill switches/caps do not strand exits.

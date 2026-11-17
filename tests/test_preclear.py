@@ -1,4 +1,4 @@
-"""H3: pre-cleared ORB intents (09:36 preclear -> 09:46+ closed-bar trigger checks, no fan-out)."""
+"""H3: pre-cleared ORB intents (09:36 preclear -> 09:51+ closed-bar trigger checks, no fan-out)."""
 import argparse
 import copy
 import json
@@ -95,8 +95,8 @@ def test_waits_until_first_post_range_bar_has_closed(policy):
     bars = [BULL_FIRST, (100.9, 101.2, 100.5, 101.1, 900), (101.1, 101.3, 100.8, 101.2, 800),
             (101.2, 102.0, 101.1, 101.9, 900)]
     doc, _ = armed_doc(policy, bars=bars[:1])
-    m = market({"NVDA": frame(bars)}, et("2026-11-17T09:46"))
-    props, ev = vp.step(doc, m, policy, et("2026-11-17T09:46"), m["state"])
+    m = market({"NVDA": frame(bars)}, et("2026-11-17T09:48"))
+    props, ev = vp.step(doc, m, policy, et("2026-11-17T09:48"), m["state"])
     assert props == [] and ev == [] and doc["intents"][0]["status"] == vp.ARMED
     assert doc["intents"][0]["checks"][-1]["result"] == "waiting"
 
@@ -198,7 +198,7 @@ def args_for(phase, now, tmp_path, label=None, pinned=False):
 def test_orb_phase_without_doc_proposes_nothing_and_never_calls_sleeve(tmp_path, monkeypatch):
     monkeypatch.setattr(ledger, "ROOT", tmp_path)
     monkeypatch.setattr(cycle.sleeve_orb, "generate", lambda *a: pytest.fail("orb must not originate"))
-    r = cycle.run_phase(args_for("orb", "2026-11-17T09:46:00-05:00", tmp_path, pinned=True))
+    r = cycle.run_phase(args_for("orb", "2026-11-17T09:51:00-05:00", tmp_path, pinned=True))
     assert r["n_proposals"] == 0 and r["phase"] == "orb"
 
 
@@ -224,10 +224,10 @@ def test_preclear_then_orb_through_cycle(tmp_path, monkeypatch, policy):
     for by in vp.REVIEWERS:
         vp.review(doc, "1117-orb-NVDA", by, "CLEAR")
     vp.save(path, doc)
-    r2 = cycle.run_phase(args_for("orb", "2026-11-17T09:46:00-05:00", tmp_path, pinned=True))
-    assert r2["n_proposals"] == 0 and r2["preclear"]["counts"] == {vp.ARMED: 1}
-    r3 = cycle.run_phase(args_for("stops", "2026-11-17T09:51:00-05:00", tmp_path, pinned=True))
-    assert r3["n_proposals"] == 1 and r3["preclear"]["counts"] == {vp.TRIGGERED: 1}
+    r2 = cycle.run_phase(args_for("orb", "2026-11-17T09:51:00-05:00", tmp_path, pinned=True))
+    assert r2["n_proposals"] == 1 and r2["preclear"]["counts"] == {vp.TRIGGERED: 1}   # 09:45-09:50 bar closed
+    r3 = cycle.run_phase(args_for("stops", "2026-11-17T09:56:00-05:00", tmp_path, pinned=True))
+    assert r3["n_proposals"] == 0 and r3["preclear"]["counts"] == {vp.TRIGGERED: 1}   # one hand-off per intent
     rows = ledger.read(date="2026-11-17")
     assert any(x["action"] == "PRECLEAR_TRIGGERED" for x in rows)
     assert cycle._fanouts_used("2026-11-17") == 0           # dry-run / disabled: nothing sendable, nothing counted

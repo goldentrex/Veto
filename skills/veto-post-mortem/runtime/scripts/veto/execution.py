@@ -195,11 +195,11 @@ class Ledger:
                 and (account_id is None or it["account_id"] == str(account_id)) and self.open_qty(it["key"]) > 0]
 
     def soft_stops(self, account_id=None):
-        """Soft stops sized to FILLED, not-yet-exited qty."""
+        """Soft stops sized to FILLED, not-yet-exited qty. Sleeve E's stop is close-only (SMA100)."""
         out = []
         for it in self.open_entries(account_id):
             q = self.open_qty(it["key"]) - self.pending_exit_qty(it["key"])
-            if q > 0 and it.get("stop_price"):
+            if q > 0 and it.get("stop_price") and it["sleeve"] != "E":
                 out.append({"symbol": f"US.{it['code']}", "side": it["side"], "qty": q,
                             "stop_price": it["stop_price"], "sleeve": it["sleeve"], "parent_key": it["key"]})
         return out

@@ -192,10 +192,10 @@ def test_weight_half_halves_qty():
     assert U.weighted_qty(7, {"weight": 1.0}) == 7
 
 
-def test_policy_v12_weights():
+def test_policy_v13_weights():
     s = POLICY["sleeves"]
-    assert POLICY["version"] == "v1.2"
-    assert (s["A"]["weight"], s["B"]["weight"], s["C"]["weight"], s["D"]["weight"]) == (1.0, 0.0, 1.0, 1.0)
+    assert POLICY["version"] == "v1.3"
+    assert (s["A"]["weight"], s["B"]["weight"], s["C"]["weight"], s["D"]["weight"], s["E"]["weight"]) == (0.5, 0.0, 0.5, 1.0, 1.0)
 
 
 def test_swing_phase_loads_vix(tmp_path, monkeypatch):
@@ -280,7 +280,7 @@ def test_cycle_orb_blocks_unpinned(tmp_path, monkeypatch):
     import cycle
     monkeypatch.setattr(ledger, "ROOT", tmp_path)
     args = cycle.argparse.Namespace(phase="orb", account_state=str(ROOT / "state" / "account.json"),
-                                    policy=str(ROOT / "config" / "policy.yaml"), now="2026-11-17T09:46:00-05:00",
+                                    policy=str(ROOT / "config" / "policy.yaml"), now="2026-11-17T09:51:00-05:00",
                                     moomoo_dir=None, reporting=None, day1_end=False, offline=True, dry_run=True)
     out = cycle.run_phase(args)
     assert out["n_may_send"] == 0

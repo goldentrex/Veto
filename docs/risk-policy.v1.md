@@ -57,7 +57,7 @@ R11 and R12 simultaneous half-size constraints bind by minimum, not compounded q
 ## v1.2 signal, recovery and sentinel contract
 - Frozen weight rule exp>0/t≥1 →1; exp>0/t<1 →0.5; exp≤0 →0; A=1.0, B=0, C=1.0, D=1 unchanged/untested.
 - Sleeve quantity is floor(qty × weight); the rule does not increase a small quantity to one share.
-- Preclear reviews conditional ORB entries at 09:36; orb 09:46 and later stop checks use closed bars only,
+- Preclear reviews conditional ORB entries at 09:36; orb 09:51 and later stop checks use closed bars only,
   with first post-range bar eligible 09:50, expiry 10:15 and no analyst/red-team fan-out at the trigger.
 - Triggered entries are re-gated; preclear is not execution permission. Six/day proposal fan-out cap
   needs a shared persisted ledger and is not an enforced platform credit cap.

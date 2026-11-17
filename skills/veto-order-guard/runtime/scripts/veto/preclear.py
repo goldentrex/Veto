@@ -1,7 +1,7 @@
 """Pre-cleared ORB entries.
 
 09:36 `preclear`: candidates, trigger levels, size and stop are fixed while the analyst and red team
-review them; the gate rules on each conditional proposal. 09:46 `orb` and the 5-min checks until the
+review them; the gate rules on each conditional proposal. 09:51 `orb` and the 5-min checks until the
 expiry only test closed bars against those levels: no LLM call. Untriggered intents expire with a reason.
 
 Trigger rule (backtest-faithful, docs/backtest-protocol.md): with soft stops the opening range is 15 min,

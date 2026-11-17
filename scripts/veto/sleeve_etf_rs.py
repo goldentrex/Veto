@@ -27,6 +27,11 @@ def targets(daily: dict, asof, equity: float, cfg: dict) -> dict | None:
     min_hist = int(cfg.get("min_history_days", 253))
     top_n = int(cfg.get("top_n", 3))
     asof_ts = pd.Timestamp(asof)
+    tz = next((f.index.tz for f in daily.values() if f is not None and len(f) and f.index.tz is not None), None)
+    if tz is not None and asof_ts.tzinfo is None:
+        asof_ts = asof_ts.tz_localize(tz)
+    elif tz is None and asof_ts.tzinfo is not None:
+        asof_ts = asof_ts.tz_localize(None)
     rows = {}
     for sym in cfg.get("symbols", SYMBOLS):
         df = daily.get(sym)

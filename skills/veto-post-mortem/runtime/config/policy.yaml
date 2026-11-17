@@ -1,10 +1,14 @@
-# VETO policy — version v1.2
+# VETO policy — version v1.3
 # Every threshold from WINNING_PLAN.md sections 3.2-3.4. Deterministic gate reads this file.
 # Code computes; LLMs judge. Judgment may only veto/downsize, never upsize.
 # Ships with trading_enabled=false and stop_orders_supported=false (CONFIRMED: market+limit only).
 
-version: "v1.2"
+version: "v1.3"
 changelog:
+  - version: "v1.3"
+    date: "2026-11-17"
+    change: "K1/K2/C decisions: A 1.0->0.5 on the wider S&P100+leaders universe (config/universe.yaml groups.orb_wide, preclear.max_armed 10->20); C 1.0->0.5; new sleeve E (ETF relative-strength core) weight 1.0; ORB live run moved 09:46->09:51 ET so the first post-range bar is closed. R3/R8/R9 unchanged; E is subject to them."
+    reason: "Pre-registered addenda docs/protocol-addendum-K1-sleeve-E.md and -K2-sleeve-A-wide.md, each committed before its single run. K2 wide OOS day-clustered: 8 days mean +1.0229R t 0.854 -> 0.5 (trade-level n=15 +0.5456R t 1.376, all shorts). K1 E OOS weekly: n=421 mean +0.065%/wk t 1.32 -> 1.0. C: gap-adjusted fills are now PRIMARY (no resting stops exist; a gap through a soft stop fills at the open): OOS n=423 +0.0497R t 0.865 -> 0.5. This is a deliberate move to the more conservative assumption made after seeing both numbers (stop-fill model gave +0.081R t 1.47 -> 1.0)."
   - version: "v1.2"
     date: "2026-11-17"
     change: "Weights by the pre-registered rule (docs/backtest-protocol.md, commit 734d4e3): A 1.0 (unchanged), B 0.0 (unchanged), C 0.0->1.0, D 1.0 (not backtestable). Weight now scales qty (floor(qty*weight)). Swing phase now loads VIX so the regime can reach FULL."
@@ -190,7 +194,7 @@ sleeves:
   A:
     name: "Opening-range breakout (stocks in play)"
     enabled: true
-    weight: 1.0                 # v1.2: OOS +2.348R t 2.52, n=4 (one day)
+    weight: 0.5                 # v1.3 K2: wide-universe OOS day-clustered t 0.854 (8 days), trade t 1.376 n=15
     intraday: true
     rvol_min: 1.5
     rvol_baseline_days: 14
@@ -198,7 +202,7 @@ sleeves:
     opening_range_minutes: 5    # 15 when stop_orders_supported=false (see fallback)
     fallback_when_no_stops:
       opening_range_minutes: 15
-      entry_check_et: "09:46"
+      entry_check_et: "09:51"
       entry_order: "marketable_limit"
       stop_poll_minutes: 5
     entry_limit_beyond_pct: 0.1
@@ -233,7 +237,7 @@ sleeves:
   C:
     name: "Swing trend (2-5 day holds, small)"
     enabled: true
-    weight: 1.0                 # v1.2: OOS +0.081R t 1.47, n=423 (daily, 2021-10..2026-11)
+    weight: 0.5                 # v1.3: gap-adjusted fills PRIMARY, OOS +0.0497R t 0.865 n=423; deliberate conservative choice after seeing stop-fill +0.081R t 1.47
     intraday: false
     hold_days: [2, 5]
     only_in_posture: "FULL"
@@ -272,6 +276,25 @@ sleeves:
     gap_down_no_longs_semi: true
     gap_down_shorts_only_in_defense: true
     applies_to_any_universe_name_reporting: true
+  E:
+    name: "ETF relative-strength core (weekly rank, vol-targeted)"
+    enabled: true
+    weight: 1.0                 # v1.3 K1: OOS weekly n=421 mean +0.065%/wk t 1.32 (corrected harness, see addendum)
+    intraday: false
+    symbols: ["SPY", "QQQ", "IWM", "XLK", "XLF", "XLE", "XLV", "XLY", "XLP", "XLI",
+              "XLU", "XLB", "XLC", "XLRE", "TLT", "GLD"]
+    top_n: 3
+    trend_sma_days: 100         # hold only above own SMA100; close-only exit below it
+    vol_days: 20
+    min_history_days: 253
+    target_vol_annual: 0.05     # scale basket to 5% annualised vol
+    max_per_etf_pct: 20.0
+    max_total_pct: 45.0
+    rebalance_band_pct: 1.0     # skip resizes < 1% of equity; entries/full exits always trade
+    score_weights: {R12: 0.3, R6: 0.3, R3: 0.2, R1: 0.2}   # months of 21 sessions
+    rebalance: "first live session, then first session of each ISO week at 15:30 ET (swing phase)"
+    stop_mode: "close_only"     # stop_price = SMA100; not polled as an intraday stop
+    close_all_by: "2026-11-25T15:45:00-05:00"   # like C; excluded from the 15:50 intraday flatten
   core_beta:
     enabled: true
     only_in_posture: "FULL"
@@ -330,11 +353,11 @@ baselines:
 # Jev / fastjudge (WINNING_PLAN 6). Thresholds live here; veto/downsize only.
 # ---------------------------------------------------------------------------
 preclear:
-  # 09:36 conditional ORB intents (scripts/veto/preclear.py); 09:46 orb + stops runs check closed bars only.
+  # 09:36 conditional ORB intents (scripts/veto/preclear.py); 09:51 orb + stops runs check closed bars only.
   expiry_et: "10:15"          # ARMED intents not triggered by then are logged EXPIRED
   require_review: true        # analyst + red_team verdicts must be recorded before a trigger is handed on
   trigger_mode: "first_bar"   # backtest-faithful: only the first 5-min bar after the 15-min range counts
-  max_armed: 10               # sleeve A top_n applies among actual breakouts, so more names are armed
+  max_armed: 20               # v1.3 K2: wider orb_wide universe; top_n still applies among actual breakouts
 
 fanout:
   max_per_day: 6   # analyst/red-team fan-outs per trading day; excess entries HOLD; precleared triggers do not count

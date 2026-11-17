@@ -25,14 +25,14 @@
 |---|---|---|---|
 | premarket | `15 9 * * 1-5` | chief | account discovery, fresh data, regime |
 | preclear | `36 9 * * 1-5` | chief | conditional SPY/QQQ review; analyst + red team |
-| orb | `46 9 * * 1-5` | lite | closed-bar trigger check; no research fan-out |
+| orb | `51 9 * * 1-5` | lite | closed-bar trigger check; no research fan-out |
 | monitor | `0,30 10-15 * * 1-5` | lite | monitoring and eligible proposals |
 | stops | `*/5 9-15 * * 1-5` | lite | first ORB trigger at 09:50; reducing exits/soft stops |
 | swing | `30 15 * * 1-5` | chief | research only; no swing practice overnight position |
 | flatten | `50 15 * * 1-5` | lite | A/D close at 15:50; stops at 15:55 close B |
 | postmortem | `10 16 * * 1-5` | lite | verify flat/CLEAN and export ledger/attribution |
 - These are proposals only; no trigger was changed, and only the user may enable cron.
-- ORB 09:46 cannot use the still-forming 09:45–09:50 breakout bar; keep the first eligible 09:50 stop check.
+- ORB 09:51 runs after the 09:45–09:50 breakout bar has closed.
 - Full-session cadence is not safe unchanged on Nov 27; user must provide an independent 12:45 flatten and stop supervision before the 13:00 close.
 
 ## Credits (projection, not a new measurement)

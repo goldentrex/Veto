@@ -3,44 +3,44 @@
     {
       "name": "veto-regime-radar",
       "file": "veto-regime-radar.zip",
-      "bytes": 88658,
-      "sha256": "7ca5393f8d48688a75198af8c08b48cef951f263b1e1c0c7913fa7ef8dff09f8",
-      "members": 31
+      "bytes": 94052,
+      "sha256": "f0e13f97e59f03d096dafee429386780e4ca92501f03c3d4148973ad2dfac177",
+      "members": 32
     },
     {
       "name": "veto-signal-engine",
       "file": "veto-signal-engine.zip",
-      "bytes": 88832,
-      "sha256": "302112f23eeb30be62a1878f28695feeff14504bb8e5e1d2beeafd91f9a3463d",
-      "members": 31
+      "bytes": 94227,
+      "sha256": "7aed43f7426d04b531f52951d55e11081526fba631b4e10691d9e626ace0d476",
+      "members": 32
     },
     {
       "name": "veto-red-team-checklist",
       "file": "veto-red-team-checklist.zip",
-      "bytes": 14077,
-      "sha256": "62cd97e5dd0ae15413709d01901e253450fc0b90a357e08aba45410fcdd8fa8f",
+      "bytes": 14968,
+      "sha256": "988da5533ee04027804542a9c5d3dcf77ce2d4633fcb998e443441affa7e07f9",
       "members": 6
     },
     {
       "name": "veto-risk-gate",
       "file": "veto-risk-gate.zip",
-      "bytes": 16528,
-      "sha256": "3d8a439ca9cb735fe69fe72d14abc1c041aba3c791a8035ce9864083b189b82c",
+      "bytes": 17424,
+      "sha256": "4b1569766dd50e63001349d8c2d5aa1e6ac52031961d55ce7c056a5b56bb3828",
       "members": 4
     },
     {
       "name": "veto-order-guard",
       "file": "veto-order-guard.zip",
-      "bytes": 88980,
-      "sha256": "89a409baa7ba8b65dafa1d8dced805e4297a3ac3a75a26f3d47313f54a0911eb",
-      "members": 31
+      "bytes": 94372,
+      "sha256": "822023a8f8d2d8e26a9416f2677303dbcd8221ba5a30505a841eb6825f0ccc03",
+      "members": 32
     },
     {
       "name": "veto-post-mortem",
       "file": "veto-post-mortem.zip",
-      "bytes": 88672,
-      "sha256": "2a9dcfb2b2b3b0a1e09aa98bc79eb0a813e3626151b738f437c562a39f8e1401",
-      "members": 31
+      "bytes": 94064,
+      "sha256": "9d45d571c7da030ed1bb3360835e0fc84b6873b0519f6c3d892efc8846d55cba",
+      "members": 32
     }
   ],
   "official_status": "BLOCKED_BY_WORKSPACE_DOWNLOAD_POLICY",

@@ -95,10 +95,13 @@ schedule:
     - {phase: "premarket",  cron: "15 9 * * 1-5",  et: "09:15", model_tier: "strong",   timeout_ms: 600000}
     # preclear: analyst + red-team review conditional ORB intents; orb only checks closed bars (no fan-out)
     - {phase: "preclear",   cron: "36 9 * * 1-5",  et: "09:36", model_tier: "strong",   timeout_ms: 600000}
-    - {phase: "orb",        cron: "46 9 * * 1-5",  et: "09:46", model_tier: "cheap",    timeout_ms: 300000}
+    - {phase: "orb",        cron: "51 9 * * 1-5",  et: "09:51", model_tier: "cheap",    timeout_ms: 300000}
     - {phase: "monitor",    cron: "0,30 10-15 * * 1-5", et: ":00/:30 10:00-15:30", model_tier: "cheapest", timeout_ms: 300000}
     - {phase: "swing",      cron: "30 15 * * 1-5", et: "15:30", model_tier: "strong",   timeout_ms: 600000}
     - {phase: "flatten",    cron: "50 15 * * 1-5", et: "15:50", model_tier: "cheap",    timeout_ms: 300000}
+    # K5: dedicated half-day flatten, Nov 27 12:45 ET. Broker state only (--broker), scope all
+    # (swing sleeves C/E/core_beta included; the 15:50 flatten never runs on the half day).
+    - {phase: "flatten", name: "flatten-halfday", cron: "45 12 27 11 *", et: "12:45 Nov 27", model_tier: "cheap", timeout_ms: 300000, flatten_scope: "all", broker_state: true}
     - {phase: "postmortem", cron: "10 16 * * 1-5", et: "16:10", model_tier: "cheap",    timeout_ms: 300000}
     # stop_orders_supported=false -> add a stops phase every 5 min (script exits w/o LLM unless a stop hits)
     - {phase: "stops",      cron: "*/5 9-15 * * 1-5", et: "every 5min 09:00-15:55", model_tier: "cheapest", timeout_ms: 120000, session_gated: true}

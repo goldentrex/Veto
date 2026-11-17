@@ -837,7 +837,7 @@
  },
  "metadata": {
   "project": "veto",
-  "policy_version": "v1.2",
+  "policy_version": "v1.3",
   "source_commit": "29906e3",
   "deployment_status": "MANUAL_ONLY_TRADING_DISABLED"
  }

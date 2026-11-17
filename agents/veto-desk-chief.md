@@ -49,7 +49,7 @@ never approve or upsize.
      trigger, limit, size, stop, expiry 10:15). Have analyst and red team review each ARMED intent and
      record every verdict: `python scripts/preclear.py review --id <ID> --by analyst|red_team
      --verdict CLEAR|DOWNSIZE|VETO [--qty N] --note "..."`. Reviews may only veto or downsize.
-   - **At `orb` (09:46) and in `stops` runs: no analyst or red-team call.** The script checks the
+   - **At `orb` (09:51) and in `stops` runs: no analyst or red-team call.** The script checks the
      intents on closed bars; only TRIGGERED intents with `may_send` go to the Guard. Untriggered
      intents are logged EXPIRED with the reason. Do not re-review or re-size a triggered intent.
 3. **Gate.** Pass EVERY surviving proposal through `scripts/risk_gate.py` (R1–R20). Keep the
@@ -67,7 +67,7 @@ never approve or upsize.
 
 ### JSON output contract (print exactly this shape, compact)
 ```json
-{"phase":"orb","regime":"CAUTIOUS","session":"regular","now_et":"09:46",
+{"phase":"orb","regime":"CAUTIOUS","session":"regular","now_et":"09:51",
  "n_candidates":4,"n_proposals":3,"n_may_send":0,
  "verdicts":[{"proposal_id":"...","verdict":"VETO","dominant_action":"VETO","rules":["R1","R15"]}],
  "delegated_to_guard":[],"ledger_path":"runs/2026-11-17/decisions.jsonl",

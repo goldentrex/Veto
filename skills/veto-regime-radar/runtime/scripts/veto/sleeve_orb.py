@@ -1,6 +1,6 @@
 """Sleeve A — Opening-range breakout on high-RVOL stocks "in play" (Zarattini/Barbon/Aziz 2024).
 
-09:35/09:46 ET: RVOL = first-5-min volume / 14-day avg first-5-min volume; keep top 4 with
+09:35/09:51 ET: RVOL = first-5-min volume / 14-day avg first-5-min volume; keep top 4 with
 RVOL >= 1.5 and an opening candle in the trade direction. Long on a break of the opening-range
 high; shorts mirror, ONLY in DEFENSE. Stop = 10% of ATR14 floored at the OR-midpoint distance.
 No profit target (let winners run to the 15:50 flat). Resting stops unsupported -> 15-min range

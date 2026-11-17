@@ -55,7 +55,7 @@ The fan-out cap is enforced in `scripts/cycle.py:gate_all` (`fanout.max_per_day:
 ## H3 preclear/orb split (2026-11-17)
 
 - New phase `preclear` 09:36 ET on veto-desk-chief (strong): the only ORB fan-out; analyst + red team review all armed intents in one cycle.
-- `orb` 09:46 moves to veto-desk-chief-lite (cheap): code checks closed bars only, no analyst/red-team call.
+- `orb` 09:51 (moved from 09:46) moves to veto-desk-chief-lite (cheap): code checks closed bars only, no analyst/red-team call.
 - Triggered precleared entries do not count toward `fanout.max_per_day`; the conditional proposals at preclear do.
 - Schedule is now 18 non-stops cycles/day (premarket, preclear, orb, 12 monitor, swing, flatten, postmortem).
 

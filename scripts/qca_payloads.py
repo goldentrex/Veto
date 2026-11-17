@@ -112,8 +112,9 @@ def template(name: str) -> dict:
     return body
 
 
-def phase_prompt(phase: str) -> str:
-    pre, acct = "", ""
+def phase_prompt(phase: str, entry: dict | None = None) -> str:
+    entry = entry or {}
+    pre, acct, extra = "", "", ""
     if phase == "premarket":
         pre = ("First call mcp__Moomoo__sim_trade_account_list and write its raw JSON result to "
                "/tmp/accounts.json (accounts preflight; never pin or trade an account from it). ")
@@ -125,9 +126,17 @@ def phase_prompt(phase: str) -> str:
     elif phase == "orb":
         pre = ("No analyst or red-team call in this phase: the script checks pre-cleared intents on closed bars; "
                "hand only TRIGGERED intents with may_send to veto-guard. ")
+    if entry.get("broker_state"):
+        pre = ("Work from broker state alone: call mcp__Moomoo__sim_trade_position_list and "
+               "mcp__Moomoo__sim_trade_history_order_list and write their raw JSON results to "
+               "state/broker/positions.json and state/broker/orders.json (mkdir -p state/broker first). "
+               "Do not read any other local state. ")
+        extra = " --broker state/broker"
+    if entry.get("flatten_scope") == "all":
+        extra += " --flatten-scope all"
     return (f"VETO scheduled phase: {phase}. Follow your system prompt. {pre}Start with: "
             f"{BOOTSTRAP} && cd /data/workspace/veto && python3 scripts/cycle.py --phase {phase} "
-            f"--account-state state/account.json{acct}. The script refuses on holidays and outside the "
+            f"--account-state state/account.json{acct}{extra}. The script refuses on holidays and outside the "
             f"competition window; if it prints NO_ACTION, stop there, but always report "
             f"accounts_preflight when present. Print compact JSON only.")
 
@@ -137,14 +146,15 @@ def schedules(cal: dict) -> dict:
     out = {}
     for p in sch["phases"]:
         phase = p["phase"]
+        key = p.get("name", phase)
         tmpl = TIER_TEMPLATE[p["model_tier"]]
         cron = {"type": "cron", "expression": p["cron"], "timezone": sch["timezone"]}
         create = {
             "identity_id": IDS["identity_id"],
             "template_id": _id("templates", tmpl),
-            "name": f"veto-{phase}",
-            "description": f"VETO {phase} phase ({p['et']} ET, Mon-Fri)",
-            "initial_events": [{"type": "user.message", "content": phase_prompt(phase)}],
+            "name": f"veto-{key}",
+            "description": f"VETO {key} phase ({p['et']} ET, Mon-Fri)",
+            "initial_events": [{"type": "user.message", "content": phase_prompt(phase, p)}],
             "trigger_policy": {"type": "manual"},
             "execution": {"session_mode": "new_session", "max_concurrent_runs": 1,
                           "max_attempts": 1, "timeout_ms": p["timeout_ms"]},
@@ -152,7 +162,7 @@ def schedules(cal: dict) -> dict:
             "metadata": {"project": "veto", "phase": phase, "model_tier": p["model_tier"],
                          "live_cron": p["cron"], "delete_after": sch["delete_schedules_after"]},
         }
-        out[phase] = {"create": create, "go_live": {"trigger_policy": cron}, "template": tmpl}
+        out[key] = {"create": create, "go_live": {"trigger_policy": cron}, "template": tmpl}
     return out
 
 

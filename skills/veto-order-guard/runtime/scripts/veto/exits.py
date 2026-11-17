@@ -10,7 +10,7 @@ from datetime import datetime, date, time, timedelta
 from veto import calendar as vcal
 
 INTRADAY_SLEEVES = ("A", "B", "D")
-SWING_SLEEVES = ("C", "core_beta")
+SWING_SLEEVES = ("C", "E", "core_beta")
 
 
 def _hm(s):
@@ -76,13 +76,19 @@ def due_exits(ledger, now, cal, policy, universe, quotes, state, account_id=None
             cutoff = flat.get("sleeve_B", "15:55") if sleeve == "B" else flat.get("sleeve_A", "15:50")
             if hm >= _hm(cutoff):
                 add(it, q, f"intraday_flatten_{cutoff.replace(':', '')}", 80)
-        if sleeve in SWING_SLEEVES and now_et >= swing_close:
-            add(it, q, "swing_closeout_nov25", 80)
+        if sleeve in SWING_SLEEVES:
+            sc = _ts_et(sleeves.get(sleeve, {}).get("close_all_by") or swing_close)
+            if now_et >= sc:
+                add(it, q, "swing_closeout_nov25", 80)
         if synthetic or px is None:
             continue
         stop = it.get("stop_price")
-        if stop is not None and ((long_ and px <= stop) or (not long_ and px >= stop)):
-            add(it, q, "soft_stop", 70)
+        if sleeve != "E" and stop is not None and ((long_ and px <= stop) or (not long_ and px >= stop)):
+            add(it, q, "soft_stop", 70)   # E's stop is the SMA100: close-only, never intraday
+        if sleeve == "E":
+            sma = quote.get("trail_level")
+            if sma is not None and px < sma:
+                add(it, q, "E_below_sma100", 60)
         if sleeve == "C":
             cfg = sleeves.get("C", {})
             entry_ts = it.get("created_ts")

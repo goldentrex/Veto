@@ -33,7 +33,7 @@
 ## One operational cycle
 1. Re-list/pin only by the account rule; reconcile cash, positions and order history, recover remarks, identify unmanaged exposure.
 2. 09:36 preclear arms conditional entries with analyst/red-team reviews, exact quantity/limit/stop and 10:15 expiry.
-3. 09:46 orb and later stop checks use closed 5-minute bars only; first post-range bar closes 09:50; no new research fan-out at trigger.
+3. 09:51 orb and later stop checks use closed 5-minute bars only; first post-range bar closes 09:50; no new research fan-out at trigger.
 4. Re-gate the exact triggered order; caps, sentinel and reconciliation can veto it even after preclear.
 5. Human approves; Guard alone submits eligible paper order; acknowledgements remain pending until verified fills.
 6. Update filled-quantity stops and reconciliation; compute priority reducing exits; mark the three books and append every decision.

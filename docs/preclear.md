@@ -2,7 +2,7 @@
 
 - 09:36 ET `preclear` (strong tier): `scripts/veto/preclear.py:candidates` arms conditional ORB intents; the gate rules on each; analyst + red team record verdicts with `scripts/preclear.py review`.
 - Intent fields: id `MMDD-orb-CODE`, side, trigger (provisional OR high/low), limit, qty (gate adjusted_qty), stop, expiry 10:15, rvol, atr14.
-- 09:46 ET `orb` (lite tier) and the 5-min `stops` runs: `preclear.step` checks closed bars only; no analyst/red-team call; sleeve_orb no longer originates at orb.
+- 09:51 ET `orb` (lite tier) and the 5-min `stops` runs: `preclear.step` checks closed bars only; no analyst/red-team call; sleeve_orb no longer originates at orb.
 - Trigger rule = backtest rule: first 5-min bar after the 15-min range (09:45 bar, closed 09:50) must close beyond max/min(trigger, final OR high/low).
 - No breakout on that bar → EXPIRED with bar time, close and level; still ARMED at 10:15 → EXPIRED "not triggered by 10:15 ET expiry".
 - On trigger: stop never looser than precleared, qty never larger, marketable limit = breakout close ±0.1 %; top_n applied among breakouts by RVOL.
