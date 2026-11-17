@@ -80,3 +80,14 @@ Global Paper Trading Competition account; risk_tier switches are user-only. SGT 
   intraday flat 15:50; carry into C only if close in top quartile (0.25). FOMC minutes 14:00 ET Wed (R13 gate).
 - Cloud state: reuse_session PERSISTS (tested); preclear→orb hand-off needs reuse_session or the git sync
   (docs/qca-notes.md T3) before any cron. All schedules remain manual until then.
+
+## Stage 2 — exception-only oversight (implemented 2026-11-17; enable only after a clean stage-1 day)
+- YOU flip `autonomy_stage: 2` in config/policy.yaml (user-only, like trading_enabled), then re-run
+  `--apply` + `--verify`. Guard order tools become always_allow; the deterministic gate R1–R20 stays the
+  only authority (LLMs still never upsize). Stage 1 payloads require always_ask; validation fail-closes
+  on any other stage value.
+- Humans see exceptions only: every live VETO/DOWNSIZE (blocked exits = severity high) and reconcile
+  hold appends to runs/<ET date>/notifications.jsonl + rolling state/notifications.json (newest 50).
+  Guard also logs via `python3 scripts/notify.py --kind ... ` per its prompt. Silent when
+  trading_enabled=false, so shadow/rehearsal logs stay clean.
+- Review: `cat state/notifications.json` or the day's notifications.jsonl; postmortem covers the rest.

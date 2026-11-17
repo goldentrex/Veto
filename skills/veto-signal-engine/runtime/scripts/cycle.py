@@ -34,6 +34,7 @@ from veto.proposals import exit_proposal, build_proposal  # noqa: E402
 from veto import execution, exits as vexits         # noqa: E402
 from veto import preclear as vpre                   # noqa: E402
 from veto import committee as vcommittee            # noqa: E402
+import notify                                       # noqa: E402
 
 PHASES = ["premarket", "preclear", "orb", "monitor", "swing", "flatten", "postmortem", "stops"]
 ALLOW_NETWORK = True   # set False by --offline for a reproducible synthetic dry run
@@ -408,6 +409,12 @@ def gate_all(proposals, state, policy, phase, date, dry_run):
                                                                           "conditional": bool((p.get("meta") or {}).get("conditional")),
                                                                           "now_ts": state.get("now_ts"),
                                                                           "risk_verdict": v}))
+        if policy.get("trading_enabled") and v["verdict"] in ("VETO", "DOWNSIZE"):
+            notify.exception(v["verdict"], phase=phase, symbol=v["symbol"], proposal_id=v["proposal_id"],
+                             rule_ids=failed, reason=v["no_send_reason"],
+                             severity="high" if not v.get("is_entry") else "warn", date=date,
+                             extra={"original_qty": v["original_qty"], "adjusted_qty": v["adjusted_qty"],
+                                    "sleeve": p.get("sleeve")})
         if (p.get("meta") or {}).get("conditional") or not v.get("is_entry"):
             continue                          # exits are not shadow trades; conditionals shadow on (would-)trigger
         shadow.shadow_append({"proposal_id": p["proposal_id"], "symbol": p["symbol"], "side": p["side"],
@@ -465,6 +472,10 @@ def run_phase(args):
         state["positions"] += [{"symbol": f"US.{u['symbol']}", "qty": u["qty"], "sleeve": "manual",
                                 "intraday": False, "unmanaged": True} for u in recovery["reconcile"]["unmanaged"]]
         state["reconcile_hold"] = recovery["reconcile"]["hold_new_entries"]
+        if recovery["reconcile"]["hold_new_entries"] and policy.get("trading_enabled"):
+            notify.exception("RECONCILE", phase=args.phase, severity="high", date=et_date,
+                             reason="hold_new_entries: broker state vs ledger mismatch",
+                             extra={"unmanaged": len(recovery["reconcile"]["unmanaged"])})
     else:
         recon = json.loads(recon_path.read_text()) if recon_path.exists() else None
         if recon and recon.get("account_id") == acct and recon.get("hold_new_entries"):

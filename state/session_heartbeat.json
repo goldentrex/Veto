@@ -1,23 +1,27 @@
 {
- "pid": 35089,
+ "pid": 40203,
  "mode": "shadow",
  "label": "SHADOW",
- "status": "STOPPED",
- "started_ts": 1794889643.345066,
- "updated_ts": 1794889675.831994,
- "now_utc": "2026-11-17T04:27:55Z",
- "now_et": "2026-11-16 23:27:55",
- "et_date": "2026-11-16",
+ "status": "EXITED",
+ "started_ts": 1794917218.874103,
+ "updated_ts": 1794917281.6587589,
+ "now_utc": "2026-11-17T12:08:01Z",
+ "now_et": "2026-11-17 07:08:01",
+ "et_date": "2026-11-17",
  "cycles": 1,
  "errors": 0,
  "last_tick": {
   "phase": "stops",
-  "et": "23:27",
-  "ts": 1794889643.3789692
+  "et": "07:06",
+  "ts": 1794917218.9172008
  },
  "last_action": "NO_ACTION",
- "next_tick": null,
+ "next_tick": {
+  "phase": "stops",
+  "et": "09:00"
+ },
  "credits": 0,
  "dry_clock": false,
+ "practice_size": null,
  "note": "local runner: no MCP, no LLM, zero credits"
 }

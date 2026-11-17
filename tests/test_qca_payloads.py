@@ -149,3 +149,50 @@ def test_deny_list_on_every_template(built):
 def test_cheapest_capable_for_chief_and_guard(built):
     for name in ("veto-desk-chief", "veto-guard"):
         assert built[0][name]["model"]["id"] == "qfmodel"
+
+
+def _guard_order_cfg(templates):
+    mcp = next(x for x in templates["veto-guard"]["tools"] if x["type"] == "mcp_toolset")
+    return {c["name"]: c for c in mcp["configs"] if c["name"] in qp.ORDER_TOOLS}
+
+
+def test_stage2_guard_auto_allow_and_validates(monkeypatch):
+    monkeypatch.setitem(qp.POLICY, "autonomy_stage", 2)
+    templates, _, errs = qp.build(write=False)
+    assert errs == []
+    for tool, c in _guard_order_cfg(templates).items():
+        assert c["enabled"] and c["permission_policy"]["type"] == "always_allow", tool
+    assert templates["veto-guard"]["metadata"]["autonomy_stage"] == 2
+    # non-guard templates keep order tools hidden+denied in stage 2
+    for name, t in templates.items():
+        if name == "veto-guard":
+            continue
+        cfg = {c["name"]: c for c in next(x for x in t["tools"] if x["type"] == "mcp_toolset")["configs"]}
+        for tool in qp.ORDER_TOOLS:
+            assert not cfg[tool]["enabled"] and cfg[tool]["permission_policy"]["type"] == "always_deny"
+
+
+def test_stage2_rejects_always_ask_guard(monkeypatch):
+    monkeypatch.setitem(qp.POLICY, "autonomy_stage", 2)
+    templates, _, _ = qp.build(write=False)
+    catalog = json.loads((qp.ROOT / "docs" / "qca-models.json").read_text())
+    for c in _guard_order_cfg(templates).values():
+        c["permission_policy"]["type"] = "always_ask"
+    errs = qp.validate(templates, catalog)
+    assert any("stage 2" in e and "always_allow" in e for e in errs)
+
+
+def test_stage1_rejects_always_allow_guard(built):
+    import copy
+    templates = copy.deepcopy(built[0])
+    catalog = json.loads((qp.ROOT / "docs" / "qca-models.json").read_text())
+    for c in _guard_order_cfg(templates).values():
+        c["permission_policy"]["type"] = "always_allow"
+    errs = qp.validate(templates, catalog)
+    assert any("stage 1" in e and "always_ask" in e for e in errs)
+
+
+def test_unknown_stage_fail_closed(monkeypatch):
+    monkeypatch.setitem(qp.POLICY, "autonomy_stage", 3)
+    _, _, errs = qp.build(write=False)
+    assert any("autonomy_stage must be 1 or 2" in e for e in errs)

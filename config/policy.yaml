@@ -25,7 +25,7 @@ changelog:
     date: "2026-11-16"
     change: "Initial policy from WINNING_PLAN.md 3.2-3.4."
 trading_enabled: false            # NEVER true during the overnight build; stage-1 human approval
-autonomy_stage: 1                 # 1 = human approves every order
+autonomy_stage: 1                 # 1 = human approves every order; 2 = gate-clean orders auto-submit, exceptions notified (user-only flip, after a clean stage-1 session)
 stop_orders_supported: false      # CONFIRMED live 2026-11-16: sim_trade_input_order allows only 1=Limit, 3=Market
 stop_poll_interval_minutes: 5     # soft stops polled by the `stops` phase
 paper_only: true

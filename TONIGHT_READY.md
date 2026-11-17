@@ -10,7 +10,8 @@ Credits: **42.02 of 150** cumulative. All schedules manual; trading_enabled fals
 
 Broker path: moomoo MCP re-authorized ~19:10 SGT. Practice probe PASS on 5297175: 1-share SPY@650 +
 QQQ@580 limits placed (3379732/3379733), status 2, remarks verbatim, cancelled → status 5 in ~30 s,
-flat reconcile, cash unchanged. Audit: runs/2026-11-17/rehearsal.jsonl. Suite: **537 passed**.
+flat reconcile, cash unchanged. Audit: runs/2026-11-17/rehearsal.jsonl. Suite: **549 passed**
+(incl. stage-2 exception-only oversight: implemented, tested, OFF until user flips autonomy_stage).
 
 Modes: C READY. B READY (release applied; local B1 needs only the bridge task). A NOT TONIGHT:
 Tuesday is observe-only by plan; stage-1 half-size go-live is Wed Nov 18 after the gates below.

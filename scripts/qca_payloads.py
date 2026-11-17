@@ -65,7 +65,7 @@ AGENTS = {
     "veto-guard": {"model": {"id": "qfmodel", "effort": "medium"}, "rounds": 30,
                    "builtin_off": ["WebFetch", "WebSearch"], "guard": True,
                    "skills": ["veto-risk-gate", "veto-order-guard"],
-                   "description": "VETO Guard: sole execution path; never originates trades; human approves every order (stage 1)."},
+                   "description": "VETO Guard: sole execution path; never originates trades; approval follows autonomy_stage (1=human approves every order, 2=gate-clean auto-submit with exception notifications)."},
 }
 ROSTER = ["veto-chart-analyst", "veto-flow-analyst", "veto-red-team", "veto-red-team-challenger", "veto-guard"]
 TIER_TEMPLATE = {"strong": "veto-desk-chief", "cheap": "veto-desk-chief-lite", "cheapest": "veto-desk-chief-lite"}
@@ -92,7 +92,10 @@ def mcp_configs(guard: bool, scope: str | None = None) -> list:
     ask = {"enabled": True, "permission_policy": {"type": "always_ask"}}
     granted = {"chart": CHART_TOOLS, "flow": FLOW_TOOLS}.get(scope, READ_TOOLS)
     out = [{"name": t, **(allow if t in granted else deny)} for t in READ_TOOLS]
-    out += [{"name": t, **(ask if guard else deny)} for t in ORDER_TOOLS]
+    # Stage 1: human approves every order. Stage 2: gate-clean orders auto-submit; the
+    # deterministic gate stays the only authority and exceptions go to scripts/notify.py.
+    order_policy = ask if int(POLICY.get("autonomy_stage", 1)) == 1 else allow
+    out += [{"name": t, **(order_policy if guard else deny)} for t in ORDER_TOOLS]
     out += [{"name": t, **deny} for t in DENY_TOOLS]
     return out
 
@@ -126,6 +129,7 @@ def template(name: str) -> dict:
         "files": {SRC["id"]: {"enabled": True}},
         "environment_variables": {"VETO_TRADING_ENABLED": "false"},
         "metadata": {"project": "veto", "policy_version": POLICY.get("version"), "source_commit": SRC["commit"],
+                     "autonomy_stage": int(POLICY.get("autonomy_stage", 1)),
                      "deployment_status": "MANUAL_ONLY_TRADING_DISABLED"},
     }
     if spec.get("coordinator"):
@@ -197,6 +201,10 @@ def schedules(cal: dict) -> dict:
 def validate(templates: dict, catalog: dict) -> list:
     models = {m["id"]: m for m in catalog["models"]}
     errs = []
+    stage = int(POLICY.get("autonomy_stage", 1))
+    if stage not in (1, 2):
+        errs.append(f"policy: autonomy_stage must be 1 or 2, got {stage}")
+    guard_order_policy = "always_ask" if stage == 1 else "always_allow"
     for name, t in templates.items():
         m = t["model"]
         if m["id"] not in models:
@@ -211,8 +219,8 @@ def validate(templates: dict, catalog: dict) -> list:
             if c["name"] in DENY_TOOLS and (c["enabled"] or c["permission_policy"]["type"] != "always_deny"):
                 errs.append(f"{name}: {c['name']} must be hidden+denied")
             if c["name"] in ORDER_TOOLS:
-                if name == "veto-guard" and c["permission_policy"]["type"] != "always_ask":
-                    errs.append(f"guard: {c['name']} must be always_ask in stage 1")
+                if name == "veto-guard" and (not c["enabled"] or c["permission_policy"]["type"] != guard_order_policy):
+                    errs.append(f"guard: {c['name']} must be enabled+{guard_order_policy} in stage {stage}")
                 if name != "veto-guard" and (c["enabled"] or c["permission_policy"]["type"] != "always_deny"):
                     errs.append(f"{name}: order tool {c['name']} must be hidden+denied")
         if len(t["system"]) > 100000:

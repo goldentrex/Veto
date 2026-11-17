@@ -6,7 +6,7 @@
  "initial_events": [
   {
    "type": "user.message",
-   "content": "VETO scheduled phase: swing. Follow your system prompt. Start with: [ -f /data/workspace/veto/scripts/cycle.py ] || (mkdir -p /data/workspace/veto && base64 -d /data/workspace/veto-src-af769c7.b64.txt | tar xz -C /data/workspace/veto) && cd /data/workspace/veto && python3 scripts/cycle.py --phase swing --account-state state/account.json. The script refuses on holidays and outside the competition window; if it prints NO_ACTION, stop there, but always report accounts_preflight when present. Print compact JSON only."
+   "content": "VETO scheduled phase: swing. Follow your system prompt. Start with: [ -f /data/workspace/veto/scripts/cycle.py ] || (mkdir -p /data/workspace/veto && base64 -d /data/workspace/veto-src-2cbd874458dd25e3.b64.txt | tar xz -C /data/workspace/veto) && cd /data/workspace/veto && python3 scripts/cycle.py --phase swing --account-state state/account.json. The script refuses on holidays and outside the competition window; if it prints NO_ACTION, stop there, but always report accounts_preflight when present. Print compact JSON only."
   }
  ],
  "trigger_policy": {
