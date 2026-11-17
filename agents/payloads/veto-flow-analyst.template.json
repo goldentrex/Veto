@@ -839,7 +839,7 @@
   "project": "veto",
   "policy_version": "v1.4",
   "source_commit": "6c74540",
-  "autonomy_stage": 1,
+  "autonomy_stage": "1",
   "deployment_status": "MANUAL_ONLY_TRADING_DISABLED"
  }
 }

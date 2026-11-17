@@ -131,7 +131,7 @@ def template(name: str) -> dict:
         "files": {SRC["id"]: {"enabled": True}},
         "environment_variables": {"VETO_TRADING_ENABLED": str(bool(POLICY.get("trading_enabled"))).lower()},
         "metadata": {"project": "veto", "policy_version": POLICY.get("version"), "source_commit": SRC["commit"],
-                     "autonomy_stage": int(POLICY.get("autonomy_stage", 1)),
+                     "autonomy_stage": str(int(POLICY.get("autonomy_stage", 1))),
                      "deployment_status": "MANUAL_STAGE1" if POLICY.get("trading_enabled") else "MANUAL_ONLY_TRADING_DISABLED"},
     }
     if spec.get("coordinator"):

@@ -192,3 +192,11 @@ Projection from measured analogues only (runs/cloud/ledger.jsonl):
 
 - Cumulative measured test credits: 42.02. All schedules manual; trading_enabled false; every always_ask confirmation denied.
 - Lesson visibility: PASS (sandbox sha256 vs released state/lessons.md, content 2cbd874458dd25e3).
+
+## Release 03b5d81f92c6e74d (commit ca6a1af, informational; scripts/qca_release.py --apply, 2026-11-17T17:10:22+00:00)
+
+- BLOCKED at template_update veto-desk-chief; no alternate route attempted; remaining ops not run.
+| label | status | duration | credits | denied asks |
+|---|---|---|---|---|
+
+- Cumulative measured test credits: 42.02. All schedules manual; trading_enabled false; release-test always_ask confirmations denied.

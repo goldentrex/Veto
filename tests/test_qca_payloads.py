@@ -162,7 +162,8 @@ def test_stage2_guard_auto_allow_and_validates(monkeypatch):
     assert errs == []
     for tool, c in _guard_order_cfg(templates).items():
         assert c["enabled"] and c["permission_policy"]["type"] == "always_allow", tool
-    assert templates["veto-guard"]["metadata"]["autonomy_stage"] == 2
+    assert templates["veto-guard"]["metadata"]["autonomy_stage"] == "2"
+    assert all(isinstance(v, str) or v is None for v in templates["veto-guard"]["metadata"].values())
     # non-guard templates keep order tools hidden+denied in stage 2
     for name, t in templates.items():
         if name == "veto-guard":
