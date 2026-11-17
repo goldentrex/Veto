@@ -1,0 +1,1655 @@
+{
+ "date": "2026-11-13",
+ "label": "REPLAY",
+ "stand_in_reviews": true,
+ "note": "Deterministic labelled stand-in reviewer outputs exercise the committee; not LLM judgments and not strategy results. Dry run; nothing sent.",
+ "variants": [
+  {
+   "variant": "committee",
+   "steps": [
+    {
+     "now_et": "08:30",
+     "phase": "premarket",
+     "action": "NO_ACTION",
+     "n_proposals": 0,
+     "synthetic_data": false,
+     "verdicts": [],
+     "preclear": null
+    },
+    {
+     "now_et": "09:36",
+     "phase": "preclear",
+     "action": "PRECLEARED",
+     "n_proposals": 9,
+     "synthetic_data": false,
+     "verdicts": [
+      {
+       "symbol": "US.BNY",
+       "side": "SELL",
+       "verdict": "APPROVE",
+       "adjusted_qty": 17,
+       "may_send": false,
+       "no_send_reason": "trading_enabled=false (kill switch)",
+       "failed_rules": [],
+       "precleared": false,
+       "conditional": true
+      },
+      {
+       "symbol": "US.SO",
+       "side": "SELL",
+       "verdict": "APPROVE",
+       "adjusted_qty": 43,
+       "may_send": false,
+       "no_send_reason": "trading_enabled=false (kill switch)",
+       "failed_rules": [],
+       "precleared": false,
+       "conditional": true
+      },
+      {
+       "symbol": "US.ACN",
+       "side": "SELL",
+       "verdict": "APPROVE",
+       "adjusted_qty": 4,
+       "may_send": false,
+       "no_send_reason": "trading_enabled=false (kill switch)",
+       "failed_rules": [],
+       "precleared": false,
+       "conditional": true
+      },
+      {
+       "symbol": "US.C",
+       "side": "SELL",
+       "verdict": "APPROVE",
+       "adjusted_qty": 16,
+       "may_send": false,
+       "no_send_reason": "trading_enabled=false (kill switch)",
+       "failed_rules": [],
+       "precleared": false,
+       "conditional": true
+      },
+      {
+       "symbol": "US.CSCO",
+       "side": "SELL",
+       "verdict": "APPROVE",
+       "adjusted_qty": 8,
+       "may_send": false,
+       "no_send_reason": "trading_enabled=false (kill switch)",
+       "failed_rules": [],
+       "precleared": false,
+       "conditional": true
+      },
+      {
+       "symbol": "US.IBM",
+       "side": "SELL",
+       "verdict": "APPROVE",
+       "adjusted_qty": 8,
+       "may_send": false,
+       "no_send_reason": "trading_enabled=false (kill switch)",
+       "failed_rules": [],
+       "precleared": false,
+       "conditional": true
+      },
+      {
+       "symbol": "US.SCHW",
+       "side": "SELL",
+       "verdict": "APPROVE",
+       "adjusted_qty": 11,
+       "may_send": false,
+       "no_send_reason": "trading_enabled=false (kill switch)",
+       "failed_rules": [],
+       "precleared": false,
+       "conditional": true
+      },
+      {
+       "symbol": "US.LOW",
+       "side": "SELL",
+       "verdict": "APPROVE",
+       "adjusted_qty": 6,
+       "may_send": false,
+       "no_send_reason": "trading_enabled=false (kill switch)",
+       "failed_rules": [],
+       "precleared": false,
+       "conditional": true
+      },
+      {
+       "symbol": "US.NVDA",
+       "side": "SELL",
+       "verdict": "APPROVE",
+       "adjusted_qty": 3,
+       "may_send": false,
+       "no_send_reason": "trading_enabled=false (kill switch)",
+       "failed_rules": [],
+       "precleared": false,
+       "conditional": true
+      }
+     ],
+     "preclear": {
+      "date": "2026-11-13",
+      "label": "REPLAY",
+      "counts": {
+       "ARMED": 9
+      },
+      "intents": [
+       {
+        "id": "1113-orb-BNY",
+        "side": "SELL",
+        "trigger": 153.19,
+        "limit": 153.04,
+        "qty": 17,
+        "stop": 153.63,
+        "status": "ARMED",
+        "reason": null,
+        "would_trigger": null,
+        "handed": null
+       },
+       {
+        "id": "1113-orb-SO",
+        "side": "SELL",
+        "trigger": 92.18,
+        "limit": 92.09,
+        "qty": 43,
+        "stop": 92.36,
+        "status": "ARMED",
+        "reason": null,
+        "would_trigger": null,
+        "handed": null
+       },
+       {
+        "id": "1113-orb-ACN",
+        "side": "SELL",
+        "trigger": 249.0,
+        "limit": 248.75,
+        "qty": 4,
+        "stop": 250.71,
+        "status": "ARMED",
+        "reason": null,
+        "would_trigger": null,
+        "handed": null
+       },
+       {
+        "id": "1113-orb-C",
+        "side": "SELL",
+        "trigger": 124.55,
+        "limit": 124.43,
+        "qty": 16,
+        "stop": 125.02,
+        "status": "ARMED",
+        "reason": null,
+        "would_trigger": null,
+        "handed": null
+       },
+       {
+        "id": "1113-orb-CSCO",
+        "side": "SELL",
+        "trigger": 98.95,
+        "limit": 98.85,
+        "qty": 8,
+        "stop": 99.85,
+        "status": "ARMED",
+        "reason": null,
+        "would_trigger": null,
+        "handed": null
+       },
+       {
+        "id": "1113-orb-IBM",
+        "side": "SELL",
+        "trigger": 245.2,
+        "limit": 244.95,
+        "qty": 8,
+        "stop": 246.1,
+        "status": "ARMED",
+        "reason": null,
+        "would_trigger": null,
+        "handed": null
+       },
+       {
+        "id": "1113-orb-SCHW",
+        "side": "SELL",
+        "trigger": 89.77,
+        "limit": 89.68,
+        "qty": 11,
+        "stop": 90.42,
+        "status": "ARMED",
+        "reason": null,
+        "would_trigger": null,
+        "handed": null
+       },
+       {
+        "id": "1113-orb-LOW",
+        "side": "SELL",
+        "trigger": 223.62,
+        "limit": 223.4,
+        "qty": 6,
+        "stop": 224.76,
+        "status": "ARMED",
+        "reason": null,
+        "would_trigger": null,
+        "handed": null
+       },
+       {
+        "id": "1113-orb-NVDA",
+        "side": "SELL",
+        "trigger": 165.38,
+        "limit": 165.21,
+        "qty": 3,
+        "stop": 167.69,
+        "status": "ARMED",
+        "reason": null,
+        "would_trigger": null,
+        "handed": null
+       }
+      ]
+     }
+    },
+    {
+     "now_et": "09:51",
+     "phase": "orb",
+     "action": "NO_ACTION",
+     "n_proposals": 0,
+     "synthetic_data": false,
+     "verdicts": [],
+     "preclear": {
+      "date": "2026-11-13",
+      "label": "REPLAY",
+      "counts": {
+       "ARMED": 6,
+       "VETOED": 2,
+       "EXPIRED": 1
+      },
+      "intents": [
+       {
+        "id": "1113-orb-BNY",
+        "side": "SELL",
+        "trigger": 153.19,
+        "limit": 153.04,
+        "qty": 17,
+        "stop": 153.63,
+        "status": "ARMED",
+        "reason": null,
+        "would_trigger": null,
+        "handed": null
+       },
+       {
+        "id": "1113-orb-SO",
+        "side": "SELL",
+        "trigger": 92.18,
+        "limit": 92.09,
+        "qty": 43,
+        "stop": 92.36,
+        "status": "ARMED",
+        "reason": null,
+        "would_trigger": null,
+        "handed": null
+       },
+       {
+        "id": "1113-orb-ACN",
+        "side": "SELL",
+        "trigger": 249.0,
+        "limit": 248.75,
+        "qty": 4,
+        "stop": 250.71,
+        "status": "VETOED",
+        "reason": "red_team VETO: REPLAY stand-in, not an LLM review",
+        "would_trigger": null,
+        "handed": null
+       },
+       {
+        "id": "1113-orb-C",
+        "side": "SELL",
+        "trigger": 124.55,
+        "limit": 124.43,
+        "qty": 16,
+        "stop": 125.02,
+        "status": "ARMED",
+        "reason": null,
+        "would_trigger": null,
+        "handed": null
+       },
+       {
+        "id": "1113-orb-CSCO",
+        "side": "SELL",
+        "trigger": 98.95,
+        "limit": 98.85,
+        "qty": 8,
+        "stop": 99.85,
+        "status": "ARMED",
+        "reason": null,
+        "would_trigger": null,
+        "handed": null
+       },
+       {
+        "id": "1113-orb-IBM",
+        "side": "SELL",
+        "trigger": 245.2,
+        "limit": 244.95,
+        "qty": 8,
+        "stop": 246.1,
+        "status": "VETOED",
+        "reason": "red_team VETO: REPLAY stand-in, not an LLM review",
+        "would_trigger": null,
+        "handed": null
+       },
+       {
+        "id": "1113-orb-SCHW",
+        "side": "SELL",
+        "trigger": 89.77,
+        "limit": 89.68,
+        "qty": 11,
+        "stop": 90.42,
+        "status": "ARMED",
+        "reason": null,
+        "would_trigger": null,
+        "handed": null
+       },
+       {
+        "id": "1113-orb-LOW",
+        "side": "SELL",
+        "trigger": 223.62,
+        "limit": 223.4,
+        "qty": 6,
+        "stop": 224.76,
+        "status": "ARMED",
+        "reason": null,
+        "would_trigger": null,
+        "handed": null
+       },
+       {
+        "id": "1113-orb-NVDA",
+        "side": "SELL",
+        "trigger": 165.38,
+        "limit": 165.21,
+        "qty": 3,
+        "stop": 167.69,
+        "status": "EXPIRED",
+        "reason": "first bar after the opening range (09:45) closed 162.28500366210938 vs level 162.19: no breakout",
+        "would_trigger": null,
+        "handed": null
+       }
+      ]
+     }
+    },
+    {
+     "now_et": "09:56",
+     "phase": "stops",
+     "action": "BLOCKED_BY_GATE",
+     "n_proposals": 3,
+     "synthetic_data": false,
+     "verdicts": [
+      {
+       "symbol": "US.BNY",
+       "side": "SELL",
+       "verdict": "APPROVE",
+       "adjusted_qty": 8,
+       "may_send": false,
+       "no_send_reason": "trading_enabled=false (kill switch)",
+       "failed_rules": [],
+       "precleared": true,
+       "conditional": false
+      },
+      {
+       "symbol": "US.C",
+       "side": "SELL",
+       "verdict": "APPROVE",
+       "adjusted_qty": 11,
+       "may_send": false,
+       "no_send_reason": "trading_enabled=false (kill switch)",
+       "failed_rules": [],
+       "precleared": true,
+       "conditional": false
+      },
+      {
+       "symbol": "US.CSCO",
+       "side": "SELL",
+       "verdict": "VETO",
+       "adjusted_qty": 1,
+       "may_send": false,
+       "no_send_reason": "verdict=VETO (SKIP)",
+       "failed_rules": [
+        "R19"
+       ],
+       "precleared": true,
+       "conditional": false
+      }
+     ],
+     "preclear": {
+      "date": "2026-11-13",
+      "label": "REPLAY",
+      "counts": {
+       "TRIGGERED": 3,
+       "EXPIRED": 4,
+       "VETOED": 2
+      },
+      "intents": [
+       {
+        "id": "1113-orb-BNY",
+        "side": "SELL",
+        "trigger": 153.19,
+        "limit": 153.04,
+        "qty": 17,
+        "stop": 153.63,
+        "status": "TRIGGERED",
+        "reason": null,
+        "would_trigger": null,
+        "handed": true
+       },
+       {
+        "id": "1113-orb-SO",
+        "side": "SELL",
+        "trigger": 92.18,
+        "limit": 92.09,
+        "qty": 43,
+        "stop": 92.36,
+        "status": "EXPIRED",
+        "reason": "first bar after the opening range (09:45) closed 92.55999755859375 vs level 92.179: no breakout",
+        "would_trigger": null,
+        "handed": null
+       },
+       {
+        "id": "1113-orb-ACN",
+        "side": "SELL",
+        "trigger": 249.0,
+        "limit": 248.75,
+        "qty": 4,
+        "stop": 250.71,
+        "status": "VETOED",
+        "reason": "red_team VETO: REPLAY stand-in, not an LLM review",
+        "would_trigger": false,
+        "handed": null
+       },
+       {
+        "id": "1113-orb-C",
+        "side": "SELL",
+        "trigger": 124.55,
+        "limit": 124.43,
+        "qty": 16,
+        "stop": 125.02,
+        "status": "TRIGGERED",
+        "reason": null,
+        "would_trigger": null,
+        "handed": true
+       },
+       {
+        "id": "1113-orb-CSCO",
+        "side": "SELL",
+        "trigger": 98.95,
+        "limit": 98.85,
+        "qty": 8,
+        "stop": 99.85,
+        "status": "TRIGGERED",
+        "reason": null,
+        "would_trigger": null,
+        "handed": true
+       },
+       {
+        "id": "1113-orb-IBM",
+        "side": "SELL",
+        "trigger": 245.2,
+        "limit": 244.95,
+        "qty": 8,
+        "stop": 246.1,
+        "status": "VETOED",
+        "reason": "red_team VETO: REPLAY stand-in, not an LLM review",
+        "would_trigger": false,
+        "handed": null
+       },
+       {
+        "id": "1113-orb-SCHW",
+        "side": "SELL",
+        "trigger": 89.77,
+        "limit": 89.68,
+        "qty": 11,
+        "stop": 90.42,
+        "status": "EXPIRED",
+        "reason": "first bar after the opening range (09:45) closed 90.6449966430664 vs level 89.755: no breakout",
+        "would_trigger": null,
+        "handed": null
+       },
+       {
+        "id": "1113-orb-LOW",
+        "side": "SELL",
+        "trigger": 223.62,
+        "limit": 223.4,
+        "qty": 6,
+        "stop": 224.76,
+        "status": "EXPIRED",
+        "reason": "first bar after the opening range (09:45) closed 225.85000610351562 vs level 223.62: no breakout",
+        "would_trigger": null,
+        "handed": null
+       },
+       {
+        "id": "1113-orb-NVDA",
+        "side": "SELL",
+        "trigger": 165.38,
+        "limit": 165.21,
+        "qty": 3,
+        "stop": 167.69,
+        "status": "EXPIRED",
+        "reason": "first bar after the opening range (09:45) closed 162.28500366210938 vs level 162.19: no breakout",
+        "would_trigger": null,
+        "handed": null
+       }
+      ]
+     }
+    },
+    {
+     "now_et": "10:01",
+     "phase": "stops",
+     "action": "NO_ACTION",
+     "n_proposals": 0,
+     "synthetic_data": false,
+     "verdicts": [],
+     "preclear": {
+      "date": "2026-11-13",
+      "label": "REPLAY",
+      "counts": {
+       "TRIGGERED": 3,
+       "EXPIRED": 4,
+       "VETOED": 2
+      },
+      "intents": [
+       {
+        "id": "1113-orb-BNY",
+        "side": "SELL",
+        "trigger": 153.19,
+        "limit": 153.04,
+        "qty": 17,
+        "stop": 153.63,
+        "status": "TRIGGERED",
+        "reason": null,
+        "would_trigger": null,
+        "handed": true
+       },
+       {
+        "id": "1113-orb-SO",
+        "side": "SELL",
+        "trigger": 92.18,
+        "limit": 92.09,
+        "qty": 43,
+        "stop": 92.36,
+        "status": "EXPIRED",
+        "reason": "first bar after the opening range (09:45) closed 92.55999755859375 vs level 92.179: no breakout",
+        "would_trigger": null,
+        "handed": null
+       },
+       {
+        "id": "1113-orb-ACN",
+        "side": "SELL",
+        "trigger": 249.0,
+        "limit": 248.75,
+        "qty": 4,
+        "stop": 250.71,
+        "status": "VETOED",
+        "reason": "red_team VETO: REPLAY stand-in, not an LLM review",
+        "would_trigger": false,
+        "handed": null
+       },
+       {
+        "id": "1113-orb-C",
+        "side": "SELL",
+        "trigger": 124.55,
+        "limit": 124.43,
+        "qty": 16,
+        "stop": 125.02,
+        "status": "TRIGGERED",
+        "reason": null,
+        "would_trigger": null,
+        "handed": true
+       },
+       {
+        "id": "1113-orb-CSCO",
+        "side": "SELL",
+        "trigger": 98.95,
+        "limit": 98.85,
+        "qty": 8,
+        "stop": 99.85,
+        "status": "TRIGGERED",
+        "reason": null,
+        "would_trigger": null,
+        "handed": true
+       },
+       {
+        "id": "1113-orb-IBM",
+        "side": "SELL",
+        "trigger": 245.2,
+        "limit": 244.95,
+        "qty": 8,
+        "stop": 246.1,
+        "status": "VETOED",
+        "reason": "red_team VETO: REPLAY stand-in, not an LLM review",
+        "would_trigger": false,
+        "handed": null
+       },
+       {
+        "id": "1113-orb-SCHW",
+        "side": "SELL",
+        "trigger": 89.77,
+        "limit": 89.68,
+        "qty": 11,
+        "stop": 90.42,
+        "status": "EXPIRED",
+        "reason": "first bar after the opening range (09:45) closed 90.6449966430664 vs level 89.755: no breakout",
+        "would_trigger": null,
+        "handed": null
+       },
+       {
+        "id": "1113-orb-LOW",
+        "side": "SELL",
+        "trigger": 223.62,
+        "limit": 223.4,
+        "qty": 6,
+        "stop": 224.76,
+        "status": "EXPIRED",
+        "reason": "first bar after the opening range (09:45) closed 225.85000610351562 vs level 223.62: no breakout",
+        "would_trigger": null,
+        "handed": null
+       },
+       {
+        "id": "1113-orb-NVDA",
+        "side": "SELL",
+        "trigger": 165.38,
+        "limit": 165.21,
+        "qty": 3,
+        "stop": 167.69,
+        "status": "EXPIRED",
+        "reason": "first bar after the opening range (09:45) closed 162.28500366210938 vs level 162.19: no breakout",
+        "would_trigger": null,
+        "handed": null
+       }
+      ]
+     }
+    },
+    {
+     "now_et": "10:06",
+     "phase": "stops",
+     "action": "NO_ACTION",
+     "n_proposals": 0,
+     "synthetic_data": false,
+     "verdicts": [],
+     "preclear": {
+      "date": "2026-11-13",
+      "label": "REPLAY",
+      "counts": {
+       "TRIGGERED": 3,
+       "EXPIRED": 4,
+       "VETOED": 2
+      },
+      "intents": [
+       {
+        "id": "1113-orb-BNY",
+        "side": "SELL",
+        "trigger": 153.19,
+        "limit": 153.04,
+        "qty": 17,
+        "stop": 153.63,
+        "status": "TRIGGERED",
+        "reason": null,
+        "would_trigger": null,
+        "handed": true
+       },
+       {
+        "id": "1113-orb-SO",
+        "side": "SELL",
+        "trigger": 92.18,
+        "limit": 92.09,
+        "qty": 43,
+        "stop": 92.36,
+        "status": "EXPIRED",
+        "reason": "first bar after the opening range (09:45) closed 92.55999755859375 vs level 92.179: no breakout",
+        "would_trigger": null,
+        "handed": null
+       },
+       {
+        "id": "1113-orb-ACN",
+        "side": "SELL",
+        "trigger": 249.0,
+        "limit": 248.75,
+        "qty": 4,
+        "stop": 250.71,
+        "status": "VETOED",
+        "reason": "red_team VETO: REPLAY stand-in, not an LLM review",
+        "would_trigger": false,
+        "handed": null
+       },
+       {
+        "id": "1113-orb-C",
+        "side": "SELL",
+        "trigger": 124.55,
+        "limit": 124.43,
+        "qty": 16,
+        "stop": 125.02,
+        "status": "TRIGGERED",
+        "reason": null,
+        "would_trigger": null,
+        "handed": true
+       },
+       {
+        "id": "1113-orb-CSCO",
+        "side": "SELL",
+        "trigger": 98.95,
+        "limit": 98.85,
+        "qty": 8,
+        "stop": 99.85,
+        "status": "TRIGGERED",
+        "reason": null,
+        "would_trigger": null,
+        "handed": true
+       },
+       {
+        "id": "1113-orb-IBM",
+        "side": "SELL",
+        "trigger": 245.2,
+        "limit": 244.95,
+        "qty": 8,
+        "stop": 246.1,
+        "status": "VETOED",
+        "reason": "red_team VETO: REPLAY stand-in, not an LLM review",
+        "would_trigger": false,
+        "handed": null
+       },
+       {
+        "id": "1113-orb-SCHW",
+        "side": "SELL",
+        "trigger": 89.77,
+        "limit": 89.68,
+        "qty": 11,
+        "stop": 90.42,
+        "status": "EXPIRED",
+        "reason": "first bar after the opening range (09:45) closed 90.6449966430664 vs level 89.755: no breakout",
+        "would_trigger": null,
+        "handed": null
+       },
+       {
+        "id": "1113-orb-LOW",
+        "side": "SELL",
+        "trigger": 223.62,
+        "limit": 223.4,
+        "qty": 6,
+        "stop": 224.76,
+        "status": "EXPIRED",
+        "reason": "first bar after the opening range (09:45) closed 225.85000610351562 vs level 223.62: no breakout",
+        "would_trigger": null,
+        "handed": null
+       },
+       {
+        "id": "1113-orb-NVDA",
+        "side": "SELL",
+        "trigger": 165.38,
+        "limit": 165.21,
+        "qty": 3,
+        "stop": 167.69,
+        "status": "EXPIRED",
+        "reason": "first bar after the opening range (09:45) closed 162.28500366210938 vs level 162.19: no breakout",
+        "would_trigger": null,
+        "handed": null
+       }
+      ]
+     }
+    },
+    {
+     "now_et": "10:11",
+     "phase": "stops",
+     "action": "NO_ACTION",
+     "n_proposals": 0,
+     "synthetic_data": false,
+     "verdicts": [],
+     "preclear": {
+      "date": "2026-11-13",
+      "label": "REPLAY",
+      "counts": {
+       "TRIGGERED": 3,
+       "EXPIRED": 4,
+       "VETOED": 2
+      },
+      "intents": [
+       {
+        "id": "1113-orb-BNY",
+        "side": "SELL",
+        "trigger": 153.19,
+        "limit": 153.04,
+        "qty": 17,
+        "stop": 153.63,
+        "status": "TRIGGERED",
+        "reason": null,
+        "would_trigger": null,
+        "handed": true
+       },
+       {
+        "id": "1113-orb-SO",
+        "side": "SELL",
+        "trigger": 92.18,
+        "limit": 92.09,
+        "qty": 43,
+        "stop": 92.36,
+        "status": "EXPIRED",
+        "reason": "first bar after the opening range (09:45) closed 92.55999755859375 vs level 92.179: no breakout",
+        "would_trigger": null,
+        "handed": null
+       },
+       {
+        "id": "1113-orb-ACN",
+        "side": "SELL",
+        "trigger": 249.0,
+        "limit": 248.75,
+        "qty": 4,
+        "stop": 250.71,
+        "status": "VETOED",
+        "reason": "red_team VETO: REPLAY stand-in, not an LLM review",
+        "would_trigger": false,
+        "handed": null
+       },
+       {
+        "id": "1113-orb-C",
+        "side": "SELL",
+        "trigger": 124.55,
+        "limit": 124.43,
+        "qty": 16,
+        "stop": 125.02,
+        "status": "TRIGGERED",
+        "reason": null,
+        "would_trigger": null,
+        "handed": true
+       },
+       {
+        "id": "1113-orb-CSCO",
+        "side": "SELL",
+        "trigger": 98.95,
+        "limit": 98.85,
+        "qty": 8,
+        "stop": 99.85,
+        "status": "TRIGGERED",
+        "reason": null,
+        "would_trigger": null,
+        "handed": true
+       },
+       {
+        "id": "1113-orb-IBM",
+        "side": "SELL",
+        "trigger": 245.2,
+        "limit": 244.95,
+        "qty": 8,
+        "stop": 246.1,
+        "status": "VETOED",
+        "reason": "red_team VETO: REPLAY stand-in, not an LLM review",
+        "would_trigger": false,
+        "handed": null
+       },
+       {
+        "id": "1113-orb-SCHW",
+        "side": "SELL",
+        "trigger": 89.77,
+        "limit": 89.68,
+        "qty": 11,
+        "stop": 90.42,
+        "status": "EXPIRED",
+        "reason": "first bar after the opening range (09:45) closed 90.6449966430664 vs level 89.755: no breakout",
+        "would_trigger": null,
+        "handed": null
+       },
+       {
+        "id": "1113-orb-LOW",
+        "side": "SELL",
+        "trigger": 223.62,
+        "limit": 223.4,
+        "qty": 6,
+        "stop": 224.76,
+        "status": "EXPIRED",
+        "reason": "first bar after the opening range (09:45) closed 225.85000610351562 vs level 223.62: no breakout",
+        "would_trigger": null,
+        "handed": null
+       },
+       {
+        "id": "1113-orb-NVDA",
+        "side": "SELL",
+        "trigger": 165.38,
+        "limit": 165.21,
+        "qty": 3,
+        "stop": 167.69,
+        "status": "EXPIRED",
+        "reason": "first bar after the opening range (09:45) closed 162.28500366210938 vs level 162.19: no breakout",
+        "would_trigger": null,
+        "handed": null
+       }
+      ]
+     }
+    },
+    {
+     "now_et": "10:16",
+     "phase": "stops",
+     "action": "NO_ACTION",
+     "n_proposals": 0,
+     "synthetic_data": false,
+     "verdicts": [],
+     "preclear": {
+      "date": "2026-11-13",
+      "label": "REPLAY",
+      "counts": {
+       "TRIGGERED": 3,
+       "EXPIRED": 4,
+       "VETOED": 2
+      },
+      "intents": [
+       {
+        "id": "1113-orb-BNY",
+        "side": "SELL",
+        "trigger": 153.19,
+        "limit": 153.04,
+        "qty": 17,
+        "stop": 153.63,
+        "status": "TRIGGERED",
+        "reason": null,
+        "would_trigger": null,
+        "handed": true
+       },
+       {
+        "id": "1113-orb-SO",
+        "side": "SELL",
+        "trigger": 92.18,
+        "limit": 92.09,
+        "qty": 43,
+        "stop": 92.36,
+        "status": "EXPIRED",
+        "reason": "first bar after the opening range (09:45) closed 92.55999755859375 vs level 92.179: no breakout",
+        "would_trigger": null,
+        "handed": null
+       },
+       {
+        "id": "1113-orb-ACN",
+        "side": "SELL",
+        "trigger": 249.0,
+        "limit": 248.75,
+        "qty": 4,
+        "stop": 250.71,
+        "status": "VETOED",
+        "reason": "red_team VETO: REPLAY stand-in, not an LLM review",
+        "would_trigger": false,
+        "handed": null
+       },
+       {
+        "id": "1113-orb-C",
+        "side": "SELL",
+        "trigger": 124.55,
+        "limit": 124.43,
+        "qty": 16,
+        "stop": 125.02,
+        "status": "TRIGGERED",
+        "reason": null,
+        "would_trigger": null,
+        "handed": true
+       },
+       {
+        "id": "1113-orb-CSCO",
+        "side": "SELL",
+        "trigger": 98.95,
+        "limit": 98.85,
+        "qty": 8,
+        "stop": 99.85,
+        "status": "TRIGGERED",
+        "reason": null,
+        "would_trigger": null,
+        "handed": true
+       },
+       {
+        "id": "1113-orb-IBM",
+        "side": "SELL",
+        "trigger": 245.2,
+        "limit": 244.95,
+        "qty": 8,
+        "stop": 246.1,
+        "status": "VETOED",
+        "reason": "red_team VETO: REPLAY stand-in, not an LLM review",
+        "would_trigger": false,
+        "handed": null
+       },
+       {
+        "id": "1113-orb-SCHW",
+        "side": "SELL",
+        "trigger": 89.77,
+        "limit": 89.68,
+        "qty": 11,
+        "stop": 90.42,
+        "status": "EXPIRED",
+        "reason": "first bar after the opening range (09:45) closed 90.6449966430664 vs level 89.755: no breakout",
+        "would_trigger": null,
+        "handed": null
+       },
+       {
+        "id": "1113-orb-LOW",
+        "side": "SELL",
+        "trigger": 223.62,
+        "limit": 223.4,
+        "qty": 6,
+        "stop": 224.76,
+        "status": "EXPIRED",
+        "reason": "first bar after the opening range (09:45) closed 225.85000610351562 vs level 223.62: no breakout",
+        "would_trigger": null,
+        "handed": null
+       },
+       {
+        "id": "1113-orb-NVDA",
+        "side": "SELL",
+        "trigger": 165.38,
+        "limit": 165.21,
+        "qty": 3,
+        "stop": 167.69,
+        "status": "EXPIRED",
+        "reason": "first bar after the opening range (09:45) closed 162.28500366210938 vs level 162.19: no breakout",
+        "would_trigger": null,
+        "handed": null
+       }
+      ]
+     }
+    },
+    {
+     "now_et": "15:50",
+     "phase": "flatten",
+     "action": "NO_ACTION",
+     "n_proposals": 0,
+     "synthetic_data": false,
+     "verdicts": [],
+     "preclear": {
+      "date": "2026-11-13",
+      "label": "REPLAY",
+      "counts": {
+       "TRIGGERED": 3,
+       "EXPIRED": 4,
+       "VETOED": 2
+      },
+      "intents": [
+       {
+        "id": "1113-orb-BNY",
+        "side": "SELL",
+        "trigger": 153.19,
+        "limit": 153.04,
+        "qty": 17,
+        "stop": 153.63,
+        "status": "TRIGGERED",
+        "reason": null,
+        "would_trigger": null,
+        "handed": true
+       },
+       {
+        "id": "1113-orb-SO",
+        "side": "SELL",
+        "trigger": 92.18,
+        "limit": 92.09,
+        "qty": 43,
+        "stop": 92.36,
+        "status": "EXPIRED",
+        "reason": "first bar after the opening range (09:45) closed 92.55999755859375 vs level 92.179: no breakout",
+        "would_trigger": null,
+        "handed": null
+       },
+       {
+        "id": "1113-orb-ACN",
+        "side": "SELL",
+        "trigger": 249.0,
+        "limit": 248.75,
+        "qty": 4,
+        "stop": 250.71,
+        "status": "VETOED",
+        "reason": "red_team VETO: REPLAY stand-in, not an LLM review",
+        "would_trigger": false,
+        "handed": null
+       },
+       {
+        "id": "1113-orb-C",
+        "side": "SELL",
+        "trigger": 124.55,
+        "limit": 124.43,
+        "qty": 16,
+        "stop": 125.02,
+        "status": "TRIGGERED",
+        "reason": null,
+        "would_trigger": null,
+        "handed": true
+       },
+       {
+        "id": "1113-orb-CSCO",
+        "side": "SELL",
+        "trigger": 98.95,
+        "limit": 98.85,
+        "qty": 8,
+        "stop": 99.85,
+        "status": "TRIGGERED",
+        "reason": null,
+        "would_trigger": null,
+        "handed": true
+       },
+       {
+        "id": "1113-orb-IBM",
+        "side": "SELL",
+        "trigger": 245.2,
+        "limit": 244.95,
+        "qty": 8,
+        "stop": 246.1,
+        "status": "VETOED",
+        "reason": "red_team VETO: REPLAY stand-in, not an LLM review",
+        "would_trigger": false,
+        "handed": null
+       },
+       {
+        "id": "1113-orb-SCHW",
+        "side": "SELL",
+        "trigger": 89.77,
+        "limit": 89.68,
+        "qty": 11,
+        "stop": 90.42,
+        "status": "EXPIRED",
+        "reason": "first bar after the opening range (09:45) closed 90.6449966430664 vs level 89.755: no breakout",
+        "would_trigger": null,
+        "handed": null
+       },
+       {
+        "id": "1113-orb-LOW",
+        "side": "SELL",
+        "trigger": 223.62,
+        "limit": 223.4,
+        "qty": 6,
+        "stop": 224.76,
+        "status": "EXPIRED",
+        "reason": "first bar after the opening range (09:45) closed 225.85000610351562 vs level 223.62: no breakout",
+        "would_trigger": null,
+        "handed": null
+       },
+       {
+        "id": "1113-orb-NVDA",
+        "side": "SELL",
+        "trigger": 165.38,
+        "limit": 165.21,
+        "qty": 3,
+        "stop": 167.69,
+        "status": "EXPIRED",
+        "reason": "first bar after the opening range (09:45) closed 162.28500366210938 vs level 162.19: no breakout",
+        "would_trigger": null,
+        "handed": null
+       }
+      ]
+     }
+    },
+    {
+     "now_et": "16:10",
+     "phase": "postmortem",
+     "action": "NO_ACTION",
+     "n_proposals": 0,
+     "synthetic_data": false,
+     "verdicts": [],
+     "preclear": {
+      "date": "2026-11-13",
+      "label": "REPLAY",
+      "counts": {
+       "TRIGGERED": 3,
+       "EXPIRED": 4,
+       "VETOED": 2
+      },
+      "intents": [
+       {
+        "id": "1113-orb-BNY",
+        "side": "SELL",
+        "trigger": 153.19,
+        "limit": 153.04,
+        "qty": 17,
+        "stop": 153.63,
+        "status": "TRIGGERED",
+        "reason": null,
+        "would_trigger": null,
+        "handed": true
+       },
+       {
+        "id": "1113-orb-SO",
+        "side": "SELL",
+        "trigger": 92.18,
+        "limit": 92.09,
+        "qty": 43,
+        "stop": 92.36,
+        "status": "EXPIRED",
+        "reason": "first bar after the opening range (09:45) closed 92.55999755859375 vs level 92.179: no breakout",
+        "would_trigger": null,
+        "handed": null
+       },
+       {
+        "id": "1113-orb-ACN",
+        "side": "SELL",
+        "trigger": 249.0,
+        "limit": 248.75,
+        "qty": 4,
+        "stop": 250.71,
+        "status": "VETOED",
+        "reason": "red_team VETO: REPLAY stand-in, not an LLM review",
+        "would_trigger": false,
+        "handed": null
+       },
+       {
+        "id": "1113-orb-C",
+        "side": "SELL",
+        "trigger": 124.55,
+        "limit": 124.43,
+        "qty": 16,
+        "stop": 125.02,
+        "status": "TRIGGERED",
+        "reason": null,
+        "would_trigger": null,
+        "handed": true
+       },
+       {
+        "id": "1113-orb-CSCO",
+        "side": "SELL",
+        "trigger": 98.95,
+        "limit": 98.85,
+        "qty": 8,
+        "stop": 99.85,
+        "status": "TRIGGERED",
+        "reason": null,
+        "would_trigger": null,
+        "handed": true
+       },
+       {
+        "id": "1113-orb-IBM",
+        "side": "SELL",
+        "trigger": 245.2,
+        "limit": 244.95,
+        "qty": 8,
+        "stop": 246.1,
+        "status": "VETOED",
+        "reason": "red_team VETO: REPLAY stand-in, not an LLM review",
+        "would_trigger": false,
+        "handed": null
+       },
+       {
+        "id": "1113-orb-SCHW",
+        "side": "SELL",
+        "trigger": 89.77,
+        "limit": 89.68,
+        "qty": 11,
+        "stop": 90.42,
+        "status": "EXPIRED",
+        "reason": "first bar after the opening range (09:45) closed 90.6449966430664 vs level 89.755: no breakout",
+        "would_trigger": null,
+        "handed": null
+       },
+       {
+        "id": "1113-orb-LOW",
+        "side": "SELL",
+        "trigger": 223.62,
+        "limit": 223.4,
+        "qty": 6,
+        "stop": 224.76,
+        "status": "EXPIRED",
+        "reason": "first bar after the opening range (09:45) closed 225.85000610351562 vs level 223.62: no breakout",
+        "would_trigger": null,
+        "handed": null
+       },
+       {
+        "id": "1113-orb-NVDA",
+        "side": "SELL",
+        "trigger": 165.38,
+        "limit": 165.21,
+        "qty": 3,
+        "stop": 167.69,
+        "status": "EXPIRED",
+        "reason": "first bar after the opening range (09:45) closed 162.28500366210938 vs level 162.19: no breakout",
+        "would_trigger": null,
+        "handed": null
+       }
+      ]
+     },
+     "scorecards": {
+      "analysts_n": {
+       "chart_analyst": 0,
+       "flow_analyst": 0
+      },
+      "red_n": 0,
+      "guard_n": {},
+      "backfill_n": {
+       "REPLAY": 0,
+       "REHEARSAL": 0
+      }
+     },
+     "lessons": {
+      "added": 0,
+      "n_lessons": 0,
+      "policy_change_proposals": 0
+     },
+     "tournament": {
+      "red_team": {
+       "n_paired": 0,
+       "recommendation": "keep_champion"
+      }
+     }
+    }
+   ],
+   "final": {
+    "date": "2026-11-13",
+    "label": "REPLAY",
+    "counts": {
+     "TRIGGERED": 3,
+     "EXPIRED": 4,
+     "VETOED": 2
+    },
+    "intents": [
+     {
+      "id": "1113-orb-BNY",
+      "side": "SELL",
+      "trigger": 153.19,
+      "limit": 153.04,
+      "qty": 17,
+      "stop": 153.63,
+      "status": "TRIGGERED",
+      "reason": null,
+      "would_trigger": null,
+      "handed": true
+     },
+     {
+      "id": "1113-orb-SO",
+      "side": "SELL",
+      "trigger": 92.18,
+      "limit": 92.09,
+      "qty": 43,
+      "stop": 92.36,
+      "status": "EXPIRED",
+      "reason": "first bar after the opening range (09:45) closed 92.55999755859375 vs level 92.179: no breakout",
+      "would_trigger": null,
+      "handed": null
+     },
+     {
+      "id": "1113-orb-ACN",
+      "side": "SELL",
+      "trigger": 249.0,
+      "limit": 248.75,
+      "qty": 4,
+      "stop": 250.71,
+      "status": "VETOED",
+      "reason": "red_team VETO: REPLAY stand-in, not an LLM review",
+      "would_trigger": false,
+      "handed": null
+     },
+     {
+      "id": "1113-orb-C",
+      "side": "SELL",
+      "trigger": 124.55,
+      "limit": 124.43,
+      "qty": 16,
+      "stop": 125.02,
+      "status": "TRIGGERED",
+      "reason": null,
+      "would_trigger": null,
+      "handed": true
+     },
+     {
+      "id": "1113-orb-CSCO",
+      "side": "SELL",
+      "trigger": 98.95,
+      "limit": 98.85,
+      "qty": 8,
+      "stop": 99.85,
+      "status": "TRIGGERED",
+      "reason": null,
+      "would_trigger": null,
+      "handed": true
+     },
+     {
+      "id": "1113-orb-IBM",
+      "side": "SELL",
+      "trigger": 245.2,
+      "limit": 244.95,
+      "qty": 8,
+      "stop": 246.1,
+      "status": "VETOED",
+      "reason": "red_team VETO: REPLAY stand-in, not an LLM review",
+      "would_trigger": false,
+      "handed": null
+     },
+     {
+      "id": "1113-orb-SCHW",
+      "side": "SELL",
+      "trigger": 89.77,
+      "limit": 89.68,
+      "qty": 11,
+      "stop": 90.42,
+      "status": "EXPIRED",
+      "reason": "first bar after the opening range (09:45) closed 90.6449966430664 vs level 89.755: no breakout",
+      "would_trigger": null,
+      "handed": null
+     },
+     {
+      "id": "1113-orb-LOW",
+      "side": "SELL",
+      "trigger": 223.62,
+      "limit": 223.4,
+      "qty": 6,
+      "stop": 224.76,
+      "status": "EXPIRED",
+      "reason": "first bar after the opening range (09:45) closed 225.85000610351562 vs level 223.62: no breakout",
+      "would_trigger": null,
+      "handed": null
+     },
+     {
+      "id": "1113-orb-NVDA",
+      "side": "SELL",
+      "trigger": 165.38,
+      "limit": 165.21,
+      "qty": 3,
+      "stop": 167.69,
+      "status": "EXPIRED",
+      "reason": "first bar after the opening range (09:45) closed 162.28500366210938 vs level 162.19: no breakout",
+      "would_trigger": null,
+      "handed": null
+     }
+    ]
+   }
+  }
+ ],
+ "reviews": [
+  {
+   "id": "1113-orb-BNY",
+   "by": "chart_analyst",
+   "verdict": "CLEAR",
+   "stand_in": true
+  },
+  {
+   "id": "1113-orb-BNY",
+   "by": "flow_analyst",
+   "verdict": "CLEAR",
+   "stand_in": true
+  },
+  {
+   "id": "1113-orb-BNY",
+   "by": "red_team",
+   "verdict": "CLEAR",
+   "stand_in": true
+  },
+  {
+   "id": "1113-orb-SO",
+   "by": "chart_analyst",
+   "verdict": "CLEAR",
+   "stand_in": true
+  },
+  {
+   "id": "1113-orb-SO",
+   "by": "flow_analyst",
+   "verdict": "CLEAR",
+   "stand_in": true
+  },
+  {
+   "id": "1113-orb-SO",
+   "by": "red_team",
+   "verdict": "CLEAR",
+   "stand_in": true
+  },
+  {
+   "id": "1113-orb-ACN",
+   "by": "chart_analyst",
+   "verdict": "CLEAR",
+   "stand_in": true
+  },
+  {
+   "id": "1113-orb-ACN",
+   "by": "flow_analyst",
+   "verdict": "CLEAR",
+   "stand_in": true
+  },
+  {
+   "id": "1113-orb-ACN",
+   "by": "red_team",
+   "verdict": "VETO",
+   "stand_in": true
+  },
+  {
+   "id": "1113-orb-C",
+   "by": "chart_analyst",
+   "verdict": "CLEAR",
+   "stand_in": true
+  },
+  {
+   "id": "1113-orb-C",
+   "by": "flow_analyst",
+   "verdict": "CLEAR",
+   "stand_in": true
+  },
+  {
+   "id": "1113-orb-C",
+   "by": "red_team",
+   "verdict": "CLEAR",
+   "stand_in": true
+  },
+  {
+   "id": "1113-orb-CSCO",
+   "by": "chart_analyst",
+   "verdict": "CLEAR",
+   "stand_in": true
+  },
+  {
+   "id": "1113-orb-CSCO",
+   "by": "flow_analyst",
+   "verdict": "CLEAR",
+   "stand_in": true
+  },
+  {
+   "id": "1113-orb-CSCO",
+   "by": "red_team",
+   "verdict": "CLEAR",
+   "stand_in": true
+  },
+  {
+   "id": "1113-orb-IBM",
+   "by": "chart_analyst",
+   "verdict": "CLEAR",
+   "stand_in": true
+  },
+  {
+   "id": "1113-orb-IBM",
+   "by": "flow_analyst",
+   "verdict": "CLEAR",
+   "stand_in": true
+  },
+  {
+   "id": "1113-orb-IBM",
+   "by": "red_team",
+   "verdict": "VETO",
+   "stand_in": true
+  }
+ ],
+ "challenger_rows": [
+  {
+   "ts": "2026-11-17T02:58:31+00:00",
+   "date": "2026-11-13",
+   "proposal_id": "preclear:1113-orb-BNY",
+   "intent_id": "1113-orb-BNY",
+   "role": "red_team",
+   "challenger": "veto-red-team-challenger",
+   "output": {
+    "decision": "VETO",
+    "downsize_factor": 1.0,
+    "reasons": [
+     "REPLAY stand-in: challenger stand-in"
+    ]
+   },
+   "note": "REPLAY stand-in, logged only",
+   "decision_effect": false
+  },
+  {
+   "ts": "2026-11-17T02:58:31+00:00",
+   "date": "2026-11-13",
+   "proposal_id": "preclear:1113-orb-SO",
+   "intent_id": "1113-orb-SO",
+   "role": "red_team",
+   "challenger": "veto-red-team-challenger",
+   "output": {
+    "decision": "VETO",
+    "downsize_factor": 1.0,
+    "reasons": [
+     "REPLAY stand-in: challenger stand-in"
+    ]
+   },
+   "note": "REPLAY stand-in, logged only",
+   "decision_effect": false
+  },
+  {
+   "ts": "2026-11-17T02:58:31+00:00",
+   "date": "2026-11-13",
+   "proposal_id": "preclear:1113-orb-ACN",
+   "intent_id": "1113-orb-ACN",
+   "role": "red_team",
+   "challenger": "veto-red-team-challenger",
+   "output": {
+    "decision": "KEEP",
+    "downsize_factor": 1.0,
+    "reasons": [
+     "REPLAY stand-in: challenger stand-in"
+    ]
+   },
+   "note": "REPLAY stand-in, logged only",
+   "decision_effect": false
+  },
+  {
+   "ts": "2026-11-17T02:58:31+00:00",
+   "date": "2026-11-13",
+   "proposal_id": "preclear:1113-orb-C",
+   "intent_id": "1113-orb-C",
+   "role": "red_team",
+   "challenger": "veto-red-team-challenger",
+   "output": {
+    "decision": "VETO",
+    "downsize_factor": 1.0,
+    "reasons": [
+     "REPLAY stand-in: challenger stand-in"
+    ]
+   },
+   "note": "REPLAY stand-in, logged only",
+   "decision_effect": false
+  },
+  {
+   "ts": "2026-11-17T02:58:31+00:00",
+   "date": "2026-11-13",
+   "proposal_id": "preclear:1113-orb-CSCO",
+   "intent_id": "1113-orb-CSCO",
+   "role": "red_team",
+   "challenger": "veto-red-team-challenger",
+   "output": {
+    "decision": "VETO",
+    "downsize_factor": 1.0,
+    "reasons": [
+     "REPLAY stand-in: challenger stand-in"
+    ]
+   },
+   "note": "REPLAY stand-in, logged only",
+   "decision_effect": false
+  },
+  {
+   "ts": "2026-11-17T02:58:31+00:00",
+   "date": "2026-11-13",
+   "proposal_id": "preclear:1113-orb-IBM",
+   "intent_id": "1113-orb-IBM",
+   "role": "red_team",
+   "challenger": "veto-red-team-challenger",
+   "output": {
+    "decision": "KEEP",
+    "downsize_factor": 1.0,
+    "reasons": [
+     "REPLAY stand-in: challenger stand-in"
+    ]
+   },
+   "note": "REPLAY stand-in, logged only",
+   "decision_effect": false
+  }
+ ]
+}

@@ -1,0 +1,143 @@
+{
+ "et_date": "2026-11-13",
+ "as_of_et": "2026-11-13 16:10",
+ "label": "REPLAY",
+ "attribution_status": "AVAILABLE",
+ "reasons": [],
+ "veto_book": {
+  "pnl": 0,
+  "n": 0,
+  "r": 0,
+  "account_id": "REPLAY_PLACEHOLDER",
+  "trades": []
+ },
+ "shadow_book": {
+  "pnl": 4.84,
+  "n": 3,
+  "r": 1.086,
+  "duplicates_folded": 0,
+  "positions": [
+   {
+    "code": "BNY",
+    "side": "SELL",
+    "sleeve": "A",
+    "qty": 8,
+    "entry": 152.5,
+    "stop": 153.45,
+    "entry_ts": 1794581760.0,
+    "proposal_id": "P0010",
+    "verdicts": [
+     "APPROVE"
+    ],
+    "adjusted_qty": 8,
+    "duplicates": 0,
+    "phase": "stops",
+    "rules": [],
+    "label": null,
+    "exit_ts": 1794603000.0,
+    "exit": 152.61500549316406,
+    "exit_reason": "intraday_flatten_1550",
+    "mark": null,
+    "status": "CLOSED",
+    "pnl": -0.92,
+    "r": -0.121,
+    "sent_qty": 0,
+    "sent": false,
+    "gate_bucket": "approved_not_sent"
+   },
+   {
+    "code": "C",
+    "side": "SELL",
+    "sleeve": "A",
+    "qty": 11,
+    "entry": 124.18000030517578,
+    "stop": 124.88,
+    "entry_ts": 1794581760.0,
+    "proposal_id": "P0011",
+    "verdicts": [
+     "APPROVE"
+    ],
+    "adjusted_qty": 11,
+    "duplicates": 0,
+    "phase": "stops",
+    "rules": [],
+    "label": null,
+    "exit_ts": 1794603000.0,
+    "exit": 123.77999877929688,
+    "exit_reason": "intraday_flatten_1550",
+    "mark": null,
+    "status": "CLOSED",
+    "pnl": 4.4,
+    "r": 0.571,
+    "sent_qty": 0,
+    "sent": false,
+    "gate_bucket": "approved_not_sent"
+   },
+   {
+    "code": "CSCO",
+    "side": "SELL",
+    "sleeve": "A",
+    "qty": 1,
+    "entry": 97.07499694824219,
+    "stop": 99.22,
+    "entry_ts": 1794581760.0,
+    "proposal_id": "P0012",
+    "verdicts": [
+     "VETO"
+    ],
+    "adjusted_qty": 1,
+    "duplicates": 0,
+    "phase": "stops",
+    "rules": [
+     "R19"
+    ],
+    "label": null,
+    "exit_ts": 1794603000.0,
+    "exit": 95.70999908447266,
+    "exit_reason": "intraday_flatten_1550",
+    "mark": null,
+    "status": "CLOSED",
+    "pnl": 1.36,
+    "r": 0.636,
+    "sent_qty": 0,
+    "sent": false,
+    "gate_bucket": "vetoed"
+   }
+  ]
+ },
+ "baseline": {
+  "status": "UNAVAILABLE",
+  "reason": "no SPY bar on 2026-11-17 yet (first open not reached)"
+ },
+ "veto_minus_shadow": -4.84,
+ "attribution": {
+  "vetoed": {
+   "usd": -1.36,
+   "r": -0.636,
+   "n": 1
+  },
+  "downsized": {
+   "usd": 0.0,
+   "r": 0.0,
+   "n": 0
+  },
+  "approved_not_sent": {
+   "usd": -3.48,
+   "r": -0.45,
+   "n": 2
+  },
+  "sent": {
+   "usd": 0.0,
+   "r": 0.0,
+   "n": 0
+  }
+ },
+ "attributed_to_vetoes_usd": -1.36,
+ "attributed_to_vetoes_r": -0.636,
+ "attributed_to_vetoes_n": 1,
+ "residual_execution_usd": 0.0,
+ "shadow_rows": {
+  "real": 3,
+  "entries": 3
+ }
+}

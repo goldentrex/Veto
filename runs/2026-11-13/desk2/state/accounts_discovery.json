@@ -1,0 +1,7 @@
+{
+  "status": "NOT_CHECKED",
+  "competition_id": "PENDING_DISCOVERY",
+  "reason": "no --accounts file (pass the sim_trade_account_list output)",
+  "checked_ts": "2026-11-17T02:58:12.297283+00:00",
+  "competition_account_exists": false
+}

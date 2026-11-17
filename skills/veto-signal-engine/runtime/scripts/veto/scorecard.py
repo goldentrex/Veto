@@ -150,7 +150,7 @@ def gate_card(positions, rules, runs_root, dates):
             rs = [p["r"] for p in positions if p.get("r") is not None and rid in (rules.get(p["proposal_id"]) or [])]
             s["shadow_mean_r"] = round(sum(rs) / len(rs), 3) if rs else None
     backfill = {"REPLAY": [], "REHEARSAL": []}
-    for f in sorted(runs_root.glob("*/h3/*/replay.json")):
+    for f in sorted(runs_root.glob("*/h3/*/replay.json")) + sorted(runs_root.glob("*/desk2/replay.json")):
         doc = json.loads(f.read_text())
         for v in doc.get("variants", []):
             for step in v.get("steps", []):

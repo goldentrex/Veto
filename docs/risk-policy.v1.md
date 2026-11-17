@@ -79,6 +79,35 @@ R11 and R12 simultaneous half-size constraints bind by minimum, not compounded q
 - Observe-only logs never write active flags; stale/undated headlines log but do not create actions.
 - Marked VETO/shadow/SPY books retain timestamps and dollar scales; unavailable marks are not zero returns.
 
+## Desk v2 governance (D1–D5, 2026-11-17)
+- Analyst split: veto-chart-analyst (price/volume/levels/indicators/regime only) and veto-flow-analyst
+  (news/flow/sentiment/calendar + last price only). Disjoint MCP tool lanes are proven at payload level
+  (each analyst's enabled set equals exactly its slice; everything else hidden + always_deny). They never
+  see each other's inputs or outputs. Red team (different model family) sees the proposal plus both outputs.
+- Combination is CODE, not a vote: scripts/veto/committee.py — chart score ≥2 AND flow ≥1 AND neither
+  "disagree" AND red KEEP; flow 0 + "no view" halves size; any missing/malformed output ⇒ HOLD.
+  Thresholds in policy.yaml (committee). Reviews may only veto or downsize. Preclear arming is exempt
+  (conditional); the committee combines stored outputs at trigger. Fan-out cap 6 reviewed intents/day is
+  enforced in code at review time, highest RVOL first.
+- D5 adaptive tightening ships OFF (committee.adaptive: false): when enabled it may only raise an analyst's
+  min score (rank corr ≤0 with n≥20), never loosen.
+- D4 challenger: veto-red-team-challenger (GLM-5.3-Flash, different family from the DeepSeek champion) gets
+  the same inputs; verdicts logged via scripts/preclear.py challenge to runs/<date>/challenger.jsonl with
+  decision_effect:false; scripts/veto/tournament.py scores champion vs challenger with n and a plain noise
+  statement. Promotion is a user-only one-line change (tournament.promoted); code never promotes.
+- D2 scorecards (state/scorecards.json, cockpit panel): realised R by score bucket, rank corr, Brier,
+  red killed-vs-kept shadow P&L, gate per rule, guard slippage/time-to-fill/rejects; n<10 is "insufficient
+  data", never a finding; REPLAY/rehearsal records backfilled and labelled.
+- D3 lessons (state/lessons.md): postmortem writes ≤10 dated one-liners, newest first, each tied to a ledger
+  record; tighten/add only — loosening text is refused and routed to QUESTIONS.md as a user-only proposed
+  policy change. Role-tagged lessons are read at session start. Persistence = release source archive
+  (state/lessons.md in SRC_PATHS); cloud visibility test NOT RUN while the cloud is stale.
+- D7 replay: scripts/replay_desk2.py replayed 2026-11-13 end to end (premarket→preclear→reviews→orb→stops→
+  flatten→postmortem) with labelled deterministic stand-in reviews: PROCEED ×2, PROCEED_HALF ×1 (qty 16→8),
+  red VETO ×2, cap 6 enforced, challenger logged ×6, scorecard REPLAY backfill + one labelled lesson written.
+  Stand-ins are not LLM judgments and not strategy results. Cloud fan-out probe NOT RUN (--verify:
+  matches=false, 20 mismatches, chart/flow/challenger templates 404, preclear/flatten-halfday schedules missing).
+
 ## D6 risk tiers and earn-the-size (desk v2, 2026-11-17)
 - `risk_tier: conservative|risk_on` in config/policy.yaml is a USER-ONLY switch; the agent never changes it.
   conservative reproduces v1.3 exactly. Only R7 (A/C risk per trade), R8 heat and R10 halt/flatten move:

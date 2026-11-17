@@ -58,13 +58,18 @@ def test_gate_card_live_and_labelled_backfill(tmp_path):
         {"variant": "gate_pinned", "steps": [{"verdicts": [{"failed_rules": ["R7"], "synthetic_data": False}]}]}]}))
     (runs / "2026-11-16" / "rehearsal.jsonl").write_text(
         json.dumps({"verdicts": [{"failed_rules": ["R15"]}]}) + "\n")
+    desk2 = runs / "2026-11-13" / "desk2"
+    desk2.mkdir(parents=True)
+    (desk2 / "replay.json").write_text(json.dumps({"label": "REPLAY", "variants": [
+        {"variant": "committee", "steps": [{"verdicts": [{"failed_rules": ["R19"], "synthetic_data": False}]}]}]}))
     positions = [pos("p1", -40, -0.4)]
     card = sc.gate_card(positions, {"p1": ["R7", "R8"]}, runs, ["2026-11-16"])
     assert card["by_rule"]["R7"]["live"] == {"flagged": 1, "shadow_n": 1, "shadow_sum_r": -0.4, "shadow_mean_r": -0.4}
     assert card["by_rule"]["R7"]["REPLAY"]["flagged"] == 1
+    assert card["by_rule"]["R19"]["REPLAY"]["flagged"] == 1   # desk2 replay backfill
     assert card["by_rule"]["R15"]["REHEARSAL"]["flagged"] == 1
     assert "R2" not in card["by_rule"]                     # synthetic decision excluded
-    assert card["backfill_n"] == {"REPLAY": 1, "REHEARSAL": 1}
+    assert card["backfill_n"] == {"REPLAY": 2, "REHEARSAL": 1}
 
 
 def test_guard_card_slippage_time_rejects_and_labels(tmp_path):

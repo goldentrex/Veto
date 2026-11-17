@@ -1,0 +1,994 @@
+{
+ "et_date": "2026-11-13",
+ "armed_now_et": "09:36",
+ "label": "REPLAY",
+ "regime": "DEFENSE",
+ "synthetic_data": false,
+ "review_cap": 6,
+ "intents": [
+  {
+   "id": "1113-orb-BNY",
+   "symbol": "BNY",
+   "side": "SELL",
+   "sleeve": "A",
+   "trigger": 153.19,
+   "limit": 153.04,
+   "qty": 17,
+   "preclear_qty": 17,
+   "stop": 153.63,
+   "expiry_et": "10:15",
+   "or_minutes": 15,
+   "atr14": 3.241272891088021,
+   "rvol": 7.765,
+   "risk_mult": 0.125,
+   "status": "TRIGGERED",
+   "reason": null,
+   "gate": {
+    "verdict": "APPROVE",
+    "failed_rules": [],
+    "may_send": false,
+    "no_send_reason": "trading_enabled=false (kill switch)"
+   },
+   "review": {
+    "chart_analyst": {
+     "verdict": "CLEAR",
+     "qty": 17,
+     "note": "REPLAY stand-in, not an LLM review",
+     "output": {
+      "score": 2,
+      "direction": "agree",
+      "evidence": [
+       {
+        "date": "2026-11-13",
+        "item": "REPLAY stand-in: chart review (0)"
+       },
+       {
+        "date": "2026-11-13",
+        "item": "REPLAY stand-in: chart review (1)"
+       },
+       {
+        "date": "2026-11-13",
+        "item": "REPLAY stand-in: chart review (2)"
+       }
+      ],
+      "invalidation": "REPLAY stand-in: range break against the entry",
+      "confidence": 0.6
+     }
+    },
+    "flow_analyst": {
+     "verdict": "CLEAR",
+     "qty": 17,
+     "note": "REPLAY stand-in, not an LLM review",
+     "output": {
+      "score": 1,
+      "direction": "agree",
+      "evidence": [
+       {
+        "date": "2026-11-13",
+        "item": "REPLAY stand-in: flow review (0)"
+       },
+       {
+        "date": "2026-11-13",
+        "item": "REPLAY stand-in: flow review (1)"
+       },
+       {
+        "date": "2026-11-13",
+        "item": "REPLAY stand-in: flow review (2)"
+       }
+      ],
+      "invalidation": "REPLAY stand-in: range break against the entry",
+      "confidence": 0.6
+     }
+    },
+    "red_team": {
+     "verdict": "CLEAR",
+     "qty": 17,
+     "note": "REPLAY stand-in, not an LLM review",
+     "output": {
+      "decision": "KEEP",
+      "downsize_factor": 1.0,
+      "reasons": [
+       "REPLAY stand-in: red review"
+      ]
+     }
+    }
+   },
+   "proposal_id": "P0002",
+   "armed_ts": 1794580560.0,
+   "synthetic_data": false,
+   "label": "REPLAY",
+   "checks": [
+    {
+     "now_et": "09:51",
+     "result": "waiting",
+     "bars": 0
+    },
+    {
+     "now_et": "09:56",
+     "result": "triggered",
+     "bar_et": "09:45",
+     "bar_close": 152.5,
+     "level": 152.83,
+     "or_high": 154.07000732421875,
+     "or_low": 152.8300018310547,
+     "or_mid": 153.45000457763672
+    }
+   ],
+   "would_trigger": null,
+   "committee": {
+    "action": "PROCEED",
+    "size_factor": 1.0,
+    "reasons": [],
+    "chart": {
+     "score": 2,
+     "direction": "agree",
+     "evidence": [
+      {
+       "date": "2026-11-13",
+       "item": "REPLAY stand-in: chart review (0)"
+      },
+      {
+       "date": "2026-11-13",
+       "item": "REPLAY stand-in: chart review (1)"
+      },
+      {
+       "date": "2026-11-13",
+       "item": "REPLAY stand-in: chart review (2)"
+      }
+     ],
+     "invalidation": "REPLAY stand-in: range break against the entry",
+     "confidence": 0.6
+    },
+    "flow": {
+     "score": 1,
+     "direction": "agree",
+     "evidence": [
+      {
+       "date": "2026-11-13",
+       "item": "REPLAY stand-in: flow review (0)"
+      },
+      {
+       "date": "2026-11-13",
+       "item": "REPLAY stand-in: flow review (1)"
+      },
+      {
+       "date": "2026-11-13",
+       "item": "REPLAY stand-in: flow review (2)"
+      }
+     ],
+     "invalidation": "REPLAY stand-in: range break against the entry",
+     "confidence": 0.6
+    },
+    "red": {
+     "decision": "KEEP",
+     "downsize_factor": 1.0,
+     "reasons": [
+      "REPLAY stand-in: red review"
+     ]
+    }
+   },
+   "entry_price": 152.5,
+   "entry_stop": 153.45,
+   "entry_qty": 8,
+   "entry_limit": 152.35,
+   "triggered_et": "09:56",
+   "handed": true
+  },
+  {
+   "id": "1113-orb-SO",
+   "symbol": "SO",
+   "side": "SELL",
+   "sleeve": "A",
+   "trigger": 92.18,
+   "limit": 92.09,
+   "qty": 43,
+   "preclear_qty": 43,
+   "stop": 92.36,
+   "expiry_et": "10:15",
+   "or_minutes": 15,
+   "atr14": 1.815416089032958,
+   "rvol": 5.789,
+   "risk_mult": 0.125,
+   "status": "EXPIRED",
+   "reason": "first bar after the opening range (09:45) closed 92.55999755859375 vs level 92.179: no breakout",
+   "gate": {
+    "verdict": "APPROVE",
+    "failed_rules": [],
+    "may_send": false,
+    "no_send_reason": "trading_enabled=false (kill switch)"
+   },
+   "review": {
+    "chart_analyst": {
+     "verdict": "CLEAR",
+     "qty": 43,
+     "note": "REPLAY stand-in, not an LLM review",
+     "output": {
+      "score": 2,
+      "direction": "agree",
+      "evidence": [
+       {
+        "date": "2026-11-13",
+        "item": "REPLAY stand-in: chart review (0)"
+       },
+       {
+        "date": "2026-11-13",
+        "item": "REPLAY stand-in: chart review (1)"
+       },
+       {
+        "date": "2026-11-13",
+        "item": "REPLAY stand-in: chart review (2)"
+       }
+      ],
+      "invalidation": "REPLAY stand-in: range break against the entry",
+      "confidence": 0.6
+     }
+    },
+    "flow_analyst": {
+     "verdict": "CLEAR",
+     "qty": 43,
+     "note": "REPLAY stand-in, not an LLM review",
+     "output": {
+      "score": 0,
+      "direction": "no view",
+      "evidence": [
+       {
+        "date": "2026-11-13",
+        "item": "REPLAY stand-in: flow review (0)"
+       },
+       {
+        "date": "2026-11-13",
+        "item": "REPLAY stand-in: flow review (1)"
+       },
+       {
+        "date": "2026-11-13",
+        "item": "REPLAY stand-in: flow review (2)"
+       }
+      ],
+      "invalidation": "REPLAY stand-in: range break against the entry",
+      "confidence": 0.6
+     }
+    },
+    "red_team": {
+     "verdict": "CLEAR",
+     "qty": 43,
+     "note": "REPLAY stand-in, not an LLM review",
+     "output": {
+      "decision": "KEEP",
+      "downsize_factor": 1.0,
+      "reasons": [
+       "REPLAY stand-in: red review"
+      ]
+     }
+    }
+   },
+   "proposal_id": "P0009",
+   "armed_ts": 1794580560.0,
+   "synthetic_data": false,
+   "label": "REPLAY",
+   "checks": [
+    {
+     "now_et": "09:51",
+     "result": "waiting",
+     "bars": 0
+    },
+    {
+     "now_et": "09:56",
+     "result": "no_break",
+     "bar_et": "09:45",
+     "bar_close": 92.55999755859375,
+     "level": 92.179,
+     "or_high": 92.56999969482422,
+     "or_low": 92.17900085449219,
+     "or_mid": 92.3745002746582
+    }
+   ],
+   "would_trigger": null
+  },
+  {
+   "id": "1113-orb-ACN",
+   "symbol": "ACN",
+   "side": "SELL",
+   "sleeve": "A",
+   "trigger": 249.0,
+   "limit": 248.75,
+   "qty": 4,
+   "preclear_qty": 4,
+   "stop": 250.71,
+   "expiry_et": "10:15",
+   "or_minutes": 15,
+   "atr14": 9.9864391402622,
+   "rvol": 2.52,
+   "risk_mult": 0.125,
+   "status": "VETOED",
+   "reason": "red_team VETO: REPLAY stand-in, not an LLM review",
+   "gate": {
+    "verdict": "APPROVE",
+    "failed_rules": [],
+    "may_send": false,
+    "no_send_reason": "trading_enabled=false (kill switch)"
+   },
+   "review": {
+    "chart_analyst": {
+     "verdict": "CLEAR",
+     "qty": 4,
+     "note": "REPLAY stand-in, not an LLM review",
+     "output": {
+      "score": 2,
+      "direction": "agree",
+      "evidence": [
+       {
+        "date": "2026-11-13",
+        "item": "REPLAY stand-in: chart review (0)"
+       },
+       {
+        "date": "2026-11-13",
+        "item": "REPLAY stand-in: chart review (1)"
+       },
+       {
+        "date": "2026-11-13",
+        "item": "REPLAY stand-in: chart review (2)"
+       }
+      ],
+      "invalidation": "REPLAY stand-in: range break against the entry",
+      "confidence": 0.6
+     }
+    },
+    "flow_analyst": {
+     "verdict": "CLEAR",
+     "qty": 4,
+     "note": "REPLAY stand-in, not an LLM review",
+     "output": {
+      "score": 1,
+      "direction": "agree",
+      "evidence": [
+       {
+        "date": "2026-11-13",
+        "item": "REPLAY stand-in: flow review (0)"
+       },
+       {
+        "date": "2026-11-13",
+        "item": "REPLAY stand-in: flow review (1)"
+       },
+       {
+        "date": "2026-11-13",
+        "item": "REPLAY stand-in: flow review (2)"
+       }
+      ],
+      "invalidation": "REPLAY stand-in: range break against the entry",
+      "confidence": 0.6
+     }
+    },
+    "red_team": {
+     "verdict": "VETO",
+     "qty": 4,
+     "note": "REPLAY stand-in, not an LLM review",
+     "output": {
+      "decision": "VETO",
+      "downsize_factor": 1.0,
+      "reasons": [
+       "REPLAY stand-in: red review"
+      ]
+     }
+    }
+   },
+   "proposal_id": "P0001",
+   "armed_ts": 1794580560.0,
+   "synthetic_data": false,
+   "label": "REPLAY",
+   "checks": [
+    {
+     "now_et": "09:51",
+     "result": "waiting",
+     "bars": 0
+    },
+    {
+     "now_et": "09:56",
+     "result": "no_break",
+     "bar_et": "09:45",
+     "bar_close": 252.8975067138672,
+     "level": 249.0,
+     "or_high": 253.5,
+     "or_low": 249.0,
+     "or_mid": 251.25
+    }
+   ],
+   "would_trigger": false
+  },
+  {
+   "id": "1113-orb-C",
+   "symbol": "C",
+   "side": "SELL",
+   "sleeve": "A",
+   "trigger": 124.55,
+   "limit": 124.43,
+   "qty": 16,
+   "preclear_qty": 16,
+   "stop": 125.02,
+   "expiry_et": "10:15",
+   "or_minutes": 15,
+   "atr14": 3.4557894166524834,
+   "rvol": 2.483,
+   "risk_mult": 0.125,
+   "status": "TRIGGERED",
+   "reason": null,
+   "gate": {
+    "verdict": "APPROVE",
+    "failed_rules": [],
+    "may_send": false,
+    "no_send_reason": "trading_enabled=false (kill switch)"
+   },
+   "review": {
+    "chart_analyst": {
+     "verdict": "CLEAR",
+     "qty": 16,
+     "note": "REPLAY stand-in, not an LLM review",
+     "output": {
+      "score": 2,
+      "direction": "agree",
+      "evidence": [
+       {
+        "date": "2026-11-13",
+        "item": "REPLAY stand-in: chart review (0)"
+       },
+       {
+        "date": "2026-11-13",
+        "item": "REPLAY stand-in: chart review (1)"
+       },
+       {
+        "date": "2026-11-13",
+        "item": "REPLAY stand-in: chart review (2)"
+       }
+      ],
+      "invalidation": "REPLAY stand-in: range break against the entry",
+      "confidence": 0.6
+     }
+    },
+    "flow_analyst": {
+     "verdict": "CLEAR",
+     "qty": 16,
+     "note": "REPLAY stand-in, not an LLM review",
+     "output": {
+      "score": 1,
+      "direction": "agree",
+      "evidence": [
+       {
+        "date": "2026-11-13",
+        "item": "REPLAY stand-in: flow review (0)"
+       },
+       {
+        "date": "2026-11-13",
+        "item": "REPLAY stand-in: flow review (1)"
+       },
+       {
+        "date": "2026-11-13",
+        "item": "REPLAY stand-in: flow review (2)"
+       }
+      ],
+      "invalidation": "REPLAY stand-in: range break against the entry",
+      "confidence": 0.6
+     }
+    },
+    "red_team": {
+     "verdict": "CLEAR",
+     "qty": 16,
+     "note": "REPLAY stand-in, not an LLM review",
+     "output": {
+      "decision": "KEEP",
+      "downsize_factor": 1.0,
+      "reasons": [
+       "REPLAY stand-in: red review"
+      ]
+     }
+    }
+   },
+   "proposal_id": "P0003",
+   "armed_ts": 1794580560.0,
+   "synthetic_data": false,
+   "label": "REPLAY",
+   "checks": [
+    {
+     "now_et": "09:51",
+     "result": "waiting",
+     "bars": 0
+    },
+    {
+     "now_et": "09:56",
+     "result": "triggered",
+     "bar_et": "09:45",
+     "bar_close": 124.18000030517578,
+     "level": 124.27,
+     "or_high": 125.4800033569336,
+     "or_low": 124.2699966430664,
+     "or_mid": 124.875
+    }
+   ],
+   "would_trigger": null,
+   "committee": {
+    "action": "PROCEED",
+    "size_factor": 1.0,
+    "reasons": [],
+    "chart": {
+     "score": 2,
+     "direction": "agree",
+     "evidence": [
+      {
+       "date": "2026-11-13",
+       "item": "REPLAY stand-in: chart review (0)"
+      },
+      {
+       "date": "2026-11-13",
+       "item": "REPLAY stand-in: chart review (1)"
+      },
+      {
+       "date": "2026-11-13",
+       "item": "REPLAY stand-in: chart review (2)"
+      }
+     ],
+     "invalidation": "REPLAY stand-in: range break against the entry",
+     "confidence": 0.6
+    },
+    "flow": {
+     "score": 1,
+     "direction": "agree",
+     "evidence": [
+      {
+       "date": "2026-11-13",
+       "item": "REPLAY stand-in: flow review (0)"
+      },
+      {
+       "date": "2026-11-13",
+       "item": "REPLAY stand-in: flow review (1)"
+      },
+      {
+       "date": "2026-11-13",
+       "item": "REPLAY stand-in: flow review (2)"
+      }
+     ],
+     "invalidation": "REPLAY stand-in: range break against the entry",
+     "confidence": 0.6
+    },
+    "red": {
+     "decision": "KEEP",
+     "downsize_factor": 1.0,
+     "reasons": [
+      "REPLAY stand-in: red review"
+     ]
+    }
+   },
+   "entry_price": 124.18000030517578,
+   "entry_stop": 124.88,
+   "entry_qty": 11,
+   "entry_limit": 124.06,
+   "triggered_et": "09:56",
+   "handed": true
+  },
+  {
+   "id": "1113-orb-CSCO",
+   "symbol": "CSCO",
+   "side": "SELL",
+   "sleeve": "A",
+   "trigger": 98.95,
+   "limit": 98.85,
+   "qty": 8,
+   "preclear_qty": 8,
+   "stop": 99.85,
+   "expiry_et": "10:15",
+   "or_minutes": 15,
+   "atr14": 3.657363598541134,
+   "rvol": 2.428,
+   "risk_mult": 0.125,
+   "status": "TRIGGERED",
+   "reason": null,
+   "gate": {
+    "verdict": "APPROVE",
+    "failed_rules": [],
+    "may_send": false,
+    "no_send_reason": "trading_enabled=false (kill switch)"
+   },
+   "review": {
+    "chart_analyst": {
+     "verdict": "CLEAR",
+     "qty": 8,
+     "note": "REPLAY stand-in, not an LLM review",
+     "output": {
+      "score": 2,
+      "direction": "agree",
+      "evidence": [
+       {
+        "date": "2026-11-13",
+        "item": "REPLAY stand-in: chart review (0)"
+       },
+       {
+        "date": "2026-11-13",
+        "item": "REPLAY stand-in: chart review (1)"
+       },
+       {
+        "date": "2026-11-13",
+        "item": "REPLAY stand-in: chart review (2)"
+       }
+      ],
+      "invalidation": "REPLAY stand-in: range break against the entry",
+      "confidence": 0.6
+     }
+    },
+    "flow_analyst": {
+     "verdict": "CLEAR",
+     "qty": 8,
+     "note": "REPLAY stand-in, not an LLM review",
+     "output": {
+      "score": 0,
+      "direction": "no view",
+      "evidence": [
+       {
+        "date": "2026-11-13",
+        "item": "REPLAY stand-in: flow review (0)"
+       },
+       {
+        "date": "2026-11-13",
+        "item": "REPLAY stand-in: flow review (1)"
+       },
+       {
+        "date": "2026-11-13",
+        "item": "REPLAY stand-in: flow review (2)"
+       }
+      ],
+      "invalidation": "REPLAY stand-in: range break against the entry",
+      "confidence": 0.6
+     }
+    },
+    "red_team": {
+     "verdict": "CLEAR",
+     "qty": 8,
+     "note": "REPLAY stand-in, not an LLM review",
+     "output": {
+      "decision": "KEEP",
+      "downsize_factor": 1.0,
+      "reasons": [
+       "REPLAY stand-in: red review"
+      ]
+     }
+    }
+   },
+   "proposal_id": "P0004",
+   "armed_ts": 1794580560.0,
+   "synthetic_data": false,
+   "label": "REPLAY",
+   "checks": [
+    {
+     "now_et": "09:51",
+     "result": "waiting",
+     "bars": 0
+    },
+    {
+     "now_et": "09:56",
+     "result": "triggered",
+     "bar_et": "09:45",
+     "bar_close": 97.07499694824219,
+     "level": 97.7,
+     "or_high": 100.75,
+     "or_low": 97.69999694824219,
+     "or_mid": 99.2249984741211
+    }
+   ],
+   "would_trigger": null,
+   "committee": {
+    "action": "PROCEED_HALF",
+    "size_factor": 0.5,
+    "reasons": [
+     "flow score 0 with no view: half size"
+    ],
+    "chart": {
+     "score": 2,
+     "direction": "agree",
+     "evidence": [
+      {
+       "date": "2026-11-13",
+       "item": "REPLAY stand-in: chart review (0)"
+      },
+      {
+       "date": "2026-11-13",
+       "item": "REPLAY stand-in: chart review (1)"
+      },
+      {
+       "date": "2026-11-13",
+       "item": "REPLAY stand-in: chart review (2)"
+      }
+     ],
+     "invalidation": "REPLAY stand-in: range break against the entry",
+     "confidence": 0.6
+    },
+    "flow": {
+     "score": 0,
+     "direction": "no view",
+     "evidence": [
+      {
+       "date": "2026-11-13",
+       "item": "REPLAY stand-in: flow review (0)"
+      },
+      {
+       "date": "2026-11-13",
+       "item": "REPLAY stand-in: flow review (1)"
+      },
+      {
+       "date": "2026-11-13",
+       "item": "REPLAY stand-in: flow review (2)"
+      }
+     ],
+     "invalidation": "REPLAY stand-in: range break against the entry",
+     "confidence": 0.6
+    },
+    "red": {
+     "decision": "KEEP",
+     "downsize_factor": 1.0,
+     "reasons": [
+      "REPLAY stand-in: red review"
+     ]
+    }
+   },
+   "entry_price": 97.07499694824219,
+   "entry_stop": 99.22,
+   "entry_qty": 1,
+   "entry_limit": 96.98,
+   "triggered_et": "09:56",
+   "handed": true
+  },
+  {
+   "id": "1113-orb-IBM",
+   "symbol": "IBM",
+   "side": "SELL",
+   "sleeve": "A",
+   "trigger": 245.2,
+   "limit": 244.95,
+   "qty": 8,
+   "preclear_qty": 8,
+   "stop": 246.1,
+   "expiry_et": "10:15",
+   "or_minutes": 15,
+   "atr14": 6.685463291223921,
+   "rvol": 2.21,
+   "risk_mult": 0.125,
+   "status": "VETOED",
+   "reason": "red_team VETO: REPLAY stand-in, not an LLM review",
+   "gate": {
+    "verdict": "APPROVE",
+    "failed_rules": [],
+    "may_send": false,
+    "no_send_reason": "trading_enabled=false (kill switch)"
+   },
+   "review": {
+    "chart_analyst": {
+     "verdict": "CLEAR",
+     "qty": 8,
+     "note": "REPLAY stand-in, not an LLM review",
+     "output": {
+      "score": 2,
+      "direction": "agree",
+      "evidence": [
+       {
+        "date": "2026-11-13",
+        "item": "REPLAY stand-in: chart review (0)"
+       },
+       {
+        "date": "2026-11-13",
+        "item": "REPLAY stand-in: chart review (1)"
+       },
+       {
+        "date": "2026-11-13",
+        "item": "REPLAY stand-in: chart review (2)"
+       }
+      ],
+      "invalidation": "REPLAY stand-in: range break against the entry",
+      "confidence": 0.6
+     }
+    },
+    "flow_analyst": {
+     "verdict": "CLEAR",
+     "qty": 8,
+     "note": "REPLAY stand-in, not an LLM review",
+     "output": {
+      "score": 1,
+      "direction": "agree",
+      "evidence": [
+       {
+        "date": "2026-11-13",
+        "item": "REPLAY stand-in: flow review (0)"
+       },
+       {
+        "date": "2026-11-13",
+        "item": "REPLAY stand-in: flow review (1)"
+       },
+       {
+        "date": "2026-11-13",
+        "item": "REPLAY stand-in: flow review (2)"
+       }
+      ],
+      "invalidation": "REPLAY stand-in: range break against the entry",
+      "confidence": 0.6
+     }
+    },
+    "red_team": {
+     "verdict": "VETO",
+     "qty": 8,
+     "note": "REPLAY stand-in, not an LLM review",
+     "output": {
+      "decision": "VETO",
+      "downsize_factor": 1.0,
+      "reasons": [
+       "REPLAY stand-in: red review"
+      ]
+     }
+    }
+   },
+   "proposal_id": "P0005",
+   "armed_ts": 1794580560.0,
+   "synthetic_data": false,
+   "label": "REPLAY",
+   "checks": [
+    {
+     "now_et": "09:51",
+     "result": "waiting",
+     "bars": 0
+    },
+    {
+     "now_et": "09:56",
+     "result": "no_break",
+     "bar_et": "09:45",
+     "bar_close": 246.19000244140625,
+     "level": 245.2,
+     "or_high": 247.1699981689453,
+     "or_low": 245.20010375976562,
+     "or_mid": 246.18505096435547
+    }
+   ],
+   "would_trigger": false
+  },
+  {
+   "id": "1113-orb-SCHW",
+   "symbol": "SCHW",
+   "side": "SELL",
+   "sleeve": "A",
+   "trigger": 89.77,
+   "limit": 89.68,
+   "qty": 11,
+   "preclear_qty": 11,
+   "stop": 90.42,
+   "expiry_et": "10:15",
+   "or_minutes": 15,
+   "atr14": 2.061086094144553,
+   "rvol": 1.903,
+   "risk_mult": 0.125,
+   "status": "EXPIRED",
+   "reason": "first bar after the opening range (09:45) closed 90.6449966430664 vs level 89.755: no breakout",
+   "gate": {
+    "verdict": "APPROVE",
+    "failed_rules": [],
+    "may_send": false,
+    "no_send_reason": "trading_enabled=false (kill switch)"
+   },
+   "review": {
+    "chart_analyst": null,
+    "flow_analyst": null,
+    "red_team": null
+   },
+   "proposal_id": "P0008",
+   "armed_ts": 1794580560.0,
+   "synthetic_data": false,
+   "label": "REPLAY",
+   "checks": [
+    {
+     "now_et": "09:51",
+     "result": "waiting",
+     "bars": 0
+    },
+    {
+     "now_et": "09:56",
+     "result": "no_break",
+     "bar_et": "09:45",
+     "bar_close": 90.6449966430664,
+     "level": 89.755,
+     "or_high": 91.08000183105469,
+     "or_low": 89.75499725341797,
+     "or_mid": 90.41749954223633
+    }
+   ],
+   "would_trigger": null
+  },
+  {
+   "id": "1113-orb-LOW",
+   "symbol": "LOW",
+   "side": "SELL",
+   "sleeve": "A",
+   "trigger": 223.62,
+   "limit": 223.4,
+   "qty": 6,
+   "preclear_qty": 6,
+   "stop": 224.76,
+   "expiry_et": "10:15",
+   "or_minutes": 15,
+   "atr14": 6.400768766980673,
+   "rvol": 1.762,
+   "risk_mult": 0.125,
+   "status": "EXPIRED",
+   "reason": "first bar after the opening range (09:45) closed 225.85000610351562 vs level 223.62: no breakout",
+   "gate": {
+    "verdict": "APPROVE",
+    "failed_rules": [],
+    "may_send": false,
+    "no_send_reason": "trading_enabled=false (kill switch)"
+   },
+   "review": {
+    "chart_analyst": null,
+    "flow_analyst": null,
+    "red_team": null
+   },
+   "proposal_id": "P0006",
+   "armed_ts": 1794580560.0,
+   "synthetic_data": false,
+   "label": "REPLAY",
+   "checks": [
+    {
+     "now_et": "09:51",
+     "result": "waiting",
+     "bars": 0
+    },
+    {
+     "now_et": "09:56",
+     "result": "no_break",
+     "bar_et": "09:45",
+     "bar_close": 225.85000610351562,
+     "level": 223.62,
+     "or_high": 226.64999389648438,
+     "or_low": 223.6199951171875,
+     "or_mid": 225.13499450683594
+    }
+   ],
+   "would_trigger": null
+  },
+  {
+   "id": "1113-orb-NVDA",
+   "symbol": "NVDA",
+   "side": "SELL",
+   "sleeve": "A",
+   "trigger": 165.38,
+   "limit": 165.21,
+   "qty": 3,
+   "preclear_qty": 3,
+   "stop": 167.69,
+   "expiry_et": "10:15",
+   "or_minutes": 15,
+   "atr14": 9.854979143682646,
+   "rvol": 1.579,
+   "risk_mult": 0.125,
+   "status": "EXPIRED",
+   "reason": "first bar after the opening range (09:45) closed 162.28500366210938 vs level 162.19: no breakout",
+   "gate": {
+    "verdict": "APPROVE",
+    "failed_rules": [],
+    "may_send": false,
+    "no_send_reason": "trading_enabled=false (kill switch)"
+   },
+   "review": {
+    "chart_analyst": null,
+    "flow_analyst": null,
+    "red_team": null
+   },
+   "proposal_id": "P0007",
+   "armed_ts": 1794580560.0,
+   "synthetic_data": false,
+   "label": "REPLAY",
+   "checks": [
+    {
+     "now_et": "09:51",
+     "result": "no_break",
+     "bar_et": "09:45",
+     "bar_close": 162.28500366210938,
+     "level": 162.19,
+     "or_high": 170.0,
+     "or_low": 162.19000244140625,
+     "or_mid": 166.09500122070312
+    }
+   ],
+   "would_trigger": null
+  }
+ ]
+}

@@ -1,12 +1,12 @@
 {
- "generated_at": "2026-11-17T02:28:27+00:00",
+ "generated_at": "2026-11-17T02:58:32+00:00",
  "min_n": 10,
  "dates": [
   "2026-11-16",
   "2026-11-17"
  ],
- "shadow_positions": 1,
- "shadow_marked": 1,
+ "shadow_positions": 0,
+ "shadow_marked": 0,
  "shadow_unmarked": 0,
  "analysts": {
   "chart_analyst": {
@@ -111,9 +111,9 @@
    "R15": {
     "live": {
      "flagged": 4,
-     "shadow_n": 1,
-     "shadow_sum_r": 3.389,
-     "shadow_mean_r": 3.389
+     "shadow_n": 0,
+     "shadow_sum_r": null,
+     "shadow_mean_r": null
     },
     "REHEARSAL": {
      "flagged": 1,
@@ -139,9 +139,9 @@
    "R1": {
     "live": {
      "flagged": 1,
-     "shadow_n": 1,
-     "shadow_sum_r": 3.389,
-     "shadow_mean_r": 3.389
+     "shadow_n": 0,
+     "shadow_sum_r": null,
+     "shadow_mean_r": null
     },
     "REPLAY": {
      "flagged": 5,
@@ -149,10 +149,18 @@
      "shadow_sum_r": null,
      "shadow_mean_r": null
     }
+   },
+   "R19": {
+    "REPLAY": {
+     "flagged": 1,
+     "shadow_n": 0,
+     "shadow_sum_r": null,
+     "shadow_mean_r": null
+    }
    }
   },
   "backfill_n": {
-   "REPLAY": 5,
+   "REPLAY": 6,
    "REHEARSAL": 3
   },
   "note": "REPLAY/rehearsal backfill counts gate flags only; their 1-share/probe fills are in the guard card"
