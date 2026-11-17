@@ -26,6 +26,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import risk_gate                                   # noqa: E402
 import sentinel                                    # noqa: E402
+import cloud_sync                                  # noqa: E402
 from veto import calendar as vcal                  # noqa: E402
 from veto import data, indicators, regime, ledger, shadow, attribution, sleeve_util as U  # noqa: E402
 from veto import sleeve_orb, sleeve_index_momentum, sleeve_swing, sleeve_event  # noqa: E402
@@ -717,6 +718,8 @@ def run_phase(args):
         extra["scorecards"] = postmortem_scorecards(dt, allow_network=ALLOW_NETWORK and not getattr(args, "offline", False))
         extra["lessons"] = postmortem_lessons(et_date, dt, allow_network=ALLOW_NETWORK and not getattr(args, "offline", False))
         extra["tournament"] = postmortem_tournament(dt, allow_network=ALLOW_NETWORK and not getattr(args, "offline", False))
+        extra["cloud_sync"] = cloud_sync.sync(root=ROOT, mount=getattr(args, "github_mount", None) or cloud_sync.DEFAULT_MOUNT,
+                                              et_date=et_date, now=dt)
 
     if not decisions:
         ledger.append(ledger.decision(phase, action, reason=skip_reason or "no proposals this cycle",
@@ -773,6 +776,7 @@ def main(argv=None):
     ap.add_argument("--label", help="label stored on preclear intents (e.g. REPLAY)")
     ap.add_argument("--preclear-file", help="preclear intents doc (default state/preclear/<et_date>.json)")
     ap.add_argument("--stops-file", help="soft-stop file for the stops phase (default state/stops.json)")
+    ap.add_argument("--github-mount", help="postmortem: mounted repo copy for state sync (default /data/workspace/veto-repo; no-op without it)")
     args = ap.parse_args(argv)
     import time
     t0 = time.time()

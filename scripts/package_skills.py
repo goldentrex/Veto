@@ -36,7 +36,8 @@ def sources(kind):
     else:
         paths += [ROOT / "scripts" / "cycle.py", ROOT / "scripts" / "risk_gate.py",
                   ROOT / "scripts" / "broker_bridge.py", ROOT / "scripts" / "panic_flatten.py",
-                  ROOT / "scripts" / "sentinel.py", ROOT / "scripts" / "fastjudge.py"]
+                  ROOT / "scripts" / "sentinel.py", ROOT / "scripts" / "fastjudge.py",
+                  ROOT / "scripts" / "cloud_sync.py"]
         paths += sorted((ROOT / "scripts" / "veto").glob("*.py"))
         paths += [ROOT / "config" / "calendar.yaml", ROOT / "config" / "universe.yaml",
                   ROOT / "state" / "account.json", ROOT / "state" / "stops.json"]

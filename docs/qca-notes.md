@@ -163,3 +163,24 @@ Create schedules **MANUAL** (no automatic execution); there is no create-paused 
 - Live-securities / crypto / futures tools are listed explicitly with `enabled:false` on every
   template (verified N5); `scripts/qca_payloads.py:validate()` fails the build otherwise.
 - Red Team template uses a **different model family** from Analyst (plan §5).
+## T3 durable cloud state — CONFIRMED (2026-11-17, probe 0.62 credits)
+
+### (a) reuse_session persistence — TESTED, PERSISTS
+- Probe: scripts/probe_reuse_session.py --apply; throwaway template tmpl_d049fc81685324075d407478 (Bash only, no MCP) + manual schedule sched_87ecf714b0de5eb37e71b684, execution.session_mode=reuse_session.
+- Run 1 created /data/workspace/persistence_probe.txt (PROBE-ALIVE-7f3k); run 2 cat'ed it via Bash: {"persisted": true}. The sandbox filesystem survives between manual runs of the same schedule.
+- Both runs shared one session (sess_00vqiuea5i3nkz02lhl1): reuse_session also continues the conversation, so context grows across runs and runs are not isolated.
+- Credits: run 1 0.28 + run 2 0.34 = 0.62 measured; cumulative 14.97.
+- Cleanup: DELETE returns 405 on both templates and schedules (host does not support deletion). Schedule paused (200); the throwaway template remains, inert (manual-only, no active schedule). Recorded as host-blocked, not retried.
+
+### (b) GitHub route — code complete and tested, no-op until the user attaches a token
+- scripts/cloud_sync.py: copies runs/<date>/{decisions,dryrun,shadow,marks}.jsonl + attribution.json, state/lessons.md, state/preclear/<date>*.json into the mounted repo, commits, pushes origin HEAD. Never reads, prints or stores a token (platform mounts github_repositories with credentials configured).
+- Wired into cycle.py postmortem (--github-mount, default /data/workspace/veto-repo); without a mount it logs {"event":"cloud_sync","status":"NO_OP"} to runs/<date>/sync.jsonl.
+- Tests: tests/test_cloud_sync.py — no-mount no-op, full push to a local bare repo (ledger+lessons+preclear verified in the remote tree), no-change no-op, push failure recorded not raised.
+- User step (not done): fine-grained token (contents:write, goldentrex/Veto only) in a QCA vault + github_repositories binding on the templates.
+
+### (c) cron-safe phases with broker-only recovery today
+- execution.rebuild_from_broker recovers entries, exits AND soft stops from order-history remarks alone (stop price rides in the remark); cycle.recover folds in any local ledger and reconciles.
+- Safe from cron today (new_session, broker-only recovery): premarket, orb, monitor, stops, swing, flatten — they need only the recovered book + fresh market/account data.
+- NOT safe without (a) or (b): preclear -> orb. The 09:36 preclear ARMED intents live in state/preclear/<date>.json, exist before any order, and are invisible to broker recovery; a fresh 09:51 orb session cannot see them. This hand-off is the critical one.
+- postmortem runs but degrades: attribution/scorecards/lessons need the shadow book and decision history, which only (a) reuse_session or (b) git sync carry across runs.
+- Recommendation: keep schedules manual until (a) is adopted for preclear+orb (same schedule chain) or (b) is attached; never cron the hand-off on new_session.

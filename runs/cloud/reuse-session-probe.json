@@ -1,0 +1,44 @@
+{
+ "ts": "2026-11-17T04:40:11+00:00",
+ "credit_cap": 54.35,
+ "template_id": "tmpl_d049fc81685324075d407478",
+ "schedule_id": "sched_87ecf714b0de5eb37e71b684",
+ "runs": [
+  {
+   "label": "run-reuse-probe-1",
+   "status": "completed",
+   "session_id": "sess_00vqiuea5i3nkz02lhl1",
+   "total_credits": 0.28,
+   "final_message": "{\"persisted\": false, \"created\": true}",
+   "denied_confirmations": 0
+  },
+  {
+   "label": "run-reuse-probe-2",
+   "status": "completed",
+   "session_id": "sess_00vqiuea5i3nkz02lhl1",
+   "total_credits": 0.34,
+   "final_message": "{\"persisted\": true, \"content\": \"PROBE-ALIVE-7f3k\"}",
+   "denied_confirmations": 0
+  }
+ ],
+ "cleanup": [
+  {
+   "resource": "schedules/sched_87ecf714b0de5eb37e71b684",
+   "action": "DELETE",
+   "http": 405,
+   "fallback": "pause",
+   "fallback_http": 200,
+   "response": "{}"
+  },
+  {
+   "resource": "templates/tmpl_d049fc81685324075d407478",
+   "action": "DELETE",
+   "http": 405,
+   "response": "{}"
+  }
+ ],
+ "verdict": "PERSISTS",
+ "same_session_both_runs": true,
+ "credits_spent_probe": 0.62,
+ "result": "DONE"
+}
