@@ -1,60 +1,72 @@
-# H5 — tonight's PRACTICE cloud rehearsal design (not enabled)
+# Tonight's runbook — Tue Nov 17 ET session (opens 22:30 SGT)
 
-## Release status
-- NO-GO now: five deployed templates still source 1e95765 / policy v1.1; all seven schedules manual.
-- Source archive 29906e3 uploaded as file_00vpmolkiou0wfcpmnhk; six custom skill versions uploaded, but template/schedule re-pointing was host-blocked.
-- The uploaded archive covers H1–H4, not later sentinel or submission edits; a fresh accepted final-HEAD archive is required before release.
-- Preclear schedule does not exist remotely; local payloads are desired drafts, not proof of deployment.
-- Vault scope unchanged: credential-list access was denied; documented refresh.scope mutability does not establish the current scopes.
-- No new cloud phase run or fan-out probe executed; no refreshed-release validation claim.
+Cockpit for all modes: http://localhost:3100 (`npx next dev -p 3100`; port 3000 is another project).
+Standing limits: competition account read-only until YOU pin it; trading_enabled false until YOU change it;
+schedules stay manual; practice 5297175 = 1-share SPY/QQQ only, left flat; never the Global Paper Trading
+Competition account; risk_tier switches are user-only. SGT = ET + 13 h.
 
-## Conditions before the user chooses a rehearsal
-- User authorizes the blocked cloud refresh and vault inspection; upload final code, re-point all five templates and eight manual schedules, and verify effective configurations.
-- Review/upload matching custom skill snapshots; old deployed source and latest uploaded skills must not be mixed without validation.
-- Run each manual phase plus a full preclear batch fan-out; deny all order confirmations during these tests and measure usage.total_credits.
-- Pin only PRACTICE 5297175 for rehearsal, explicitly restrict entries to one share SPY/QQQ, and use --rehearsal; never repin the competition gate to practice.
-- trading_enabled stays false; the deliberate rehearsal overlay is practice-only, and Guard remains always_ask.
-- Competition account remains read-only; Global Paper Trading Competition is never a fallback.
-- Verify broker positions/history and recovery before every cycle; unresolved reconciliation blocks new entries.
-- Persist same-day preclear reviews/intents and fan-out counts in coherent shared state before enabling cron; broker remarks recover fills/stops, not unsubmitted reviews or budget counters.
-- Existing sandboxes are stateless; without shared state use supervised manual sequential runs carrying state files, not autonomous preclear cron.
-- No signal is a valid no-trade outcome; do not inject an unreviewed probe just to obtain a fill.
+## Mode C — local shadow (READY NOW, nothing needed, 0 credits)
+- Start: `nohup python3.11 scripts/run_session.py --mode shadow >> runs/session.log 2>&1 & disown`
+- Stop: `python3.11 scripts/run_session.py --stop` (clean exit ≤30 s; also self-exits after 16:10 ET postmortem)
+- Watch: cockpit "Local session runner" panel (status RUNNING, heartbeat <60 s old, errors 0) + Decision log.
+- caffeinate is attached automatically; the nohup launch survives this Qoder task closing.
+- Healthy 22:20 SGT (09:20 ET): premarket tick done, ACCOUNTS_PREFLIGHT_SKIPPED logged, cycles ≥1.
+  22:40 (09:40): preclear done; shadow reviews logged NOT_REVIEWED(shadow). 23:00 (10:00): orb done,
+  WOULD_HAVE_ARMED rows for any triggered intent, stops ticking every 5 min, first monitor tick.
+- Remedy: heartbeat stale >2 min → `tail runs/session.log`, check `state/session.lock` pid, restart the start
+  command (stale lock is taken over automatically). Every cycle logs an action+reason, even when closed.
 
-## Proposed cron only (America/New_York, ordinary full session)
-| Phase | Proposed cron | Template | Purpose |
-|---|---|---|---|
-| premarket | `15 9 * * 1-5` | chief | account discovery, fresh data, regime |
-| preclear | `36 9 * * 1-5` | chief | conditional SPY/QQQ review; analyst + red team |
-| orb | `51 9 * * 1-5` | lite | closed-bar trigger check; no research fan-out |
-| monitor | `0,30 10-15 * * 1-5` | lite | monitoring and eligible proposals |
-| stops | `*/5 9-15 * * 1-5` | lite | first ORB trigger at 09:50; reducing exits/soft stops |
-| swing | `30 15 * * 1-5` | chief | research only; no swing practice overnight position |
-| flatten | `50 15 * * 1-5` | lite | A/D close at 15:50; stops at 15:55 close B |
-| postmortem | `10 16 * * 1-5` | lite | verify flat/CLEAN and export ledger/attribution |
-- These are proposals only; no trigger was changed, and only the user may enable cron.
-- ORB 09:51 runs after the 09:45–09:50 breakout bar has closed.
-- Full-session cadence is not safe unchanged on Nov 27; user must provide an independent 12:45 flatten and stop supervision before the 13:00 close.
+## Mode B — practice rehearsal (release applied for cloud; local practice needs only the bridge)
+- B1 local practice (1-share real fills on 5297175): start
+  `nohup python3.11 scripts/run_session.py --mode practice >> runs/session.log 2>&1 & disown`;
+  stop `python3.11 scripts/run_session.py --stop`. Same cockpit panel; credits 0 cloud.
+  The ONLY Qoder-dependent step is the order bridge. Tell the bridging task exactly:
+  "In /Users/victorgaya/Documents/Software_projects/Veto: loop `python3.11 scripts/broker_bridge.py outbox`;
+  for each call place it with mcp__moomoo__sim_trade_input_order using EXACTLY the given arguments
+  (acc_id 5297175, SPY/QQQ, qty 1 only — refuse anything else); record
+  `python3.11 scripts/broker_bridge.py submitted <key> '<tool response JSON>'`; then save
+  account_orders_detail/account_positions JSON to state/broker/orders.json and positions.json and run
+  `python3.11 scripts/broker_bridge.py ingest @state/broker/orders.json @state/broker/positions.json --account 5297175`.
+  Never touch any other account. Leave the account flat at session end."
+  Cost per session: not measurable locally (no credit hook on local MCP tasks); 0 cloud credits.
+  If the bridge does not answer an intent within 60 s the runner logs BRIDGE_TIMEOUT, cancels that intent
+  and degrades it to a shadow row — no retry storm; the session continues.
+- B2 cloud rehearsal (release applied, no competition account needed): start
+  `python3.11 scripts/qca_schedules.py --phases premarket,preclear,orb,monitor,stops,swing,flatten,postmortem --cap 55`
+  (one supervised manual pass; re-trigger stops every 5 min while positions exist). Stop:
+  `python3.11 scripts/qca_schedules.py --stop-all --apply` (pauses schedules + cancels active turns;
+  never touches broker orders — flatten practice first via the bridge/panic_flatten plan).
+  Expected credits: ~6 measured per no-proposal pass (3 chief ×1.15 + 5 lite ×0.43); up to ~8.4 extra per
+  fan-out; --cap 55 aborts above 55 cumulative (now 14.97). trading_enabled stays false; every order
+  confirmation is denied. Watch: cockpit Fleet panel + runs/cloud/ledger.jsonl.
+- Healthy 22:20: premarket run completed, practice pinned, reconcile CLEAN. 22:40: preclear completed with
+  reviews or explicit no-candidates. 23:00: orb completed; stops runs completing every 5 min.
+  Remedy: a failed/stalled run → re-trigger that phase once; two failures → stop-all and fall back to Mode C.
 
-## Credits (projection, not a new measurement)
-- Historical units: lite 0.43, chief no-proposal 1.15, one-proposal fan-out 8.42 credits.
-- 84 stop checks + 18 other cycles: low 46.04, conservative high 160.92 credits/day with at most six fan-outs.
-- A multi-intent preclear batch was not measured; 160.92 is a scenario, not an enforced upper bound or guarantee.
-- Cap prompt-03 paid tests at 100 additional measured credits above 14.35 baseline; no prompt-03 runs occurred.
-- Stop on measured budget excess, permission mismatch, stale data, unexplained positions or lost protection state.
+## Mode A — competition stage 1 (NOT READY: account PENDING_DISCOVERY; NO-GO tonight)
+ Preconditions, in order, each checked before the next (all user-only):
+ 1. Account FOUND: title contains "qoder"+"challenge" (exactly one match; never the Global Paper Trading
+    Competition). Discovery reports only — YOU pin `accounts.competition_id` in config/policy.yaml.
+ 2. YOU set `trading_enabled: true` with `autonomy_stage: 1` (every order needs your approval) and keep
+    `risk_tier: conservative` (earn-the-size starts at 0.5×; code never switches tier).
+ 3. `python3.11 scripts/qca_release.py --apply` (uploads HEAD, re-points 7 templates + 9 manual schedules,
+    runs post-apply tests: lesson-visibility sha256 check + fan-out probe with 60-credit ceiling abort).
+ 4. `python3.11 scripts/qca_release.py --verify` returns rc=0 (matches HEAD) before any phase runs.
+- Start: the B2 command with the competition policy released; every order confirmation is YOUR approval
+  (guard always_ask). Stop: `python3.11 scripts/qca_schedules.py --stop-all --apply`, then verify broker
+  flat/positions protected — pausing stops does NOT protect an open position.
+- Expected credits: 46–185/day depending on fan-outs (measured units; two-tier table in DESK2_REPORT.md).
+- Bedtime (stop new entries, exits stay automatic): YOU set `trading_enabled: false` in config/policy.yaml
+  and re-run `--apply` (or edit locally for the local runner). The gate then fail-closes every NEW entry
+  ("kill switch") while exit intents keep generating every 5 min and pass the gate; in stage 1 approve the
+  exits when prompted and deny everything else. Do not pause the stops schedule while a position is open.
+- Healthy checks and remedies: as Mode B, plus account preflight must say FOUND+pin match at 22:20;
+  any mismatch → stop-all, entries stay off, fall back to Mode C.
 
-## One-command stop (user-only, not executed here)
-```bash
-python3.11 scripts/qca_schedules.py --stop-all --apply
-```
-- Without --apply the command lists a dry-run plan; --apply pauses recorded VETO schedules and requests cancellation of active turns under the VETO identity/templates.
-- POST schedules/{id}/pause blocks future/manual triggers; POST sessions/{id}/cancel requests current-turn cancellation, not session termination or a verified stop.
-- Check each HTTP/status result: partial failures are reported, not hidden; verify cancellation completes and no child tool call remains active.
-- This command never cancels broker orders or flattens a position; pausing soft-stop monitoring does not protect an open position.
-- First arrange direct human practice-position protection; then inspect working orders, cancel only confirmed practice orders, close SPY/QQQ, verify broker flat and reconcile CLEAN.
-- `python3.11 scripts/panic_flatten.py --account 5297175 --positions @positions.json --history @orders.json` prints the separate closing plan only; --execute merely queues intents, not broker execution.
-- Never use this shutdown design as authority to touch the competition or excluded account.
-
-## Evidence
-- API pause: https://docs.qoder.com/cloud-agents/api/forward/schedules/pause.md.
-- API turn cancellation: https://docs.qoder.com/cloud-agents/api/forward/sessions/cancel.md.
-- Shutdown paths validated with mocked API tests; no cloud pause/cancel performed in this session.
+## Tomorrow (Wed Nov 18)
+- NVDA reports AFTER tonight's close (Tue). Today the semis group is flat by 15:45 ET (calendar rule, applied
+  to the shadow book too); no options through the print.
+- Sleeve D trades the day AFTER the print only: gap ≥1.0×ATR, holds the 5-min OR, hard stop = gap-day low,
+  intraday flat 15:50; carry into C only if close in top quartile (0.25). FOMC minutes 14:00 ET Wed (R13 gate).
+- Cloud state: reuse_session PERSISTS (tested); preclear→orb hand-off needs reuse_session or the git sync
+  (docs/qca-notes.md T3) before any cron. All schedules remain manual until then.
