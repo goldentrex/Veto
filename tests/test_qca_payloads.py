@@ -140,10 +140,16 @@ def test_orb_and_stops_use_bounded_no_exploration_fast_path(built):
         msg = schedules[phase]["create"]["initial_events"][0]["content"]
         assert "without exploratory Read, grep, ls, source inspection" in msg
         assert "in one tool round" in msg and "in parallel" in msg
-        assert f"broker_bridge.py symbols {phase} @/tmp/positions.json" in msg
         assert "quote_stock_quote exactly once" in msg
         assert "<PIN>" not in msg
         assert msg.index("broker_bridge.py symbols") < msg.index(f"scripts/cycle.py --phase {phase}")
+    orb = schedules["orb"]["create"]["initial_events"][0]["content"]
+    assert "broker_bridge.py symbols orb @/tmp/quote-positions.json" in orb
+    assert orb.count("sim_trade_position_list") == 2
+    assert orb.index("quote_stock_quote exactly once") < orb.index("record fetch_start")
+    assert orb.index("--observed-at <fetch_start>") < orb.index("scripts/cycle.py --phase orb")
+    stops = schedules["stops"]["create"]["initial_events"][0]["content"]
+    assert "broker_bridge.py symbols stops @/tmp/positions.json" in stops
 
 
 def test_written_files_match_build(built):

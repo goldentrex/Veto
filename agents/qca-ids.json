@@ -1,28 +1,28 @@
 {
- "note": "Released content 084caa593dfa14f9 (commit f3c7bf0, informational) via scripts/qca_release.py --apply on 2026-11-17; all schedules manual; trading disabled.",
+ "note": "Released content 2d422976fdf0a53f (commit 534ad85, informational) via scripts/qca_release.py --apply on 2026-11-17; all schedules manual; trading disabled.",
  "deployment_status": "RELEASED_MANUAL_TRADING_DISABLED",
  "deployed_source_file": {
-  "id": "file_00vse05qe0o3l0b2mbw5",
-  "commit": "f3c7bf0",
-  "content_hash": "084caa593dfa14f9ed74d7cd2fccb770fdf1a3de855c20b3d7a251d6de492aef",
+  "id": "file_00vsj75ftgmpt9b0is6h",
+  "commit": "534ad85",
+  "content_hash": "2d422976fdf0a53f0fd1c411082cac32b6d1cc91cd39c6f3d4f497664d3c1f05",
   "policy_version": "v1.4"
  },
  "identity_id": "idn_64deb1b25f2db2d259417839",
  "environment_id": "env_00vp043td53408zps5c8",
  "moomoo_oauth_vault_id": "vault_00volylzu6cqo7jtat7a",
  "source_file": {
-  "id": "file_00vse05qe0o3l0b2mbw5",
-  "name": "veto-src-084caa593dfa14f9.b64.txt",
-  "commit": "f3c7bf0",
-  "content_hash": "084caa593dfa14f9ed74d7cd2fccb770fdf1a3de855c20b3d7a251d6de492aef"
+  "id": "file_00vsj75ftgmpt9b0is6h",
+  "name": "veto-src-2d422976fdf0a53f.b64.txt",
+  "commit": "534ad85",
+  "content_hash": "2d422976fdf0a53f0fd1c411082cac32b6d1cc91cd39c6f3d4f497664d3c1f05"
  },
  "skills": {
-  "veto-order-guard": "skill_00vsdrfhedc00zjz22am",
-  "veto-post-mortem": "skill_00vsdrfvm8ohsq5kf9rg",
+  "veto-order-guard": "skill_00vsj74m4oow0fuk6qr2",
+  "veto-post-mortem": "skill_00vsj7502lreo1bj3a3a",
   "veto-red-team-checklist": "skill_00vsdremll340uuy9qee",
-  "veto-regime-radar": "skill_00vsdrdqme58g9npo2kl",
+  "veto-regime-radar": "skill_00vsj72vmq29tenqhpq5",
   "veto-risk-gate": "skill_00vsdrf0h0vep9hpxa73",
-  "veto-signal-engine": "skill_00vsdre51t14weenz56y"
+  "veto-signal-engine": "skill_00vsj73d3z2tdk58qkbc"
  },
  "templates": {
   "veto-analyst": "tmpl_a884aef298c140baf9a1c491",

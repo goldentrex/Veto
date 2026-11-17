@@ -19,8 +19,6 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-import yaml
-
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from veto import execution, calendar as vcal   # noqa: E402
 
@@ -112,6 +110,8 @@ def write_snapshot(directory, account_id, observed_at, positions, orders, funds)
 
 
 def quote_symbols(phase, positions, now=None, root=None):
+    if phase not in ("orb", "stops"):
+        raise ValueError("quote symbols are only defined for orb and stops")
     root = Path(root or ROOT)
     now = now or datetime.now(timezone.utc)
     et_date = vcal.to_et(now).date().isoformat()
@@ -122,18 +122,6 @@ def quote_symbols(phase, positions, now=None, root=None):
         if code and code not in codes:
             codes.append(code)
 
-    if phase == "orb":
-        universe = yaml.safe_load((root / "config" / "universe.yaml").read_text())
-        policy = yaml.safe_load((root / "config" / "policy.yaml").read_text())
-        for row in universe.get("leaders", []):
-            add(row.get("symbol"))
-        for code in policy.get("sleeves", {}).get("B", {}).get("symbols", []):
-            add(code)
-        add("QQQ")
-        add("VIX")
-    elif phase != "stops":
-        raise ValueError("quote symbols are only defined for orb and stops")
-
     for position in _unwrap(positions, "positions"):
         add(position.get("code") or position.get("symbol"))
 
@@ -141,7 +129,8 @@ def quote_symbols(phase, positions, now=None, root=None):
     if preclear.exists():
         doc = json.loads(preclear.read_text())
         for intent in doc.get("intents", []):
-            if intent.get("status") in ("ARMED", "VETOED") and intent.get("would_trigger") is None:
+            statuses = ("ARMED",) if phase == "orb" else ("ARMED", "VETOED")
+            if intent.get("status") in statuses and intent.get("would_trigger") is None:
                 add(intent.get("symbol"))
 
     if phase == "stops":
@@ -149,8 +138,8 @@ def quote_symbols(phase, positions, now=None, root=None):
         if stops.exists():
             for stop in json.loads(stops.read_text()):
                 add(stop.get("symbol"))
-        if not codes:
-            add("SPY")
+    if not codes:
+        add("SPY")
     return [f"US.{code}" for code in codes]
 
 

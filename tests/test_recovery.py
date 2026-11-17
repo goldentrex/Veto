@@ -223,9 +223,10 @@ def test_cloud_phase_quote_symbols_are_deterministic(tmp_path):
     now = datetime(2026, 11, 18, 10, 0, tzinfo=vcal.ET)
 
     orb = broker_bridge.quote_symbols("orb", positions, now=now, root=tmp_path)
-    assert orb[:3] == ["US.NVDA", "US.AMD", "US.AVGO"]
-    assert "US.ADBE" in orb and "US.INTU" in orb and "US.VIX" in orb
+    assert orb == ["US.ADBE", "US.INTU"]
     assert len(orb) == len(set(orb))
     assert broker_bridge.quote_symbols("stops", positions, now=now, root=tmp_path) == [
         "US.ADBE", "US.INTU", "US.XLK"
     ]
+    assert broker_bridge.quote_symbols("orb", {"ret_code": 0, "data": {"positions": []}},
+                                       now=datetime(2026, 11, 19, 10, 0, tzinfo=vcal.ET), root=tmp_path) == ["US.SPY"]
