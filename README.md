@@ -6,26 +6,28 @@ Trading window Nov 17–27, 2026; Nov 26 closed, Nov 27 close 13:00 ET; submissi
 No live-securities, crypto, futures or excluded Global Paper Trading Competition account access.
 
 ## Current release status (Nov 17 SGT)
-- Local policy v1.2: trading_enabled=false; competition_id=PENDING_DISCOVERY; practice=5297175.
+- Local policy v1.3: trading_enabled=false; competition_id=PENDING_DISCOVERY; practice=5297175.
 - Competition discovery requires exactly one US paper title containing both Qoder and Challenge; a human pins it.
 - Nov 16 practice rehearsal: one share SPY, +$1.08 net after real broker fees, flat/CLEAN; this proves plumbing, not edge.
 - H2 practice cold restart rebuilt the stop/fills from broker remarks and flattened without a duplicate exit.
-- All seven cloud schedules remain manual; five templates still run source 1e95765 / v1.1.
+- Cloud still runs source 1e95765 / v1.1 with seven manual schedules; nine v1.3 schedule payloads (incl. preclear, 09:51 orb, Nov 27 12:45 half-day flatten) are built locally, applied only by user-run scripts/qca_release.py --apply.
 - H5 uploaded source 29906e3 and six skill versions, but template/schedule/vault operations were blocked; preclear is not deployed.
 - No refreshed-release cloud tests ran; total measured cloud tests remain 14.35 credits, zero additional H5 run credits.
 - Go-live remains the user's decision; no unattended release is approved.
 
 ## Frozen evidence and sleeves
-| Sleeve | Setup | OOS trades | Expectancy R / t | v1.2 weight |
+| Sleeve | Setup | OOS n | Expectancy / t | v1.3 weight |
 |---|---|---|---|---|
-| A | High-RVOL opening-range breakout | 4 | +2.348 / 2.52 | 1.0 |
-| B | SPY/QQQ noise-band momentum (hourly test) | 291 | −1.811 / −4.91 | 0 |
-| C | FULL-posture trend-ranked swing | 423 | +0.081 / 1.47 | 1.0 |
+| A | High-RVOL ORB, 101-name wide universe | 15 trades / 8 days | +1.023R/day / 0.854 (day-clustered) | 0.5 |
+| B | SPY/QQQ noise-band momentum (hourly test) | 291 | −1.811R / −4.91 | 0 |
+| C | FULL-posture trend-ranked swing, gap fills primary | 423 | +0.050R / 0.865 | 0.5 |
 | D | Event drift | Not backtested | Unavailable | 1.0, unchanged |
-- Protocol was committed at 734d4e3 before testing; OOS is the latest 30%, not a repeatedly tuned holdout.
-- A's four OOS trades are one correlated day; only 60 sessions of free 5-minute data were available.
-- C uses today's leaders historically (survivorship bias); gap-adjusted stop sensitivity gives +0.050R / t 0.87, implying 0.5 weight, not silently applied.
-- Combined A+C: 0.38 trades/day; 1.69 distinct tickers/week; ≥3 tickers in 5/13 weeks; −1.37% return versus SPY −3.13% over the common 60-session span.
+| E | ETF relative-strength core, weekly rank of 16 ETFs | 421 weeks | +0.046%/wk / 1.367 | 1.0 |
+- Protocol was committed at 734d4e3 before testing; K1/K2 addenda committed before their runs; OOS is the latest 30%, not a repeatedly tuned holdout.
+- A's wide OOS is 15 shorts over 8 days; only 60 sessions of free 5-minute data exist.
+- C's 0.5 is a deliberate move to the conservative gap-fill model after seeing both numbers (stop-fill +0.081R / t 1.47); survivorship bias remains.
+- E's first harness run was invalid (dropped holdings never sold); corrected, declared in the addendum, re-run once. E holds 3 ETFs on 71% of sessions.
+- Combined A+C+E: 1.23 trades/day; 5.31 distinct tickers/week; ≥3 tickers in 10/13 weeks; −0.15% versus SPY −3.13% over the common 60-session span; OOS part +0.62% vs SPY −4.29%.
 - These are real-data backtests, not proof of an edge or competition performance; D/core_beta frequency is unmeasured.
 
 ## Operational path
@@ -62,5 +64,5 @@ npm run dev
 - [docs/stateless-recovery.md](docs/stateless-recovery.md) / [docs/preclear.md](docs/preclear.md) / [docs/attribution.md](docs/attribution.md).
 - [docs/cloud-test-runs.md](docs/cloud-test-runs.md) / [docs/tonight-runbook.md](docs/tonight-runbook.md) — measured credits, blocked deployment and proposed rehearsal.
 - [docs/direct-order-path.md](docs/direct-order-path.md) — official CLI evaluation only; browserless initial OAuth is not unattended.
-- [docs/PRD.md](docs/PRD.md) / [docs/risk-policy.v1.md](docs/risk-policy.v1.md) — current v1.2 requirements and contract.
+- [docs/PRD.md](docs/PRD.md) / [docs/risk-policy.v1.md](docs/risk-policy.v1.md) — current v1.3 requirements and contract.
 - [QUESTIONS.md](QUESTIONS.md) — defaults, missing evidence and permission boundaries; [DISCLAIMER.md](DISCLAIMER.md).

@@ -1,0 +1,459 @@
+{
+ "et_date": "2026-11-17",
+ "armed_now_et": "09:36",
+ "label": null,
+ "regime": "FULL",
+ "synthetic_data": true,
+ "intents": [
+  {
+   "id": "1117-orb-CAT",
+   "symbol": "CAT",
+   "side": "BUY",
+   "sleeve": "A",
+   "trigger": 893.48,
+   "limit": 894.38,
+   "qty": 0,
+   "preclear_qty": 8,
+   "stop": 890.47,
+   "expiry_et": "10:15",
+   "or_minutes": 15,
+   "atr14": 3.3515589385652116,
+   "rvol": 1.555,
+   "risk_mult": 1.0,
+   "status": "VETOED",
+   "reason": "gate VETO: R1,R2,R15,R19",
+   "gate": {
+    "verdict": "VETO",
+    "failed_rules": [
+     "R1",
+     "R2",
+     "R15",
+     "R19"
+    ],
+    "may_send": false,
+    "no_send_reason": "verdict=VETO (VETO)"
+   },
+   "review": {
+    "analyst": null,
+    "red_team": null
+   },
+   "proposal_id": "P0001",
+   "armed_ts": 1794926160.0,
+   "synthetic_data": true,
+   "label": null,
+   "checks": [
+    {
+     "now_et": "09:51",
+     "result": "waiting",
+     "bars": 0
+    },
+    {
+     "now_et": "15:30",
+     "result": "waiting",
+     "bars": 0
+    }
+   ],
+   "would_trigger": null
+  },
+  {
+   "id": "1117-orb-COF",
+   "symbol": "COF",
+   "side": "BUY",
+   "sleeve": "A",
+   "trigger": 893.48,
+   "limit": 894.38,
+   "qty": 0,
+   "preclear_qty": 8,
+   "stop": 890.47,
+   "expiry_et": "10:15",
+   "or_minutes": 15,
+   "atr14": 3.3515589385652116,
+   "rvol": 1.555,
+   "risk_mult": 1.0,
+   "status": "VETOED",
+   "reason": "gate VETO: R1,R2,R15,R19",
+   "gate": {
+    "verdict": "VETO",
+    "failed_rules": [
+     "R1",
+     "R2",
+     "R15",
+     "R19"
+    ],
+    "may_send": false,
+    "no_send_reason": "verdict=VETO (VETO)"
+   },
+   "review": {
+    "analyst": null,
+    "red_team": null
+   },
+   "proposal_id": "P0002",
+   "armed_ts": 1794926160.0,
+   "synthetic_data": true,
+   "label": null,
+   "checks": [
+    {
+     "now_et": "09:51",
+     "result": "waiting",
+     "bars": 0
+    },
+    {
+     "now_et": "15:30",
+     "result": "waiting",
+     "bars": 0
+    }
+   ],
+   "would_trigger": null
+  },
+  {
+   "id": "1117-orb-IBM",
+   "symbol": "IBM",
+   "side": "BUY",
+   "sleeve": "A",
+   "trigger": 893.48,
+   "limit": 894.38,
+   "qty": 0,
+   "preclear_qty": 8,
+   "stop": 890.47,
+   "expiry_et": "10:15",
+   "or_minutes": 15,
+   "atr14": 3.3515589385652116,
+   "rvol": 1.555,
+   "risk_mult": 1.0,
+   "status": "VETOED",
+   "reason": "gate VETO: R1,R2,R15,R19",
+   "gate": {
+    "verdict": "VETO",
+    "failed_rules": [
+     "R1",
+     "R2",
+     "R15",
+     "R19"
+    ],
+    "may_send": false,
+    "no_send_reason": "verdict=VETO (VETO)"
+   },
+   "review": {
+    "analyst": null,
+    "red_team": null
+   },
+   "proposal_id": "P0006",
+   "armed_ts": 1794926160.0,
+   "synthetic_data": true,
+   "label": null,
+   "checks": [
+    {
+     "now_et": "09:51",
+     "result": "waiting",
+     "bars": 0
+    },
+    {
+     "now_et": "15:30",
+     "result": "waiting",
+     "bars": 0
+    }
+   ],
+   "would_trigger": null
+  },
+  {
+   "id": "1117-orb-NEE",
+   "symbol": "NEE",
+   "side": "BUY",
+   "sleeve": "A",
+   "trigger": 893.48,
+   "limit": 894.38,
+   "qty": 0,
+   "preclear_qty": 8,
+   "stop": 890.47,
+   "expiry_et": "10:15",
+   "or_minutes": 15,
+   "atr14": 3.3515589385652116,
+   "rvol": 1.555,
+   "risk_mult": 1.0,
+   "status": "VETOED",
+   "reason": "gate VETO: R1,R2,R15,R19",
+   "gate": {
+    "verdict": "VETO",
+    "failed_rules": [
+     "R1",
+     "R2",
+     "R15",
+     "R19"
+    ],
+    "may_send": false,
+    "no_send_reason": "verdict=VETO (VETO)"
+   },
+   "review": {
+    "analyst": null,
+    "red_team": null
+   },
+   "proposal_id": "P0008",
+   "armed_ts": 1794926160.0,
+   "synthetic_data": true,
+   "label": null,
+   "checks": [
+    {
+     "now_et": "09:51",
+     "result": "waiting",
+     "bars": 0
+    },
+    {
+     "now_et": "15:30",
+     "result": "waiting",
+     "bars": 0
+    }
+   ],
+   "would_trigger": null
+  },
+  {
+   "id": "1117-orb-DIS",
+   "symbol": "DIS",
+   "side": "BUY",
+   "sleeve": "A",
+   "trigger": 1603.23,
+   "limit": 1604.83,
+   "qty": 0,
+   "preclear_qty": 4,
+   "stop": 1597.05,
+   "expiry_et": "10:15",
+   "or_minutes": 15,
+   "atr14": 4.718683508207487,
+   "rvol": 1.545,
+   "risk_mult": 1.0,
+   "status": "VETOED",
+   "reason": "gate VETO: R1,R2,R15,R19",
+   "gate": {
+    "verdict": "VETO",
+    "failed_rules": [
+     "R1",
+     "R2",
+     "R15",
+     "R19"
+    ],
+    "may_send": false,
+    "no_send_reason": "verdict=VETO (VETO)"
+   },
+   "review": {
+    "analyst": null,
+    "red_team": null
+   },
+   "proposal_id": "P0003",
+   "armed_ts": 1794926160.0,
+   "synthetic_data": true,
+   "label": null,
+   "checks": [
+    {
+     "now_et": "09:51",
+     "result": "waiting",
+     "bars": 0
+    },
+    {
+     "now_et": "15:30",
+     "result": "waiting",
+     "bars": 0
+    }
+   ],
+   "would_trigger": null
+  },
+  {
+   "id": "1117-orb-WFC",
+   "symbol": "WFC",
+   "side": "BUY",
+   "sleeve": "A",
+   "trigger": 1603.23,
+   "limit": 1604.83,
+   "qty": 0,
+   "preclear_qty": 4,
+   "stop": 1597.05,
+   "expiry_et": "10:15",
+   "or_minutes": 15,
+   "atr14": 4.718683508207487,
+   "rvol": 1.545,
+   "risk_mult": 1.0,
+   "status": "VETOED",
+   "reason": "gate VETO: R1,R2,R15,R19",
+   "gate": {
+    "verdict": "VETO",
+    "failed_rules": [
+     "R1",
+     "R2",
+     "R15",
+     "R19"
+    ],
+    "may_send": false,
+    "no_send_reason": "verdict=VETO (VETO)"
+   },
+   "review": {
+    "analyst": null,
+    "red_team": null
+   },
+   "proposal_id": "P0009",
+   "armed_ts": 1794926160.0,
+   "synthetic_data": true,
+   "label": null,
+   "checks": [
+    {
+     "now_et": "09:51",
+     "result": "waiting",
+     "bars": 0
+    },
+    {
+     "now_et": "15:30",
+     "result": "waiting",
+     "bars": 0
+    }
+   ],
+   "would_trigger": null
+  },
+  {
+   "id": "1117-orb-META",
+   "symbol": "META",
+   "side": "BUY",
+   "sleeve": "A",
+   "trigger": 896.03,
+   "limit": 896.93,
+   "qty": 0,
+   "preclear_qty": 8,
+   "stop": 892.12,
+   "expiry_et": "10:15",
+   "or_minutes": 15,
+   "atr14": 3.4224009008134697,
+   "rvol": 1.529,
+   "risk_mult": 1.0,
+   "status": "VETOED",
+   "reason": "gate VETO: R1,R2,R15,R19",
+   "gate": {
+    "verdict": "VETO",
+    "failed_rules": [
+     "R1",
+     "R2",
+     "R15",
+     "R19"
+    ],
+    "may_send": false,
+    "no_send_reason": "verdict=VETO (VETO)"
+   },
+   "review": {
+    "analyst": null,
+    "red_team": null
+   },
+   "proposal_id": "P0007",
+   "armed_ts": 1794926160.0,
+   "synthetic_data": true,
+   "label": null,
+   "checks": [
+    {
+     "now_et": "09:51",
+     "result": "no_break",
+     "bar_et": "04:45",
+     "bar_close": 894.6720901059933,
+     "level": 896.0348,
+     "or_high": 896.0348275626055,
+     "or_low": 888.1993851996577,
+     "or_mid": 892.1171063811316
+    }
+   ],
+   "would_trigger": false
+  },
+  {
+   "id": "1117-orb-GE",
+   "symbol": "GE",
+   "side": "BUY",
+   "sleeve": "A",
+   "trigger": 905.77,
+   "limit": 906.67,
+   "qty": 0,
+   "preclear_qty": 8,
+   "stop": 902.32,
+   "expiry_et": "10:15",
+   "or_minutes": 15,
+   "atr14": 2.7956860151247325,
+   "rvol": 1.506,
+   "risk_mult": 1.0,
+   "status": "VETOED",
+   "reason": "gate VETO: R1,R2,R15,R19",
+   "gate": {
+    "verdict": "VETO",
+    "failed_rules": [
+     "R1",
+     "R2",
+     "R15",
+     "R19"
+    ],
+    "may_send": false,
+    "no_send_reason": "verdict=VETO (VETO)"
+   },
+   "review": {
+    "analyst": null,
+    "red_team": null
+   },
+   "proposal_id": "P0004",
+   "armed_ts": 1794926160.0,
+   "synthetic_data": true,
+   "label": null,
+   "checks": [
+    {
+     "now_et": "09:51",
+     "result": "waiting",
+     "bars": 0
+    },
+    {
+     "now_et": "15:30",
+     "result": "waiting",
+     "bars": 0
+    }
+   ],
+   "would_trigger": null
+  },
+  {
+   "id": "1117-orb-HD",
+   "symbol": "HD",
+   "side": "BUY",
+   "sleeve": "A",
+   "trigger": 905.77,
+   "limit": 906.67,
+   "qty": 0,
+   "preclear_qty": 8,
+   "stop": 902.32,
+   "expiry_et": "10:15",
+   "or_minutes": 15,
+   "atr14": 2.7956860151247325,
+   "rvol": 1.506,
+   "risk_mult": 1.0,
+   "status": "VETOED",
+   "reason": "gate VETO: R1,R2,R15,R19",
+   "gate": {
+    "verdict": "VETO",
+    "failed_rules": [
+     "R1",
+     "R2",
+     "R15",
+     "R19"
+    ],
+    "may_send": false,
+    "no_send_reason": "verdict=VETO (VETO)"
+   },
+   "review": {
+    "analyst": null,
+    "red_team": null
+   },
+   "proposal_id": "P0005",
+   "armed_ts": 1794926160.0,
+   "synthetic_data": true,
+   "label": null,
+   "checks": [
+    {
+     "now_et": "09:51",
+     "result": "waiting",
+     "bars": 0
+    },
+    {
+     "now_et": "15:30",
+     "result": "waiting",
+     "bars": 0
+    }
+   ],
+   "would_trigger": null
+  }
+ ]
+}

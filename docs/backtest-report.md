@@ -1,10 +1,36 @@
-# VETO backtest report — pre-registered run (policy v1.1 → v1.2)
+# VETO backtest report — pre-registered runs (policy v1.1 → v1.2 → v1.3)
 
-> **READ FIRST.**
-> - At the v1.2 weights (A 1.0, B 0, C 1.0), the backtested bot trades **0.38 times a day**, so less than once a day.
-> - It averages **1.69 distinct tickers a week**: only **5 of 13** weeks reached the 3 distinct tickers the slides require, and the minimum was 0.
-> - The rule is applied as written. Sleeve D and core_beta are not backtested and not counted here, so their contribution to frequency and tickers is unmeasured.
-> - Gate R4 and the day-1 ≥3-ticker check remain the only live enforcement.
+> **READ FIRST (v1.3, 2026-11-17).**
+> - At the v1.3 weights (A 0.5, B 0, C 0.5, D 1.0 untested, E 1.0), the backtested bot trades **1.23 times a day** on the common 60-session window (74 trades).
+> - It averages **5.31 distinct traded tickers a week**: **10 of 13** weeks reached ≥3 distinct tickers (was 5/13 at v1.2).
+> - Sleeve E holds **3 ETFs on 71% of sessions** (4794/6755) and buys up to 3 on the first live session, so the day-1 three-ticker requirement is met by construction, not by forced trades.
+> - Combined OOS part (18 sessions): Sharpe 1.005, +0.62% vs SPY −4.29%; long C+E window (4244 sessions): Sharpe 0.542, maxDD −7.88%, +65.3% vs SPY Sharpe 0.847, +791.9%, maxDD −33.7%.
+> - D and core_beta are still not backtested; their frequency contribution is unmeasured. Gate R4 remains the live enforcement.
+> - v1.2 numbers below are preserved as history; the v1.3 section records every decision and the E harness correction.
+
+## v1.3 decisions (K1 sleeve E, K2 wide sleeve A, C gap-primary)
+
+| sleeve | evidence (OOS unless noted) | n | stat | t | weight v1.2 → v1.3 |
+|---|---|---|---|---|---|
+| A ORB wide (101-name universe, top-4 RVOL) | day-clustered daily R, 09:51 closed bars, gap fills | 8 days (15 trades) | +1.0229R/day (trade +0.5456R, t 1.376) | 0.854 | 1.0 → **0.5** |
+| B index momentum | unchanged | 291 | −1.811R | −4.91 | 0 → **0** |
+| C swing, gap-adjusted fills PRIMARY | trade R | 423 | +0.0497R | 0.865 | 1.0 → **0.5** |
+| D post-earnings drift | not backtested | — | — | — | 1.0 → **1.0** |
+| E ETF relative-strength core | weekly sleeve returns | 421 weeks | +0.046%/wk | 1.367 | new → **1.0** |
+
+- C's move to 0.5 is a **deliberate switch to the more conservative fill assumption made after seeing both numbers**: stop-fill +0.081R t 1.47 (n 423) vs gap-through-stop-fills-at-open +0.0497R t 0.865 (n 423). No resting stops exist, so the gap model is primary from v1.3 on.
+- A's wide-universe OOS is 15 trades, **all shorts**, +$211.45, win 60%; the day-clustered t (0.854, 8 days) is the registered decision statistic. IS was negative (40 trades, −0.335R, 22 days t −1.387). 43 wide symbols traded; BRK.B excluded by the $5B cap floor (mcap unavailable, disclosed).
+- E protocol: [protocol-addendum-K1-sleeve-E.md](protocol-addendum-K1-sleeve-E.md); A protocol: [protocol-addendum-K2-sleeve-A-wide.md](protocol-addendum-K2-sleeve-A-wide.md). Both committed before their runs.
+- **E harness correction (declared, not hidden):** the first E run never sold holdings dropping out of the top 3 (avg gross 50.8%, max 142%, >3 holdings on 4108 days) → INVALID. Fixed in harness and live generator (full exit at rebalance), committed before the single corrected re-run. Corrected: avg gross 32.19%, max 46.68% (drift above the rank-time 45% cap), 0 days >60%, held ≤3 always.
+- E full-curve: Sharpe 0.367, maxDD −14.01%, +55.04%, worst day −2.014%; IS weekly +0.028% t 1.423 (n 981). 2008 −3.54% (DD −8.12%), 2020 +1.34%, 2022 −3.88%. Orders/week mean 2.53, max 7. Corr with A −0.238, with C(gap) +0.307.
+- E gate context: 544 VETO + 144 DOWNSIZE. VETOs are the R2 $10 internal floor on dividend-adjusted historical closes (XLK/XLF/XLU 2010–12, XLE Mar 2020, XLB 2010); all 16 ETFs' 2026-11-16 closes are ≥$44, so this is a historical artifact, not a live blocker. One rank-day R8 heat failure in empty-state diagnostics.
+- E backtest has **no regime gate**; live LOCKDOWN blocks E via R8 (mult 0). Declared live-only difference.
+- Combined v1.3 (`backtest/combined_run.py` → `combined_v13_results.json`; weights scale sleeve pnl linearly, fixed per-order fees not rescaled — disclosed approximation):
+  - Common 60 sessions (2026-08-24..11-16): Sharpe −0.035, maxDD −3.13%, −0.15% (−$148.52), worst day −1.58%, 74 trades, 1.23/day, 5.31 tickers/week, 10/13 weeks ≥3. SPY: −3.13%, Sharpe −0.796, DD −5.92%.
+  - Common OOS part (18 sessions): Sharpe 1.005, +0.62% (+$621.85), maxDD −2.36%, 0.94 trades/day, 3.2 tickers/week, 2/5 weeks ≥3. SPY −4.29%.
+  - Long C+E (4244 sessions, 2010..2026): Sharpe 0.542, maxDD −7.88%, +65.31% (+$65,312), worst day −2.01%, 0.55 trades/day, 2.1 traded tickers/week, 336/881 weeks ≥3 traded. SPY Sharpe 0.847, +791.9%, DD −33.7%.
+- R3/R8/R9 with E: R3's 20% single-name cap equals E's per-ETF cap; R8 heat 3%×posture applies to E's risk-to-SMA100; R9 overnight 60% now counts E (≤45%) + C (~24% at 0.5) + core_beta (25%) — a fully deployed 94% would be trimmed by R9, as designed. E is a swing sleeve: excluded from the 15:50 intraday flatten, closed Nov 25 15:45 ET like C, close-only SMA100 exit (never intraday soft-stop polling).
+- Cycle seconds re-measured after K2 adoption: preclear real-data dry-run **34.8s** (208 real series, 0 synthetic); offline preclear 0.99s, orb 0.22s, swing 0.16s. Fits the 600s preclear timeout with margin.
 
 - Protocol: [docs/backtest-protocol.md](backtest-protocol.md), committed at `734d4e3` before any run. It was evaluated once, with `backtest/protocol_run.py --segment all`.
 - Raw outputs: `backtest/protocol_results.json` (stats) and `backtest/protocol_trades.json` (every trade).
@@ -75,7 +101,7 @@ Dollar results, OOS on a $100k book:
 - The filter selects calm days, not up days.
 - SPY buy-and-hold 2010–2026: +777%, Sharpe 0.84, maxDD −33.7%. SPY held only after FULL closes: +67.4%, Sharpe 0.49, maxDD −18.8%. The filter roughly halves drawdown but costs most of the return.
 
-## Combined portfolio at v1.2 weights (A 1.0 + C 1.0), span where both exist
+## Combined portfolio at v1.2 weights (A 1.0 + C 1.0) — history, superseded by v1.3 above
 
 The span is 60 sessions, 2026-08-24..11-16. A has only 60 sessions of 5-min data, so the combined view is limited to that.
 

@@ -1,0 +1,53 @@
+{
+ "et_date": "2026-11-17",
+ "as_of_et": "2026-11-17 09:36",
+ "label": null,
+ "attribution_status": "AVAILABLE",
+ "reasons": [],
+ "veto_book": {
+  "pnl": 0,
+  "n": 0,
+  "r": 0,
+  "account_id": "PENDING_DISCOVERY",
+  "trades": []
+ },
+ "shadow_book": {
+  "pnl": 0,
+  "n": 0,
+  "r": 0,
+  "duplicates_folded": 0,
+  "positions": []
+ },
+ "baseline": {
+  "status": "UNAVAILABLE",
+  "reason": "no SPY bar on 2026-11-17 yet (first open not reached)"
+ },
+ "veto_minus_shadow": 0,
+ "attribution": {
+  "vetoed": {
+   "usd": 0.0,
+   "r": 0.0,
+   "n": 0
+  },
+  "downsized": {
+   "usd": 0.0,
+   "r": 0.0,
+   "n": 0
+  },
+  "approved_not_sent": {
+   "usd": 0.0,
+   "r": 0.0,
+   "n": 0
+  },
+  "sent": {
+   "usd": 0.0,
+   "r": 0.0,
+   "n": 0
+  }
+ },
+ "attributed_to_vetoes_usd": 0.0,
+ "attributed_to_vetoes_r": 0.0,
+ "attributed_to_vetoes_n": 0,
+ "residual_execution_usd": 0.0,
+ "shadow_rows": {}
+}

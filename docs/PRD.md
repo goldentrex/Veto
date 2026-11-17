@@ -1,10 +1,10 @@
-# VETO product requirements — v1.2
+# VETO product requirements — v1.3
 
 ## Goal and status
 - Inspectable US paper research desk for the Moomoo × Qoder challenge, Nov 17–27, 2026; Nov 26 closed, Nov 27 close 13:00 ET.
 - Submission Nov 30 23:59 SGT; optimize defensible process, never promise returns.
-- Local v1.2 implemented; trading_enabled=false; competition PENDING_DISCOVERY; practice 5297175 verified flat/CLEAN after rehearsal.
-- Five deployed cloud templates still source 1e95765/v1.1; seven schedules manual, no remote preclear; H5 refresh/vault access blocked.
+- Local v1.3 implemented (K1 sleeve E, K2 wide sleeve A, C gap-primary 0.5); trading_enabled=false; competition PENDING_DISCOVERY; practice 5297175 verified flat/CLEAN after rehearsal.
+- Five deployed cloud templates still source 1e95765/v1.1; nine manual schedule payloads built locally (incl. preclear, 09:51 orb, Nov 27 12:45 half-day flatten), none deployed; H5 refresh/vault access blocked.
 - Source 29906e3 and six custom skill versions uploaded separately; uploaded source is not active deployment.
 - No refreshed-release phase test or full batch fan-out probe ran; new cloud test credits zero, prior measured total 14.35.
 
@@ -18,15 +18,17 @@
 - Stage 1 requires human approval of each exact order; go-live/trading/schedule changes remain human decisions.
 
 ## Strategy and evidence
-| Sleeve | Signal | Risk before posture | Weight v1.2 |
+| Sleeve | Signal | Risk before posture | Weight v1.3 |
 |---|---|---|---|
-| A | high-RVOL opening-range breakout | 0.25% risk-to-stop | 1.0 |
+| A | high-RVOL opening-range breakout, 101-name wide universe, top-4 RVOL | 0.25% risk-to-stop | 0.5 |
 | B | SPY/QQQ noise-band momentum | volatility target, bounded by universal caps | 0 |
-| C | FULL-regime trend-ranked swing | 0.50% risk-to-stop | 1.0 |
+| C | FULL-regime trend-ranked swing, gap-adjusted fills primary | 0.50% risk-to-stop | 0.5 |
 | D | post-event drift | configured event sleeve | 1.0, untested |
-- Frozen latest-30% OOS: A n4/+2.348R/t2.52, B n291/−1.811R/t−4.91, C n423/+0.081R/t1.47.
-- A's OOS is one correlated day; C has survivorship/gap-fill sensitivity; no edge claim.
-- A+C averages 0.38 trades/day, 1.69 tickers/week and ≥3 tickers in 5/13 weeks; diversification risk remains unresolved.
+| E | ETF relative-strength core: weekly rank of 16 ETFs, top-3 above SMA100, inverse-vol, 5% vol target | ≤20%/ETF, ≤45% total, close-only SMA100 exit | 1.0 |
+- Frozen latest-30% OOS: A wide n15 trades/+0.5456R/t1.376, day-clustered 8 days/+1.0229R/t0.854 → 0.5; B n291/−1.811R/t−4.91 → 0; C gap n423/+0.0497R/t0.865 → 0.5 (deliberate conservative choice after seeing stop-fill +0.081R/t1.47); E n421 weeks/+0.046%/t1.367 → 1.0.
+- A's wide OOS is 15 shorts over 8 days; C has survivorship bias; E's first harness run was invalid (unsold dropped holdings), corrected and re-run once; no edge claim.
+- Combined v1.3 on the common 60 sessions: 1.23 trades/day, 5.31 distinct tickers/week, ≥3 tickers in 10/13 weeks; E holds 3 ETFs on 71% of sessions and buys up to 3 on the first live session.
+- E rebalances in the existing swing phase (first live session, then first session of each ISO week 15:30 ET); fully out Wed Nov 25 15:45 ET like C; excluded from the 15:50 intraday flatten.
 - Quantity uses floor(qty × weight); below one share skips, never rounds upward to obtain a trade.
 - Regime FULL/CAUTIOUS/DEFENSE/LOCKDOWN scales risk 1/0.5/0.25/0; swing includes VIX input.
 
@@ -47,8 +49,9 @@
 - Three losers halve entries until two winners; no averaging down or same-day re-entry after stop.
 - Resting stops unsupported; poll soft stops every five minutes, covering only verified filled quantity; gap risk remains.
 - Reducing exits bind only R1/R20; other failed rules are advisory, and entry kill switches do not block exits.
-- A/D flat 15:50, B 15:55; semis zero 15:45 on configured NVDA print day; swings close Nov 25 15:45.
-- Nov 27 no entries after 11:30, flat by 12:45; an independent half-day trigger/protection path is required before cron.
+- A/D flat 15:50, B 15:55; semis zero 15:45 on configured NVDA print day; swings C/E/core_beta close Nov 25 15:45; E is never in the intraday flatten.
+- R3/R8/R9 apply to E: 20% single-name cap equals E's per-ETF cap; heat counts E risk-to-SMA100; R9 overnight 60% counts E+C+core_beta (fully deployed 94% would be trimmed).
+- Nov 27 no entries after 11:30, flat by 12:45; the dedicated flatten-halfday schedule works from broker state alone (H2 path) and is covered by tests; cron remains a human decision.
 - Never adopt or automatically close a broker position without a VETO remark; panic plans are separately supervised.
 
 ## Sentinel and reporting
@@ -67,6 +70,7 @@
 - PASS: deterministic gate, recovery/idempotency, closed-bar preclear tests, marks/attribution, packaged runtime checks and browser-tested cockpit.
 - PASS: one-share practice cold-start/flatten proof; no competition or excluded account order.
 - BLOCKED: refreshed cloud source/templates/schedules, effective permission recheck, vault scope verification, new phase/batch fan-out cost probes.
-- OPEN: competition identity/pin, day-1 diversification frequency, durable cross-session preclear/fan-out state, half-day trigger and stop supervision.
+- OPEN: competition identity/pin, durable cross-session preclear/fan-out state, live verification of E's first rebalance and stop supervision.
+- CLOSED in v1.3 code/tests: day-1 diversification (E buys up to 3 ETFs on the first live session; R4 still enforces), independent Nov 27 12:45 broker-state flatten with its own schedule payload and tests.
 - OPEN: missing White House/Treasury feeds; no full official-feed coverage claim.
 - Only the user can authorize blocked operations, credentials, cron, or stage-1 trading; do not weaken policy to make a test pass.

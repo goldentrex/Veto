@@ -1,4 +1,4 @@
-# VETO risk policy v1.2 — executable if/then contract
+# VETO risk policy v1.3 — executable if/then contract
 
 Source of truth: config/policy.yaml and scripts/risk_gate.py. Official rule quotations live in
 competition-rules.md; this file describes implemented internal checks, not invented exchange rules.
@@ -25,7 +25,7 @@ The Global Paper Trading Competition is excluded; practice rehearsal never repin
 | R6 positions | New entry projects >12 distinct open positions (>100 competition ceiling) | VETO. Exits exempt. |
 | R7 per-trade risk | A risk-to-stop >0.25% or C >0.5%, multiplied by posture | DOWNSIZE. Missing equity/positive stop distance HOLD. B and other unconfigured sleeves skip fixed-fractional R7. |
 | R8 heat | Any open position lacks cost/stop, or equity is unavailable | HOLD. If open risk + proposed entry risk >3% x posture, DOWNSIZE to remaining risk room. |
-| R9 gross | Entry gross >120% intraday or >60% overnight | DOWNSIZE. If overnight gross>100% and margin disallowed, VETO. C/core_beta imply overnight. |
+| R9 gross | Entry gross >120% intraday or >60% overnight | DOWNSIZE. If overnight gross>100% and margin disallowed, VETO. C/E/core_beta imply overnight. |
 | R10 daily loss | Daily P&L<=-1% | VETO entries; at <=-1.5%, require intraday flatten + LOCKDOWN. Exit proposals pass this rule; gate itself does not create exits. |
 | R11 drawdown | Equity-to-peak drawdown<=-3% | DOWNSIZE to half original quantity. At <=-5%, VETO entries and require CASH/human review. Exits exempt. |
 | R12 loser streak | losing_streak>=3 and winners_since_streak<2 | DOWNSIZE entry to half. Exits exempt. |
@@ -34,7 +34,7 @@ The Global Paper Trading Competition is excluded; practice rehearsal never repin
 | R15 evidence | Synthetic data; invalid/non-finite quantity, side or price; missing/non-finite timestamps/equity; quote future-dated or >60 seconds old; entry lacks finite stop | HOLD for entries; advisory for reducing exits. Require positive whole shares and BUY/SELL. Synthetic quotes are never execution evidence. |
 | R16 stop | Entry stop absent/nonpositive or on the wrong side of entry | VETO. Long stop<price, short stop>price. Soft-stop implementation required when resting stops unsupported. |
 | R17 discipline | Entry symbol stopped out today, or BUY below an existing position's cost | VETO. Exits exempt. |
-| R18 leveraged | Leveraged/inverse entry is overnight, C/core_beta or after-hours | VETO. Intraday entry >10% equity DOWNSIZE. Missing equity HOLD. |
+| R18 leveraged | Leveraged/inverse entry is overnight, C/E/core_beta or after-hours | VETO. Intraday entry >10% equity DOWNSIZE. Missing equity HOLD. |
 | R19 friction | Expected edge missing, or <=3x modeled round-trip cost | SKIP. Cost=$1.98 + 2bps/side + min($0.000166 x shares sold,$8.30). Exits exempt. |
 | R20 fills | submitted_is_filled=true; invalid verification source; open position submitted_unverified | VETO for invented fill/invalid source, HOLD for unverified exposure. Verification sources history/deals; pending is not filled. |
 
@@ -54,9 +54,19 @@ R11 and R12 simultaneous half-size constraints bind by minimum, not compounded q
 - No resting stops in current sim CLI. state/stops.json needs shared durable storage and five-minute
   monitoring. A policy entry or alert alone does not register a broker stop.
 
-## v1.2 signal, recovery and sentinel contract
-- Frozen weight rule exp>0/t≥1 →1; exp>0/t<1 →0.5; exp≤0 →0; A=1.0, B=0, C=1.0, D=1 unchanged/untested.
+## v1.3 signal, recovery and sentinel contract
+- Frozen weight rule exp>0/t≥1 →1; exp>0/t<1 →0.5; exp≤0 →0; A=0.5 (wide, day-clustered t 0.854), B=0,
+  C=0.5 (gap-adjusted fills primary; deliberate conservative choice after seeing stop-fill t 1.47), D=1 untested,
+  E=1.0 (weekly OOS n 421, +0.046%/wk, t 1.367). v1.2 was A=1.0, C=1.0.
 - Sleeve quantity is floor(qty × weight); the rule does not increase a small quantity to one share.
+- Sleeve E: weekly rank of 16 ETFs (0.30·R12m+0.30·R6m+0.20·R3m+0.20·R1m), top 3 above own SMA100 else cash
+  slot; inverse-20d-vol weights scaled to 5% annualised vol, caps 20%/ETF and 45% total, 1% rebalance band.
+  Rebalance in the swing phase: first live session, then first session of each ISO week 15:30 ET. Dropped
+  holdings are fully exited at rebalance. Exit intramonth only on a close below SMA100 (close-only; E is never
+  soft-stop polled intraday). E is a swing sleeve: excluded from the 15:50 intraday flatten, fully out
+  Nov 25 15:45 ET, caught by the Nov 27 12:45 broker-state flatten. R3/R8/R9 apply unchanged: E's 20% per-ETF
+  cap equals R3; R8 counts E risk-to-SMA100; R9 overnight 60% counts E+C+core_beta (94% fully deployed → trimmed).
+  Live LOCKDOWN blocks E via R8 mult 0; the backtest had no regime gate (declared difference).
 - Preclear reviews conditional ORB entries at 09:36; orb 09:51 and later stop checks use closed bars only,
   with first post-range bar eligible 09:50, expiry 10:15 and no analyst/red-team fan-out at the trigger.
 - Triggered entries are re-gated; preclear is not execution permission. Six/day proposal fan-out cap
@@ -70,11 +80,16 @@ R11 and R12 simultaneous half-size constraints bind by minimum, not compounded q
 - Marked VETO/shadow/SPY books retain timestamps and dollar scales; unavailable marks are not zero returns.
 
 ## Remaining release blockers
-- Competition identity/pin and required diversification remain unresolved; A+C averages only 1.69 tickers/week.
+- Competition identity/pin remains unresolved. Day-1 diversification is addressed by E (3 ETFs on 71% of
+  backtested sessions, up to 3 buys on the first live session); combined v1.3 averages 5.31 traded tickers/week,
+  ≥3 in 10/13 weeks — backtest evidence, not a live guarantee.
 - R4 uses the supplied day-end ticker state; the caller must reconcile verified competition fills.
 - R16 validates a level, not a resting broker order; soft-stop supervision and gap risk remain operational.
 - Broker remarks cannot restore unsubmitted preclear reviews, fan-out counts or sentinel flags to a fresh sandbox.
-- Shared state and independent Nov 27 12:45 flatten need validation before cron.
-- Cloud refresh/vault inspection were host-blocked; deployed templates remain 1e95765/v1.1, seven schedules manual.
-- C gap-fill sensitivity and A's correlated four-trade OOS sample do not establish an edge.
+- Shared cross-session state still needs durable storage before cron. The Nov 27 12:45 flatten itself is closed:
+  broker-state-only path (--broker + --flatten-scope all), dedicated manual schedule payload, tests.
+- Cloud refresh/vault inspection were host-blocked; deployed templates remain 1e95765/v1.1; nine manual schedule
+  payloads are built locally (scripts/qca_release.py applies them only on explicit user --apply).
+- C gap-primary expectancy (+0.0497R, t 0.865) and A's 8-day wide OOS do not establish an edge; E's corrected
+  harness run is a single evaluation, not a repeatedly tuned holdout.
 - No automatic policy weakening or exception is permitted to make a trade pass.
