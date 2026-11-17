@@ -79,11 +79,14 @@ def run_e(daily, dates, rank_days, fill="open", gate=False, policy=None):
 
     def do_order(sym, delta, price, date):
         nonlocal eq
+        if delta < 0:
+            held = pos.get(sym, {}).get("shares", 0)
+            delta = -min(-delta, held)     # the SMA exit may have closed it since the rank day
         if delta == 0:
             return
         sell = delta < 0
         cost = order_cost(delta, price, sell)
-        eq -= cost
+        eq -= delta * price + cost      # buys pay notional; sells (delta<0) receive proceeds
         orders.append({"date": str(date), "symbol": sym, "shares": int(delta),
                        "price": round(float(price), 4), "cost": round(cost, 2)})
         orders_by_week[cur_week] = orders_by_week.get(cur_week, 0) + 1
@@ -189,6 +192,9 @@ def run_e(daily, dates, rank_days, fill="open", gate=False, policy=None):
                         if delta < 1:
                             continue
                     nxt[sym] = nxt.get(sym, 0) + delta
+                for sym, p in pos.items():
+                    if sym not in res["top"]:
+                        nxt[sym] = -p["shares"]      # dropped from the top 3: full exit at rebalance
                 pending = nxt
     # close out at the last close
     last = dates[-1]

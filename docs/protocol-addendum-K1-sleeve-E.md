@@ -100,3 +100,13 @@ Harness: backtest/sleeve_e_run.py. It is run once with `--segment all`. Output: 
   - Its exits come from the exit engine (close below SMA100 at the swing check).
 - Stop: stop_price = SMA100, flagged close-only so that the 5-minute stops poll does not treat it as an intraday stop.
 - State: positions are recovered from broker remarks.
+
+## Harness correction (2026-11-17, after the first run; protocol unchanged)
+- The first run of backtest/sleeve_e_run.py did not implement this protocol: at rebalance it only
+  resized the new top 3 and never sold holdings that dropped out of the top 3. Positions accumulated
+  (average gross 50.8%, max 142%, days with more than 3 holdings), violating the 45% total cap above.
+  That run is INVALID and is not used for any decision.
+- Fix: a holding that is not in the new top 3 is fully exited at the rebalance fill ("New entries and
+  full exits always trade"). The same fix was applied to the live generator (reason rebalance_exit).
+  No signal, weight, cap, cost or split parameter was changed. The corrected harness is run once and
+  its OOS result is the single evaluation for the weight rule.

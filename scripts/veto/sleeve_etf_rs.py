@@ -136,6 +136,13 @@ def generate(market: dict, policy: dict, due: bool = True) -> list:
             out.append(exit_proposal(symbol=sym, side="SELL", qty=-delta, price=price, sleeve="E",
                                      quote_ts=q.get("quote_ts"), account_id=state.get("account_id"),
                                      reason="rebalance_trim", session=state.get("session", "regular")))
+    for sym, cur in held.items():
+        if sym in res["top"] or cur <= 0:
+            continue
+        q = U.get_quote(market, sym)
+        out.append(exit_proposal(symbol=sym, side="SELL", qty=cur, price=q.get("price"), sleeve="E",
+                                 quote_ts=q.get("quote_ts"), account_id=state.get("account_id"),
+                                 reason="rebalance_exit", session=state.get("session", "regular")))
     return out
 
 
