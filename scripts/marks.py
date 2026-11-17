@@ -16,7 +16,8 @@ import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
-from veto import data  # noqa: E402
+import risk_gate  # noqa: E402
+from veto import data, step as vstep  # noqa: E402
 
 
 def symbols() -> list:
@@ -36,10 +37,15 @@ def symbols() -> list:
 def policy_snapshot():
     pol = yaml.safe_load((ROOT / "config" / "policy.yaml").read_text())
     cal = yaml.safe_load((ROOT / "config" / "calendar.yaml").read_text())
-    r = pol["risk"]
+    # D6: snapshot the EFFECTIVE limits — tier + earn-step rebuilt from the ledger, never a step file
+    eff = risk_gate.apply_risk_tier(pol, vstep.earn_multiplier([v for _, v in vstep.session_pnl_series()], pol))
+    r = eff["risk"]
     snap = {"version": pol["version"], "trading_enabled": pol["trading_enabled"], "paper_only": pol["paper_only"],
             "autonomy_stage": pol["autonomy_stage"], "stop_orders_supported": pol["stop_orders_supported"],
             "accounts": pol["accounts"],
+            "risk_tier": eff["risk_tier_active"], "earn_step": eff["earn_step"],
+            "earn_the_size": pol.get("earn_the_size"),
+            "risk_per_trade_pct": r["R7"]["risk_per_trade_pct"],
             "limits": {"orders_competition_cap": r["R5"]["competition_cap"], "orders_soft_stop": r["R5"]["orders_soft_stop"],
                        "single_notional_absolute_pct": r["R3"]["single_notional_absolute_pct"],
                        "single_notional_competition_cap_pct": r["R3"]["single_notional_competition_cap_pct"],

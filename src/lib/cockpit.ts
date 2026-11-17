@@ -315,6 +315,9 @@ export async function loadCockpit(opts: { withFleet?: boolean } = {}) {
     next_phase: nextPhase ? `${nextPhase.phase} ${nextPhase.et} ET` : null,
     next_event: nextEvent ? `${nextEvent.date} ${nextEvent.time_et ?? ""} ${nextEvent.name}`.replace(/\s+/g, " ") : null,
     trading_enabled: policy?.trading_enabled ?? null,
+    risk_tier: policy?.risk_tier ?? "unknown",
+    earn_step: policy?.earn_step ?? null,
+    risk_per_trade_pct: policy?.risk_per_trade_pct ?? null,
   };
 
   const lastFill = filled.flatMap((i) => (i.history ?? []).filter((h: Json) => h.to === "FILLED").map((h: Json) => ({ ...h, key: i.key, code: i.code })))

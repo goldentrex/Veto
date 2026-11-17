@@ -1,5 +1,5 @@
 {
- "version": "v1.3",
+ "version": "v1.4",
  "trading_enabled": false,
  "paper_only": true,
  "autonomy_stage": 1,
@@ -28,6 +28,18 @@
     "reason": "different competition ($100,000 start); not the Qoder challenge"
    }
   ]
+ },
+ "risk_tier": "conservative",
+ "earn_step": 0.5,
+ "earn_the_size": {
+  "enabled": true,
+  "start_multiplier": 0.5,
+  "full_multiplier": 1.0,
+  "winning_sessions_to_step_up": 2
+ },
+ "risk_per_trade_pct": {
+  "A": 0.125,
+  "C": 0.25
  },
  "limits": {
   "orders_competition_cap": 200,
@@ -80,6 +92,12 @@
   }
  },
  "changelog": [
+  {
+   "version": "v1.4",
+   "date": "2026-11-17",
+   "change": "Desk v2 (prompt 05): analyst split into veto-chart-analyst / veto-flow-analyst with disjoint tool sets; code combination rule in scripts/veto/committee.py (thresholds below); risk_tier switch (default conservative = v1.3 numbers) with earn-the-size stepping; red-team challenger (logging only); scorecards and lessons. Sleeve weights, R1-R20 structure and all v1.3 limits unchanged at the conservative tier.",
+   "reason": "Agents that read the same data mostly agree: disjoint inputs instead of different personalities. risk_on is a user-only switch; the agent never changes tier. Challenger promotion is a user-only one-line config change (tournament.promoted)."
+  },
   {
    "version": "v1.3",
    "date": "2026-11-17",

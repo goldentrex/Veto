@@ -258,6 +258,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ r
         <Panel title="Guardrails" stamp={c.stamps.practice} id="guardrails">
           <div className="mb-3 flex flex-wrap gap-2">
             <Chip tone={g.trading_enabled ? "bad" : "ok"}>trading_enabled: {String(g.trading_enabled)}</Chip>
+            <Chip tone="info">risk tier: {g.risk_tier} · earn step {g.earn_step != null ? `${g.earn_step}×` : "?"}{g.risk_per_trade_pct ? ` · risk/trade A ${g.risk_per_trade_pct.A}% C ${g.risk_per_trade_pct.C}%` : ""} (tier is user-only)</Chip>
             <Chip tone="info">session {g.session} · {g.now_et} ET</Chip>
             <Chip tone="info">scope: {g.account_scope}</Chip>
             <Chip tone={g.competition_account === "PENDING_DISCOVERY" ? "warn" : "ok"}>competition account: {g.competition_account}</Chip>

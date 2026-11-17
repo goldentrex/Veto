@@ -79,6 +79,38 @@ R11 and R12 simultaneous half-size constraints bind by minimum, not compounded q
 - Observe-only logs never write active flags; stale/undated headlines log but do not create actions.
 - Marked VETO/shadow/SPY books retain timestamps and dollar scales; unavailable marks are not zero returns.
 
+## D6 risk tiers and earn-the-size (desk v2, 2026-11-17)
+- `risk_tier: conservative|risk_on` in config/policy.yaml is a USER-ONLY switch; the agent never changes it.
+  conservative reproduces v1.3 exactly. Only R7 (A/C risk per trade), R8 heat and R10 halt/flatten move:
+
+| limit | conservative | risk_on |
+|---|---|---|
+| R7 A / C risk per trade | 0.25% / 0.5% | 0.5% / 1.0% |
+| R8 portfolio heat | 3% | 6% |
+| R10 daily halt / flatten | −1.0% / −1.5% | −1.5% / −2.0% |
+
+- Sleeve E, R3 single-symbol, R9 gross, R11 drawdown and R5 order counts never change with tier.
+- Earn-the-size inside either tier: start 0.5× the tier's risk per trade; 1.0× after 2 consecutive profitable
+  sessions; back to 0.5× after any losing session (a flat session breaks the streak, never steps down).
+  R11/R12 halving applies on top. The step is rebuilt every load from runs/*/marks.jsonl session P&L
+  (REPLAY points only where no live point exists), falling back to realized order-ledger P&L per ET date —
+  never from a local step file. Current live state: conservative, earn_step 0.5 (1 win then flat).
+- state/policy_snapshot.json now carries risk_tier, earn_step and the EFFECTIVE limits; the cockpit
+  Guardrails bar shows tier + step + effective A/C risk per trade.
+- Two-tier backtest (backtest/tiers_run.py → tiers_results.json; linear rescale of the committed v1.3
+  sleeve series, K3 methodology, common window 2026-08-24..11-16, 60 sessions, $100k book):
+
+| row | daily Sharpe | maxDD % | worst day % | worst week % | return % | P&L $ |
+|---|---|---|---|---|---|---|
+| conservative (full step) | −0.035 | −3.127 | −1.582 | −2.937 | −0.149 | −148.52 |
+| risk_on (full step) | −0.451 | −3.853 | −2.166 | −3.684 | −1.152 | −1151.51 |
+| conservative @ earn-start 0.5× (labelled) | 0.231 | −2.766 | −1.292 | −2.563 | +0.353 | +352.97 |
+
+  Disclosed approximations: same trades, fixed fees not rescaled; returns computed on running equity so
+  Sharpe moves with the rescale; tier heat/halt/flatten selection effects not modelled; the conservative
+  full-step row is asserted equal to the committed combined_v13_results.json. Neither tier shows an edge
+  on this window; risk_on roughly doubles dollar risk for a worse Sharpe. The agent never switches tier.
+
 ## Remaining release blockers
 - Competition identity/pin remains unresolved. Day-1 diversification is addressed by E (3 ETFs on 71% of
   backtested sessions, up to 3 buys on the first live session); combined v1.3 averages 5.31 traded tickers/week,

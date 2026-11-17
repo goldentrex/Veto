@@ -1,0 +1,212 @@
+{
+ "method": "linear rescale of committed sleeve series (K3 methodology); same trades; fees not rescaled; returns on running equity so Sharpe moves with the rescale; heat/halt/flatten selection effects not modelled; E and all non-tier limits unchanged",
+ "equity0": 100000.0,
+ "weights": {
+  "A": 0.5,
+  "C": 0.5,
+  "E": 1.0
+ },
+ "tiers": {
+  "conservative": {
+   "risk_per_trade_pct": {
+    "A": 0.25,
+    "C": 0.5
+   },
+   "portfolio_heat_max_pct": 3.0,
+   "daily_loss_halt_pct": -1.0,
+   "daily_loss_flatten_pct": -1.5
+  },
+  "risk_on": {
+   "risk_per_trade_pct": {
+    "A": 0.5,
+    "C": 1.0
+   },
+   "portfolio_heat_max_pct": 6.0,
+   "daily_loss_halt_pct": -1.5,
+   "daily_loss_flatten_pct": -2.0
+  }
+ },
+ "rows": {
+  "conservative": {
+   "ratios_vs_conservative": {
+    "A": 1.0,
+    "C": 1.0
+   },
+   "common_window": {
+    "sessions": 60,
+    "first": "2026-08-24",
+    "last": "2026-11-16",
+    "sharpe": -0.035,
+    "max_dd_pct": -3.127,
+    "return_pct": -0.149,
+    "worst_day_pct": -1.582,
+    "trades": 74,
+    "trades_per_day": 1.233,
+    "distinct_tickers_per_week_mean": 5.31,
+    "distinct_tickers_per_week_min": 0,
+    "weeks_with_3plus_tickers": 10,
+    "weeks": 13,
+    "held_tickers_weeks_distribution": {
+     "0": 1,
+     "2": 2,
+     "3": 1,
+     "4": 3,
+     "5": 1,
+     "7": 2,
+     "9": 1,
+     "10": 1,
+     "12": 1
+    },
+    "spy_buy_hold": {
+     "sharpe": -0.796,
+     "max_dd_pct": -5.916,
+     "return_pct": -3.125,
+     "worst_day_pct": -4.409
+    },
+    "pnl_usd": -148.52,
+    "worst_week_pct": -2.937
+   },
+   "common_window_oos_part": {
+    "sessions": 18,
+    "first": "2026-10-22",
+    "last": "2026-11-16",
+    "sharpe": 1.005,
+    "max_dd_pct": -2.357,
+    "return_pct": 0.622,
+    "worst_day_pct": -1.147,
+    "trades": 17,
+    "trades_per_day": 0.944,
+    "distinct_tickers_per_week_mean": 3.2,
+    "distinct_tickers_per_week_min": 0,
+    "weeks_with_3plus_tickers": 2,
+    "weeks": 5,
+    "held_tickers_weeks_distribution": {
+     "0": 1,
+     "1": 1,
+     "2": 1,
+     "3": 1,
+     "10": 1
+    },
+    "spy_buy_hold": {
+     "sharpe": -2.437,
+     "max_dd_pct": -5.186,
+     "return_pct": -4.287,
+     "worst_day_pct": -4.409
+    },
+    "pnl_usd": 621.85,
+    "worst_week_pct": -2.402
+   }
+  },
+  "risk_on": {
+   "ratios_vs_conservative": {
+    "A": 2.0,
+    "C": 2.0
+   },
+   "common_window": {
+    "sessions": 60,
+    "first": "2026-08-24",
+    "last": "2026-11-16",
+    "sharpe": -0.451,
+    "max_dd_pct": -3.853,
+    "return_pct": -1.152,
+    "worst_day_pct": -2.166,
+    "trades": 74,
+    "trades_per_day": 1.233,
+    "distinct_tickers_per_week_mean": 5.31,
+    "distinct_tickers_per_week_min": 0,
+    "weeks_with_3plus_tickers": 10,
+    "weeks": 13,
+    "held_tickers_weeks_distribution": {
+     "0": 1,
+     "2": 2,
+     "3": 1,
+     "4": 3,
+     "5": 1,
+     "7": 2,
+     "9": 1,
+     "10": 1,
+     "12": 1
+    },
+    "spy_buy_hold": {
+     "sharpe": -0.796,
+     "max_dd_pct": -5.916,
+     "return_pct": -3.125,
+     "worst_day_pct": -4.409
+    },
+    "pnl_usd": -1151.51,
+    "worst_week_pct": -3.684
+   },
+   "common_window_oos_part": {
+    "sessions": 18,
+    "first": "2026-10-22",
+    "last": "2026-11-16",
+    "sharpe": 1.192,
+    "max_dd_pct": -2.251,
+    "return_pct": 0.728,
+    "worst_day_pct": -1.031,
+    "trades": 17,
+    "trades_per_day": 0.944,
+    "distinct_tickers_per_week_mean": 3.2,
+    "distinct_tickers_per_week_min": 0,
+    "weeks_with_3plus_tickers": 2,
+    "weeks": 5,
+    "held_tickers_weeks_distribution": {
+     "0": 1,
+     "1": 1,
+     "2": 1,
+     "3": 1,
+     "10": 1
+    },
+    "spy_buy_hold": {
+     "sharpe": -2.437,
+     "max_dd_pct": -5.186,
+     "return_pct": -4.287,
+     "worst_day_pct": -4.409
+    },
+    "pnl_usd": 727.57,
+    "worst_week_pct": -2.294
+   }
+  },
+  "conservative_earn_start": {
+   "ratios_vs_conservative": {
+    "A": 0.5,
+    "C": 0.5
+   },
+   "label": "live start: earn-step 0.5x until 2 consecutive profitable sessions",
+   "common_window": {
+    "sessions": 60,
+    "first": "2026-08-24",
+    "last": "2026-11-16",
+    "sharpe": 0.231,
+    "max_dd_pct": -2.766,
+    "return_pct": 0.353,
+    "worst_day_pct": -1.292,
+    "trades": 74,
+    "trades_per_day": 1.233,
+    "distinct_tickers_per_week_mean": 5.31,
+    "distinct_tickers_per_week_min": 0,
+    "weeks_with_3plus_tickers": 10,
+    "weeks": 13,
+    "held_tickers_weeks_distribution": {
+     "0": 1,
+     "2": 2,
+     "3": 1,
+     "4": 3,
+     "5": 1,
+     "7": 2,
+     "9": 1,
+     "10": 1,
+     "12": 1
+    },
+    "spy_buy_hold": {
+     "sharpe": -0.796,
+     "max_dd_pct": -5.916,
+     "return_pct": -3.125,
+     "worst_day_pct": -4.409
+    },
+    "pnl_usd": 352.97,
+    "worst_week_pct": -2.563
+   }
+  }
+ }
+}
