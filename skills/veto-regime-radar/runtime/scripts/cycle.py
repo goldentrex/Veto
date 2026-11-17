@@ -292,6 +292,21 @@ def mark_books(et_date, dt, book_path, acct, cal, phase, label=None, final=False
         "baseline_pnl": rep["baseline"].get("pnl"), "baseline_status": rep["baseline"]["status"]}
 
 
+def postmortem_scorecards(dt, allow_network=True):
+    """D2: rebuild scorecards at postmortem. Reporting only; a failure is logged, never raised."""
+    try:
+        from veto import scorecard as vscore
+        card = vscore.build(runs_root=ledger.ROOT / "runs", orders_path=ledger.ROOT / "state" / "orders.json",
+                            preclear_dir=ledger.ROOT / "state" / "preclear", now=dt, allow_network=allow_network)
+        (ledger.ROOT / "state" / "scorecards.json").write_text(json.dumps(card, indent=1, default=str) + "\n")
+        return {"analysts_n": {k: v["n_scored"] for k, v in card["analysts"].items()},
+                "red_n": card["red_team"]["n"],
+                "guard_n": {k: v["n"] for k, v in card["guard"].items()},
+                "backfill_n": card["gate"]["backfill_n"]}
+    except Exception as e:
+        return {"error": str(e)[:200]}
+
+
 def gate_all(proposals, state, policy, phase, date, dry_run):
     verdicts, decisions = [], []
     cap = (policy.get("fanout") or {}).get("max_per_day")
@@ -665,6 +680,8 @@ def run_phase(args):
     if not skip_reason and not synthetic_data and not getattr(args, "offline", False):
         extra["attribution"] = mark_books(et_date, dt, book.path, acct, cal, phase,
                                           getattr(args, "label", None), final=phase == "postmortem")
+    if phase == "postmortem" and not skip_reason:
+        extra["scorecards"] = postmortem_scorecards(dt, allow_network=ALLOW_NETWORK and not getattr(args, "offline", False))
 
     if not decisions:
         ledger.append(ledger.decision(phase, action, reason=skip_reason or "no proposals this cycle",

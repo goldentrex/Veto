@@ -223,10 +223,10 @@ async function fleet(ids: Json | null, cloud: Json[]) {
 }
 
 export async function loadCockpit(opts: { withFleet?: boolean } = {}) {
-  const [policyF, marksF, ordersF, reconF, practiceF, idsF, accountF] = await Promise.all([
+  const [policyF, marksF, ordersF, reconF, practiceF, idsF, accountF, scorecardsF] = await Promise.all([
     readJson("state/policy_snapshot.json"), readJson("state/marks.json"), readJson("state/orders.json"),
     readJson("state/reconcile.json"), readJson("state/practice_account.json"), readJson("agents/qca-ids.json"),
-    readJson("state/account.json"),
+    readJson("state/account.json"), readJson("state/scorecards.json"),
   ]);
   const policy = policyF.data;
   const marks = marksF.data?.synthetic === false ? marksF.data.marks ?? {} : {};
@@ -362,6 +362,7 @@ export async function loadCockpit(opts: { withFleet?: boolean } = {}) {
     attribution_live: liveAtt ? toAttribution(liveAtt.et_date, liveAtt) : null,
     friction,
     reconciliation,
+    scorecards: scorecardsF.data,
     fleet: fleetData,
     cloud_runs: cloud.map(({ tool_calls, final_message, ...r }) => r),
     competition_account: accountF.data ? { id: accountF.data.account_id, placeholder: String(accountF.data._note ?? "").startsWith("Placeholder") } : null,
@@ -373,6 +374,7 @@ export async function loadCockpit(opts: { withFleet?: boolean } = {}) {
       practice: stamp(practice?.fetched_at ?? null, 60, "state/practice_account.json (MCP sim_trade_cash_info)"),
       policy: stamp(policyF.mtime, 60 * 24 * 7, "state/policy_snapshot.json (config/policy.yaml)"),
       fleet: stamp(fleetData?.fetched_at ?? null, 5, "QCA Forward API (server-side)"),
+      scorecards: stamp(scorecardsF.data?.generated_at ?? null, 60 * 24, "state/scorecards.json (postmortem rebuild)"),
       curves: stamp(lastCurve ? new Date(`${lastCurve.as_of_et.replace(" ", "T")}:00${etOffset(lastCurve.as_of_et)}`).toISOString() : null,
         30, "runs/<et_date>/marks.jsonl (cycle marks, cached 5-min bars)"),
     },

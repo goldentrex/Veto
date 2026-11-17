@@ -178,6 +178,60 @@ function Stats({ c }: { c: Cockpit }) {
   );
 }
 
+function Scorecards({ c }: { c: Cockpit }) {
+  const s = c.scorecards;
+  if (!s) return <Empty>No scorecards yet: rebuilt at postmortem by scripts/veto/scorecard.py from the ledger, shadow book and fills.</Empty>;
+  const minN = s.min_n ?? 10;
+  const flag = (n: number) => n < minN
+    ? <span className="text-amber-700">insufficient data (n={n})</span>
+    : <span className="text-gray-500">n={n}</span>;
+  return (
+    <div className="space-y-3 text-[11px]">
+      <div className="flex flex-wrap gap-2 text-[10px] text-gray-400">
+        <span>rebuilt {s.generated_at}</span>
+        <span>shadow positions {s.shadow_positions} ({s.shadow_marked} marked, {s.shadow_unmarked} unmarked)</span>
+        <span>every metric shows n; n&lt;{minN} is never a finding</span>
+      </div>
+      {Object.entries(s.analysts ?? {}).map(([role, a]: [string, any]) => (
+        <div key={role} className="rounded-lg border border-gray-200 p-2">
+          <div className="mb-1 flex items-center gap-2"><span className="font-semibold text-gray-800">{role}</span>{flag(a.n_scored)}</div>
+          <table className="w-full font-mono text-[10px]">
+            <thead className="text-gray-400"><tr><th className="text-left">score</th><th className="text-right">n</th><th className="text-right">mean R</th><th className="text-right">win rate</th></tr></thead>
+            <tbody>{Object.entries(a.by_score ?? {}).map(([sc, b]: [string, any]) => (
+              <tr key={sc}><td>{sc}</td><td className="text-right">{b.n}</td><td className="text-right">{num(b.mean_r, 2)}</td><td className="text-right">{b.win_rate == null ? "—" : pct(b.win_rate * 100, 0)}</td></tr>))}</tbody>
+          </table>
+          <div className="mt-1 text-gray-500">rank corr score↔R: <span className="font-mono">{num(a.rank_corr, 2)}</span> (n={a.rank_corr_n}) · Brier confidence: <span className="font-mono">{num(a.brier, 3)}</span> (n={a.brier_n})</div>
+        </div>
+      ))}
+      <div className="rounded-lg border border-gray-200 p-2">
+        <div className="mb-1 flex items-center gap-2"><span className="font-semibold text-gray-800">red team: killed vs kept (shadow P&L)</span>{flag(s.red_team?.n ?? 0)}</div>
+        {["killed", "kept"].map((k) => (
+          <div key={k} className="flex justify-between font-mono text-[10px]"><span className="text-gray-500">{k}</span>
+            <span>{usd(s.red_team?.[k]?.pnl)} · {num(s.red_team?.[k]?.mean_r, 2)} R · n={s.red_team?.[k]?.n ?? 0}</span></div>))}
+      </div>
+      <div className="rounded-lg border border-gray-200 p-2">
+        <div className="mb-1 font-semibold text-gray-800">gate by rule (flags · shadow outcome)</div>
+        <table className="w-full font-mono text-[10px]">
+          <thead className="text-gray-400"><tr><th className="text-left">rule</th><th className="text-right">flagged</th><th className="text-right">shadow n</th><th className="text-right">mean R</th><th className="text-right">REPLAY</th><th className="text-right">REHEARSAL</th></tr></thead>
+          <tbody>{Object.entries(s.gate?.by_rule ?? {}).sort().map(([rid, l]: [string, any]) => (
+            <tr key={rid}><td>{rid}</td><td className="text-right">{l.live?.flagged ?? 0}</td><td className="text-right">{l.live?.shadow_n ?? 0}</td>
+              <td className="text-right">{num(l.live?.shadow_mean_r, 2)}</td><td className="text-right">{l.REPLAY?.flagged ?? 0}</td><td className="text-right">{l.REHEARSAL?.flagged ?? 0}</td></tr>))}</tbody>
+        </table>
+        <div className="mt-1 text-[10px] text-gray-400">backfill flags: REPLAY {s.gate?.backfill_n?.REPLAY ?? 0} · REHEARSAL {s.gate?.backfill_n?.REHEARSAL ?? 0} (labelled, kept separate from live)</div>
+      </div>
+      <div className="rounded-lg border border-gray-200 p-2">
+        <div className="mb-1 font-semibold text-gray-800">guard: execution quality</div>
+        {Object.entries(s.guard ?? {}).map(([label, g]: [string, any]) => (
+          <div key={label} className="mb-1">
+            <div className="flex items-center gap-2"><span className="text-gray-600">{label}</span>{flag(g.n)}</div>
+            <div className="font-mono text-[10px] text-gray-500">slippage mean {num(g.mean_slippage_bps, 1)} bps · worst {num(g.worst_slippage_bps, 1)} bps · time to fill {num(g.mean_time_to_fill_s, 0)} s (n={g.time_to_fill_n}) · rejects {g.rejects}</div>
+          </div>))}
+      </div>
+      <p className="text-[10px] text-gray-400">{s.note}</p>
+    </div>
+  );
+}
+
 export default async function Page({ searchParams }: { searchParams: Promise<{ rule?: string }> }) {
   const { rule } = await searchParams;
   const c = await loadCockpit();
@@ -332,6 +386,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ r
             </Panel>
 
             <Panel title="Statistics" stamp={c.stamps.decisions}><Stats c={c} /></Panel>
+
+            <Panel title="Scorecards (judges vs realised outcomes)" stamp={c.stamps.scorecards} id="scorecards">
+              <Scorecards c={c} />
+            </Panel>
 
             <Panel title={`Policy ${p?.version ?? ""} (read-only)`} stamp={c.stamps.policy}>
               {!p ? <Empty>state/policy_snapshot.json missing — run scripts/marks.py.</Empty> : (
