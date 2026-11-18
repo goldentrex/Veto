@@ -25,8 +25,11 @@ def test_models_in_live_catalog(built):
         assert catalog[m["id"]]["price_factor"] <= 1, f"{name} uses an expensive model"
 
 
-def test_order_tools_hidden_except_guard(built):
-    for name, t in built[0].items():
+def test_order_tools_hidden_except_guard(monkeypatch):
+    monkeypatch.setitem(qp.POLICY, "autonomy_stage", 1)
+    templates, _, errs = qp.build(write=False)
+    assert errs == []
+    for name, t in templates.items():
         mcp = qp.mcp_toolset(t, "Moomoo")
         cfg = {c["name"]: c for c in mcp["configs"]}
         for tool in qp.ORDER_TOOLS:
@@ -262,9 +265,12 @@ def test_stage2_rejects_always_ask_guard(monkeypatch):
     assert any("stage 2" in e and "always_allow" in e for e in errs)
 
 
-def test_stage1_rejects_always_allow_guard(built):
+def test_stage1_rejects_always_allow_guard(monkeypatch):
     import copy
-    templates = copy.deepcopy(built[0])
+    monkeypatch.setitem(qp.POLICY, "autonomy_stage", 1)
+    templates, _, errs = qp.build(write=False)
+    assert errs == []
+    templates = copy.deepcopy(templates)
     catalog = json.loads((qp.ROOT / "docs" / "qca-models.json").read_text())
     for c in _guard_order_cfg(templates).values():
         c["permission_policy"]["type"] = "always_allow"

@@ -575,21 +575,21 @@
      "name": "sim_trade_cancel_order",
      "enabled": true,
      "permission_policy": {
-      "type": "always_ask"
+      "type": "always_allow"
      }
     },
     {
      "name": "sim_trade_input_order",
      "enabled": true,
      "permission_policy": {
-      "type": "always_ask"
+      "type": "always_allow"
      }
     },
     {
      "name": "sim_trade_modify_order",
      "enabled": true,
      "permission_policy": {
-      "type": "always_ask"
+      "type": "always_allow"
      }
     },
     {
@@ -844,7 +844,7 @@
   "project": "veto",
   "policy_version": "v1.4",
   "source_commit": "ea02000",
-  "autonomy_stage": "1",
+  "autonomy_stage": "2",
   "deployment_status": "MANUAL_STAGE1"
  }
 }

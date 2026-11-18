@@ -849,7 +849,7 @@
   "project": "veto",
   "policy_version": "v1.4",
   "source_commit": "ea02000",
-  "autonomy_stage": "1",
+  "autonomy_stage": "2",
   "deployment_status": "MANUAL_STAGE1"
  },
  "multiagent": {
