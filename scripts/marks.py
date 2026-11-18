@@ -30,7 +30,7 @@ def symbols() -> list:
             if line.strip():
                 r = json.loads(line)
                 if not r.get("synthetic_data"):
-                    out.add(r["symbol"].split(".")[-1])
+                    out.add(r["symbol"].split(".", 1)[-1])
     return sorted(out)
 
 

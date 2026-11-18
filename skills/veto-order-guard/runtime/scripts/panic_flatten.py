@@ -50,7 +50,7 @@ def plan(account_id, positions, history=None, session="regular", market_id=100):
         qty = int(float(p.get("qty") or 0))
         if qty == 0:
             continue
-        code = str(p.get("symbol")).split(".")[-1]
+        code = str(p.get("symbol")).split(".", 1)[-1]
         side = 2 if qty > 0 else 1
         args = {"acc_id": str(account_id), "market": market_id, "symbol": code, "order_side": side,
                 "qty": str(abs(qty)), "text": f"veto:panic-{code}-{'sell' if side == 2 else 'buy'}"}

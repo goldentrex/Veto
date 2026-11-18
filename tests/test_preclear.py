@@ -151,6 +151,33 @@ def test_unreached_intent_expires_at_1015(policy):
     assert doc["intents"][0]["reason"] == "not triggered by 10:15 ET expiry"
 
 
+def test_late_tick_cannot_trigger_after_expiry(policy):
+    bars = [BULL_FIRST, (100.9, 101.2, 100.5, 101.1, 900), (101.1, 101.3, 100.8, 101.2, 800),
+            (101.2, 102.0, 101.1, 101.9, 900)]
+    doc, _ = armed_doc(policy, bars=bars[:1])
+    m = market({"NVDA": frame(bars)}, et("2026-11-17T10:20"))
+    props, ev = vp.step(doc, m, policy, et("2026-11-17T10:20"), m["state"])
+    it = doc["intents"][0]
+    assert props == [] and it["status"] == vp.EXPIRED and "expiry" in it["reason"]
+    assert ev[0]["event"] == "preclear_expired"
+
+
+def test_dotted_ticker_keeps_identity_through_arming_and_trigger(policy):
+    m = market({"BRK.B": frame([BULL_FIRST])}, et("2026-11-17T09:36"))
+    props = vp.candidates(m, policy)
+    assert props and props[0]["symbol"] == "US.BRK.B"
+    v = [{"proposal_id": props[0]["proposal_id"], "verdict": "APPROVE", "adjusted_qty": props[0]["qty"]}]
+    it = vp.arm(props, v, "2026-11-17", et("2026-11-17T09:36"), policy)[0]
+    assert it["symbol"] == "BRK.B" and it["id"] == "1117-orb-BRK.B"
+    pol = copy.deepcopy(policy)
+    pol["preclear"] = {"require_review": False}
+    bars = [BULL_FIRST, (100.9, 101.2, 100.5, 101.1, 900), (101.1, 101.3, 100.8, 101.2, 800),
+            (101.2, 102.0, 101.1, 101.9, 900)]
+    m51 = market({"BRK.B": frame(bars)}, et("2026-11-17T09:51"))
+    got, _ = vp.step({"intents": [it]}, m51, pol, et("2026-11-17T09:51"), m51["state"])
+    assert [p["symbol"] for p in got] == ["US.BRK.B"]
+
+
 def test_missing_review_blocks_hand_off(policy):
     bars = [BULL_FIRST, (100.9, 101.2, 100.5, 101.1, 900), (101.1, 101.3, 100.8, 101.2, 800),
             (101.2, 102.0, 101.1, 101.9, 900)]

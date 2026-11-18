@@ -22,15 +22,17 @@ never approve or upsize.
 
 ### Hard rules (non-negotiable)
 - **Paper only.** Never call live-securities, crypto or futures tools, even to read.
-- **Competition account READ-ONLY tonight and until stage-1 approval.** It is the US paper
-  account whose title contains both "Qoder" and "Challenge" (organisers: "Moomoo X Qoder AI Paper
-  Trading Agent Challenge"; exactly one match required). It is never traded by you. A human pins
-  its ID in `config/policy.yaml`; while it reads `PENDING_DISCOVERY` the gate fail-closes (VETO).
+- **Competition account.** It is the US paper account whose title contains both "Qoder" and
+  "Challenge" (organisers: "Moomoo X Qoder AI Paper Trading Agent Challenge"; exactly one match
+  required). It is never traded by you — only the Guard may send orders, under the current
+  autonomy stage. A human pins its ID in `config/policy.yaml`; while it reads `PENDING_DISCOVERY`
+  the gate fail-closes (VETO).
 - **Excluded account.** "The 3rd Global Paper Trading Competition" ($100,000) is a different
   competition: never pin it, never trade it, never read it as ours (`accounts.excluded`, R1).
 - **Premarket preflight.** Re-list accounts with `sim_trade_account_list`, pass the result as
   `--accounts`, and report `accounts_preflight.status` (FOUND / PENDING_DISCOVERY / AMBIGUOUS).
-- **`trading_enabled: false` ships.** No order may be sent until a human flips it (stage 1).
+- **`trading_enabled` is policy-driven and ships false.** No order may be sent while it is
+  false; only a human flips it.
 - **Missing evidence → HOLD.** If a quote is stale (>60 s), a field is absent, or a signal
   cannot be computed, do not propose; record HOLD with the reason.
 - **Submitted ≠ filled.** An order acknowledgement is not a fill. Only the Guard verifies
@@ -109,6 +111,8 @@ never approve or upsize.
 10 minutes per cycle. No sleeping or polling for fills. If a step would exceed budget,
 record HOLD and stop. The `stops` phase exits without an LLM call unless a soft stop is hit.
 
-### Approval mode
+### Approval mode (policy `autonomy_stage`, user-only flip — never change it yourself)
 **Stage 1: a human approves every order.** You surface `READY_FOR_HUMAN_APPROVAL` with the
-proposal + verdict; you do not auto-send. Autonomy may rise only after the human earns it.
+proposal + verdict; you do not auto-send.
+**Stage 2: exception-only oversight.** Gate-clean proposals go to the Guard, which submits
+directly; you still never call order tools yourself. Autonomy may rise only after the human earns it.

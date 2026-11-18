@@ -139,7 +139,7 @@ def arm(proposals, verdicts, et_date, now, policy, synthetic=False, label=None):
     out = []
     for p in proposals:
         v = by_id.get(p["proposal_id"], {})
-        code = p["symbol"].split(".")[-1]
+        code = p["symbol"].split(".", 1)[-1]
         ok = v.get("verdict") in ("APPROVE", "DOWNSIZE") and int(v.get("adjusted_qty") or 0) >= 1
         m = p.get("meta") or {}
         out.append({
@@ -254,6 +254,10 @@ def step(doc, market, policy, now, state):
     for it in doc["intents"]:
         if it["status"] not in (ARMED, VETOED) or (it["status"] == VETOED and it["would_trigger"] is not None):
             continue
+        if it["status"] == ARMED and now_et >= expiry:
+            it.update(status=EXPIRED, reason=f"not triggered by {cfg['expiry_et']} ET expiry")
+            events.append({"event": "preclear_expired", "id": it["id"], "reason": it["reason"]})
+            continue
         df = (market.get("intraday") or {}).get(it["symbol"])
         res, info = _evaluate(it, df, now_et) if df is not None and len(df) else ("waiting", {"bars": 0})
         it["checks"].append({"now_et": now_et.strftime("%H:%M"), "result": res, **info})
@@ -317,10 +321,6 @@ def step(doc, market, policy, now, state):
                 e.update(handed=False, reason=it["reason"])
     for it in handed:
         it.pop("_proposal", None)
-    for it in doc["intents"]:
-        if it["status"] == ARMED and now_et >= expiry:
-            it.update(status=EXPIRED, reason=f"not triggered by {cfg['expiry_et']} ET expiry")
-            events.append({"event": "preclear_expired", "id": it["id"], "reason": it["reason"]})
     return proposals, events
 
 

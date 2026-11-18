@@ -115,7 +115,7 @@ def generate(market: dict, policy: dict, due: bool = True) -> list:
     held = {}
     for p in state.get("positions", []) or []:
         if p.get("sleeve") == "E":
-            code = str(p.get("symbol", "")).split(".")[-1]
+            code = str(p.get("symbol", "")).split(".", 1)[-1]
             held[code] = held.get(code, 0) + int(p.get("qty", 0))
     band_pct = float(cfg.get("rebalance_band_pct", 1.0)) / 100.0
     out = []

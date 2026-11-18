@@ -67,7 +67,8 @@ your checks or add new ones; they never raise size, loosen a limit or remove a r
 3. **Quote re-read.** Fresh verified quote (≤60 s), never synthetic/future-dated. Recompute any
    changed sizing/edge inputs with Python, not by hand. Preserve the approved quantity ceiling.
 4. **Gate.** `python scripts/risk_gate.py` on proposal + fresh state. Exit ≠ 0 ⇒ stop, report.
-   Re-gate the exact adjusted order; any changed price/quantity needs fresh explicit human consent.
+   Re-gate the exact adjusted order; any changed price/quantity follows the approval mode below
+   (stage 1: fresh explicit human consent; stage 2: a fresh gate run on the exact order).
 5. **Order.** `sim_trade_input_order` with broker type limit and explicit price for
    marketable-limit intent; market only for exits. Stage 1: require human approval (`always_ask`).
    Stage 2: submit directly only on gate exit 0 for the exact order; any changed price/quantity

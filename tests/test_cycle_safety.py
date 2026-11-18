@@ -237,6 +237,83 @@ def test_shadow_complete_marks_produce_signed_attribution(monkeypatch):
     assert result["real_vs_spy"] == pytest.approx(0)
 
 
+def test_moomoo_quotes_preserves_dotted_ticker(tmp_path):
+    ts = datetime.fromisoformat("2026-11-17T10:00:00-05:00").timestamp()
+    f = tmp_path / "quotes.json"
+    f.write_text(json.dumps({"ret_code": 0, "observed_at": ts, "data": {"quote_list": [
+        {"code": "US.BRK.B", "last_price": 500.0, "data_time": ts * 1000, "total_market_val": 1e12}]}}))
+    out = cycle.moomoo_quotes(f, "regular")
+    assert out["BRK.B"]["price"] == 500.0 and out["BRK.B"]["market_cap"] == 1e12
+
+
+@pytest.mark.parametrize("payload", [
+    {"ret_code": 1, "data": {"quote_list": []}},
+    {"ret_code": 0, "data": {"quote_list": "nope"}},
+    {"ret_code": 0, "data": {"quote_list": [{"code": "US.SPY", "last_price": 1, "data_time": 1}] * 2}},
+    {"ret_code": 0, "data": {"quote_list": [{"last_price": 1, "data_time": 1}]}},
+    {"ret_code": 0, "data": {"quote_list": [{"code": "US.SPY", "last_price": -1, "data_time": 1}]}},
+])
+def test_moomoo_quotes_fails_closed_on_bad_payload(tmp_path, payload):
+    f = tmp_path / "quotes.json"
+    f.write_text(json.dumps(payload))
+    with pytest.raises(ValueError):
+        cycle.moomoo_quotes(f, "regular")
+
+
+@pytest.mark.parametrize("mode", ["live", "fixed_clock", "offline", "no_broker", "labelled"])
+def test_agent_veto_audit_requires_live_evidence_not_dry_run_flag(tmp_path, monkeypatch, mode):
+    import shutil
+    from test_preclear import BULL_FIRST, RED_KEEP, analyst_out, armed_doc, daily, frame
+    from veto import preclear as vpre
+    start = datetime.fromisoformat("2026-11-17T09:51:00-05:00")
+    monkeypatch.setattr(cycle, "_now", lambda args: start)
+    shutil.copytree(cycle.ROOT / "config", tmp_path / "config")
+    monkeypatch.setattr(cycle, "ROOT", tmp_path)
+    monkeypatch.setattr(ledger, "ROOT", tmp_path)
+    policy_file = tmp_path / "policy.yaml"
+    policy_file.write_text(yaml.safe_dump(active_policy()))
+    account = tmp_path / "account.json"
+    account.write_text(json.dumps(base_state()))
+    bars = [BULL_FIRST, (100.9, 101.2, 100.5, 101.1, 900), (101.1, 101.3, 100.8, 101.2, 800),
+            (101.2, 102.0, 101.1, 101.9, 900)]
+    monkeypatch.setattr(cycle, "load_market", lambda *a, **kw: {
+        "daily": {"NVDA": daily()}, "intraday": {"NVDA": frame(bars)},
+        "quotes": {"NVDA": {"price": 101.9, "quote_ts": start.timestamp(), "market_cap": 3e12}},
+        "sources": {"real": 1, "synthetic": 0}})
+    monkeypatch.setattr(cycle, "compute_regime", lambda *a: "FULL")
+    monkeypatch.setattr(cycle, "mark_books", lambda *a, **kw: {})
+    monkeypatch.setattr(cycle.broker_bridge, "load_snapshot",
+                        lambda d, a, t: ([], [], {"status": "FRESH", "observed_at": t, "total_equity": 100000}))
+    doc, _ = armed_doc(active_policy(), bars=bars[:1], clear=False)
+    vpre.review(doc, "1117-orb-NVDA", "chart_analyst", "CLEAR", output=analyst_out(score=1))
+    vpre.review(doc, "1117-orb-NVDA", "flow_analyst", "CLEAR", output=analyst_out(score=2))
+    flags = {k: 0.0 for k in ("earnings_within_2d", "extended", "crowded", "adverse_flow", "sector_weak", "stale_catalyst")}
+    vpre.review(doc, "1117-orb-NVDA", "red_team", "CLEAR",
+                output={**RED_KEEP, "red_flags": {**flags, "flag": False}})
+    label = "REPLAY" if mode == "labelled" else None
+    doc.update(account_id="COMP123", mode="competition", label=label, synthetic_data=False)
+    vpre.save(vpre.path_for(tmp_path, "2026-11-17"), doc)
+    args = args_for("orb", None, account=account, policy=policy_file)
+    args.offline = mode == "offline"
+    args.broker = None if mode == "no_broker" else str(tmp_path / "broker")
+    args.orders = str(tmp_path / "orders.json")
+    args.label = label
+    if mode == "fixed_clock":
+        args.now = "2026-11-17T09:51:00-05:00"
+    assert args.dry_run is True                     # cloud default: observation must still run
+    result = cycle.run_phase(args)
+    assert result["n_proposals"] == 0 and result["n_may_send"] == 0   # never an executable proposal
+    path = ledger.runs_dir("2026-11-17") / "agent-veto.jsonl"
+    if mode == "live":
+        rows = ledger.read(path)
+        assert len(rows) == 1 and rows[0]["proposal_id"] == "agent-veto:1117-orb-NVDA"
+        assert rows[0]["synthetic_data"] is False and rows[0]["eligible"] is True
+        assert rows[0]["risk_verdict"]["verdict"] in ("APPROVE", "DOWNSIZE")
+        assert ledger.read(ledger.runs_dir("2026-11-17") / "dryrun.jsonl")
+    else:
+        assert not path.exists()
+
+
 def test_fanout_cap_holds_entries_beyond_daily_limit(tmp_path, monkeypatch):
     monkeypatch.setattr(ledger, "ROOT", tmp_path)
     monkeypatch.setattr(cycle.shadow, "shadow_append", lambda *a, **k: None)

@@ -22,8 +22,8 @@ def build_proposal(*, symbol, side, qty, price, stop_price, sleeve, quote_ts=Non
                    market_cap=None, asset_class="stock", expected_edge_usd=None,
                    account_id=None, is_entry=True, hold_overnight=False, order_type="limit",
                    leveraged_inverse=False, session="regular", proposal_id=None, meta=None):
-    code = str(symbol).upper().split(".")[-1]
-    sym = symbol if "." in str(symbol) else f"US.{code}"
+    s = str(symbol).upper()
+    sym = s if s.startswith(("US.", "CC.", "HK.", "SH.", "SZ.", "JP.")) else f"US.{s}"
     p = {
         "proposal_id": proposal_id or next_id(),
         "symbol": sym,

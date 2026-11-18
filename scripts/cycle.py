@@ -13,6 +13,7 @@ proposals go to the shadow book. Prints compact JSON only. With the shipped poli
 from __future__ import annotations
 import argparse
 import json
+import math
 import time
 import sys
 from datetime import datetime, timezone
@@ -219,21 +220,41 @@ def _unwrap(payload, key):
 
 
 def moomoo_quotes(path, session):
-    path = Path(path)
-    payload = json.loads(path.read_text())
-    fetched = payload.get("observed_at") if isinstance(payload, dict) else None
-    out = {}
-    for q in _unwrap(payload, "quote_list"):
-        code = str(q.get("code", "")).split(".")[-1]
-        sub = {"afterhours": "after_market", "premarket": "pre_market"}.get(session)
+    payload = json.loads(Path(path).read_text())
+    if not isinstance(payload, dict):
+        raise ValueError("quote file must be the raw quote_stock_quote response object")
+    if payload.get("ret_code", 0) != 0:
+        raise ValueError(f"quote_stock_quote failed: ret_code={payload.get('ret_code')}")
+    rows = _unwrap(payload, "quote_list")
+    if not isinstance(rows, list):
+        raise ValueError("quote_list must be a list")
+    fetched = payload.get("observed_at")
+    sub = {"afterhours": "after_market", "premarket": "pre_market"}.get(session)
+    out, seen = {}, set()
+    for q in rows:
+        if not isinstance(q, dict):
+            raise ValueError("quote record must be an object")
+        code = str(q.get("code", "")).upper()
+        code = code[3:] if code.startswith("US.") else code
+        if not code:
+            raise ValueError("quote record missing code")
+        if code in seen:
+            raise ValueError(f"duplicate quote record for {code}")
+        seen.add(code)
         ext = (q.get(sub) or {}) if sub else {}
         if ext.get("price") and fetched:
-            out[code] = {"price": float(ext["price"]), "quote_ts": float(fetched), "quote_source": f"moomoo_{sub}_fetch_time"}
+            price, ts, src = float(ext["price"]), float(fetched), f"moomoo_{sub}_fetch_time"
         elif q.get("last_price") and q.get("data_time"):
-            out[code] = {"price": float(q["last_price"]), "quote_ts": float(q["data_time"]) / 1000.0,
-                         "quote_source": "moomoo_quote"}
-        if code in out and q.get("total_market_val"):
-            out[code]["market_cap"] = float(q["total_market_val"])
+            price, ts, src = float(q["last_price"]), float(q["data_time"]) / 1000.0, "moomoo_quote"
+        else:
+            continue
+        if not (math.isfinite(price) and price > 0 and math.isfinite(ts) and ts > 0):
+            raise ValueError(f"invalid quote values for {code}")
+        out[code] = {"price": price, "quote_ts": ts, "quote_source": src}
+        if q.get("total_market_val"):
+            cap = float(q["total_market_val"])
+            if math.isfinite(cap) and cap > 0:
+                out[code]["market_cap"] = cap
     return out
 
 
@@ -654,7 +675,11 @@ def run_phase(args):
     pc_events, agent_opportunities = [], []
     if pc_doc and not skip_reason:
         market.setdefault("state", state)
-        if not synthetic_data and not rehearsal and not args.dry_run and not pc_doc.get("label"):
+        # dry_run defaults True even for live cloud runs, so observation eligibility keys off
+        # live evidence (real clock, network, broker snapshot), never the no-order flag.
+        live_evidence = (not getattr(args, "offline", False) and not getattr(args, "now", None)
+                         and bool(getattr(args, "broker", None)))
+        if not synthetic_data and not rehearsal and not pc_doc.get("label") and live_evidence:
             agent_opportunities = vpre.agent_veto_candidates(pc_doc, market, policy, dt, state)
         pc_props, pc_events = vpre.step(pc_doc, market, policy, dt, state)
         proposals += pc_props
