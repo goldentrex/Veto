@@ -117,8 +117,10 @@ Create schedules **MANUAL** (no automatic execution); there is no create-paused 
 
 ## Schedules — RESOLVED (M7)
 - **No "create paused" field.** A new schedule is `active` at once. VETO creates every schedule
-  with `trigger_policy:{type:"manual"}` and goes live with `POST /api/v1/forward/schedules/{id}`
-  (merge-patch, `trigger_policy` → cron). Setting `trigger_policy` to `null` reverts it to manual.
+  with `trigger_policy:{type:"manual"}` and goes live with `POST /api/v1/forward/schedules/{id}`.
+  VERIFIED 2026-11-18: a trigger-only merge patch returns 200 (echoing cron) but does NOT persist;
+  the cron must ride a full-body update (`template_id` + `initial_events` + `execution` +
+  `metadata` + `trigger_policy`). `qca_release.py --activate-stage2` sends that full body.
 - Lifecycle endpoints: `/pause`, `/unpause`, `/run`, `/archive`.
 
 ## Tool hiding — RESOLVED (M7, verified N5)

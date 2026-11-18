@@ -70,6 +70,7 @@ def test_plan_schedules_all_manual_including_new_entries(built):
     ids = copy.deepcopy(ids)
     ids["schedules"].pop("preclear", None)
     ids["schedules"].pop("flatten-halfday", None)
+    ids["schedules"].pop("autopilot", None)
     ops = rel.build_plan(ids, COMMIT, templates, sch, manifest, CHASH)
     sched = {op["name"]: op for op in ops if op["kind"].startswith("schedule_")}
     assert set(sched) == {"premarket", "preclear", "orb", "monitor", "stops", "swing",
@@ -494,7 +495,8 @@ def test_stage2_plan_crons_only_autopilot_and_only_last(built, monkeypatch):
         rel.build_plan(copy.deepcopy(ids), COMMIT, ts, sch, manifest, CHASH)
     ops = rel.build_plan(copy.deepcopy(ids), COMMIT, ts, sch, manifest, CHASH, allow_stage2=True)
     assert ops[-1]["kind"] == "schedule_cron" and ops[-1]["name"] == "autopilot"
-    assert ops[-1]["body"] == sch["autopilot"]["go_live"]
+    assert ops[-1]["body"]["trigger_policy"] == sch["autopilot"]["go_live"]["trigger_policy"]
+    assert {"template_id", "initial_events", "execution", "metadata"} <= set(ops[-1]["body"])
     cron_ops = [o for o in ops if ((o.get("body") or {}).get("trigger_policy") or {}).get("type") == "cron"]
     assert len(cron_ops) == 1
     for op in ops[:-1]:
@@ -561,6 +563,7 @@ def test_stage2_apply_activates_cron_and_records_status(tmp_path, monkeypatch, b
     policy = copy.deepcopy(qp.POLICY)
     monkeypatch.setattr(qp, "POLICY", {**policy, "trading_enabled": True, "autonomy_stage": 2})
     ids = copy.deepcopy(ids)
+    ids["schedules"]["autopilot"] = "sched_auto"
     ops = rel.build_plan(ids, COMMIT, _stage2_templates(templates), sch, manifest, CHASH, allow_stage2=True)
     posts = []
     def fake(method, path, body=None, file=None, idem=None, **kw):

@@ -173,9 +173,18 @@ def build_plan(ids: dict, commit: str, templates: dict, sch: dict, manifest: dic
         go_live = json.loads(json.dumps(sch["autopilot"]["go_live"]))
         assert_safe(go_live, "schedule autopilot go-live", allow_trading, allow_cron=True)
         sid = ids.get("schedules", {}).get("autopilot")
+        base = json.loads(json.dumps(sch["autopilot"]["create"]))
+        for ev in base["initial_events"]:
+            ev["content"] = ev["content"].replace(qp.SRC["name"], src_name(chash))
+        # The server ignores trigger-only merge patches; the cron must ride a full-body update.
+        body = {"template_id": base["template_id"], "initial_events": base["initial_events"],
+                "execution": base["execution"], "metadata": base["metadata"],
+                "trigger_policy": go_live["trigger_policy"]} if sid else base
+        if not sid:
+            body["trigger_policy"] = go_live["trigger_policy"]
         ops.append({"kind": "schedule_cron", "name": "autopilot", "method": "POST",
                     "path": f"/api/v1/forward/schedules/{sid}" if sid else "/api/v1/forward/schedules",
-                    "id": sid, "body": go_live})
+                    "id": sid, "body": body})
     return ops
 
 
