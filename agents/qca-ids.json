@@ -1,32 +1,32 @@
 {
- "note": "Released content 846675ca41ade3fa (commit 743bd2a, informational) via scripts/qca_release.py --apply on 2026-11-17; all schedules manual; trading disabled.",
+ "note": "Released content 866c61de2448f8e4 (commit 1739717, informational) via scripts/qca_release.py --apply on 2026-11-18; all schedules manual; trading disabled.",
  "deployment_status": "RELEASED_MANUAL_TRADING_DISABLED",
  "deployed_source_file": {
-  "id": "file_00vsm9ph84268ryd6a1s",
-  "commit": "743bd2a",
-  "content_hash": "846675ca41ade3fa8b48d364ee0719666a8e6e99c41d06f89a5bf3d36576639a",
+  "id": "file_00vtivmnr1gcg7mbab4w",
+  "commit": "1739717",
+  "content_hash": "866c61de2448f8e42392be9c23f8ae63092656420b238bed5e056ade8edce557",
   "policy_version": "v1.4"
  },
  "identity_id": "idn_64deb1b25f2db2d259417839",
  "environment_id": "env_00vp043td53408zps5c8",
  "moomoo_oauth_vault_id": "vault_00volylzu6cqo7jtat7a",
  "jev_mcp": {
-  "url": null,
-  "static_bearer_vault_id": null
+  "url": "https://veto-jev-mcp.vgaya.workers.dev/mcp",
+  "static_bearer_vault_id": "vault_00vuhawvp3b41vgl2kvh"
  },
  "source_file": {
-  "id": "file_00vsm9ph84268ryd6a1s",
-  "name": "veto-src-846675ca41ade3fa.b64.txt",
-  "commit": "743bd2a",
-  "content_hash": "846675ca41ade3fa8b48d364ee0719666a8e6e99c41d06f89a5bf3d36576639a"
+  "id": "file_00vtivmnr1gcg7mbab4w",
+  "name": "veto-src-866c61de2448f8e4.b64.txt",
+  "commit": "1739717",
+  "content_hash": "866c61de2448f8e42392be9c23f8ae63092656420b238bed5e056ade8edce557"
  },
  "skills": {
-  "veto-order-guard": "skill_00vsm9ofu6cqobf72kyp",
-  "veto-post-mortem": "skill_00vsm9oxnym81glrfnto",
-  "veto-red-team-checklist": "skill_00vsdremll340uuy9qee",
-  "veto-regime-radar": "skill_00vsm9n177xfkrj420ii",
+  "veto-order-guard": "skill_00vtivln4ivi874z8o5e",
+  "veto-post-mortem": "skill_00vtivm7l7t350lar5k4",
+  "veto-red-team-checklist": "skill_00vtivkouxq0wzme3083",
+  "veto-regime-radar": "skill_00vtivjeiskcgawdkzcw",
   "veto-risk-gate": "skill_00vsdrf0h0vep9hpxa73",
-  "veto-signal-engine": "skill_00vsm9nf7otts2041syz"
+  "veto-signal-engine": "skill_00vtivkcdfdogn1udebq"
  },
  "templates": {
   "veto-analyst": "tmpl_a884aef298c140baf9a1c491",

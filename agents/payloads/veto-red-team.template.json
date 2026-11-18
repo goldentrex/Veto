@@ -803,6 +803,19 @@
      }
     }
    ]
+  },
+  {
+   "type": "mcp_toolset",
+   "mcp_server_name": "VetoJev",
+   "configs": [
+    {
+     "name": "jev_judge",
+     "enabled": true,
+     "permission_policy": {
+      "type": "always_allow"
+     }
+    }
+   ]
   }
  ],
  "managed_tool_config": {
@@ -813,22 +826,30 @@
    "type": "http",
    "name": "Moomoo",
    "url": "https://mcp.moomoo.com/mcp"
+  },
+  {
+   "type": "http",
+   "name": "VetoJev",
+   "url": "https://veto-jev-mcp.vgaya.workers.dev/mcp"
   }
  ],
  "skills": [
   {
    "type": "custom",
-   "skill_id": "skill_00vsdremll340uuy9qee",
+   "skill_id": "skill_00vtivkouxq0wzme3083",
    "enabled": true
   }
  ],
  "vaults": {
   "vault_00volylzu6cqo7jtat7a": {
    "enabled": true
+  },
+  "vault_00vuhawvp3b41vgl2kvh": {
+   "enabled": true
   }
  },
  "files": {
-  "file_00vsm9ph84268ryd6a1s": {
+  "file_00vtivmnr1gcg7mbab4w": {
    "enabled": true
   }
  },
@@ -838,7 +859,7 @@
  "metadata": {
   "project": "veto",
   "policy_version": "v1.4",
-  "source_commit": "743bd2a",
+  "source_commit": "1739717",
   "autonomy_stage": "1",
   "deployment_status": "MANUAL_ONLY_TRADING_DISABLED"
  }
