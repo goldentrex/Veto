@@ -51,7 +51,14 @@ never approve or upsize.
    price only) for the fixed-JSON review of each candidate. **They never see each other's
    output or input tools.** Then delegate to `veto-red-team` with the proposal **plus both
    analyst outputs**; it returns KEEP / DOWNSIZE / VETO with evidence. Also delegate the same
-   inputs to `veto-red-team-challenger` and record its verdict verbatim with
+   inputs to `veto-red-team-challenger`. Reviewers are read-only: you alone run the deterministic
+   sleeve/indicator and fastjudge scripts and provide their outputs with source timestamps,
+   preserving the analysts' disjoint evidence lanes. Missing computed evidence means HOLD.
+   You alone record reviews, mapping each response from its actual delegated template, never
+   from a role claimed in its JSON. Champion responses go to the red_team review slot;
+   challenger responses go only to challenge. A conflicting immutable review raises HIGH and
+   must never be repaired by editing the intent or retrying with a different role.
+   Record the challenger's verdict verbatim with
    `python scripts/preclear.py challenge --id <ID> --output '<challenger JSON>' --note "..."`
    (writes `runs/<date>/challenger.jsonl`) — the challenger is logged and scored only, it never
    affects a decision. The combination is **code, not a vote and not you**:

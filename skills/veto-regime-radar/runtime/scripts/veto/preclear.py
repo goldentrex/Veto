@@ -14,6 +14,7 @@ so the breakout bar is the first 5-min bar after the range (09:45-09:50). Its cl
 the marketable limit is the breakout close +/- entry_limit_beyond_pct (the backtest has no chase filter).
 """
 from __future__ import annotations
+import copy
 import json
 import math
 from datetime import datetime, time
@@ -145,6 +146,7 @@ def arm(proposals, verdicts, et_date, now, policy, synthetic=False, label=None):
             "id": f"{et_date[5:7]}{et_date[8:10]}-orb-{code}", "symbol": code, "side": p["side"],
             "sleeve": p.get("sleeve", "A"), "trigger": p["price"], "limit": m.get("limit"),
             "qty": int(v.get("adjusted_qty") or 0) if ok else 0, "preclear_qty": int(p["qty"]),
+            "gate_qty": int(v.get("adjusted_qty") or 0) if ok else 0,
             "stop": p["stop_price"], "expiry_et": cfg["expiry_et"], "or_minutes": m.get("or_minutes"),
             "atr14": m.get("atr14"), "rvol": m.get("rvol"), "risk_mult": m.get("risk_mult"),
             "status": ARMED if ok else VETOED,
@@ -181,11 +183,23 @@ def review(doc, intent_id, by, verdict, qty=None, note="", output=None):
         reviewed = sum(1 for i in doc["intents"] if any(i["review"].values()))
         if reviewed >= int(doc["review_cap"]):
             raise ValueError(f"fan-out cap: {doc['review_cap']} intents already reviewed today")
+    if verdict == "DOWNSIZE" and (qty is None or int(qty) < 0):
+        raise ValueError("DOWNSIZE needs --qty")
+    existing = it["review"].get(by)
+    if existing is not None:
+        same = (existing["verdict"] == verdict and existing.get("output") == parsed
+                and existing.get("note") == str(note)[:300]
+                and (verdict != "DOWNSIZE" or int(qty) == existing.get("requested_qty", existing["qty"])))
+        if same:
+            return it
+        raise ValueError(f"{by} review is immutable; conflicting replacement rejected")
     if verdict == "DOWNSIZE":
-        if qty is None or int(qty) < 0:
-            raise ValueError("DOWNSIZE needs --qty")
         it["qty"] = min(it["qty"], int(qty))
     it["review"][by] = {"verdict": verdict, "qty": it["qty"], "note": str(note)[:300], "output": parsed}
+    if verdict == "DOWNSIZE":
+        it["review"][by]["requested_qty"] = int(qty)
+    if by == "red_team" and isinstance(output, dict) and "red_flags" in output:
+        it["review"][by]["red_flags"] = copy.deepcopy(output["red_flags"])
     if verdict == "VETO" and it["status"] == ARMED:
         it["status"], it["reason"] = VETOED, f"{by} VETO: {str(note)[:120]}"
     return it
@@ -308,6 +322,39 @@ def step(doc, market, policy, now, state):
             it.update(status=EXPIRED, reason=f"not triggered by {cfg['expiry_et']} ET expiry")
             events.append({"event": "preclear_expired", "id": it["id"], "reason": it["reason"]})
     return proposals, events
+
+
+def agent_veto_candidates(doc, market, policy, now, state):
+    if vcal.to_et(now).strftime("%H:%M") >= _cfg(policy)["expiry_et"]:
+        return []
+    replay = copy.deepcopy(doc)
+    blocked = set()
+    for it in replay["intents"]:
+        if it["status"] not in (ARMED, VETOED) or it.get("would_trigger") is not None:
+            continue
+        if not it.get("gate_qty") or it.get("synthetic_data") or it.get("label"):
+            it["status"] = EXPIRED
+            continue
+        outputs = {r: (it["review"].get(r) or {}).get("output") for r in REVIEWERS}
+        comm = committee.combine(outputs["chart_analyst"], outputs["flow_analyst"], outputs["red_team"], policy)
+        if any(comm[r] is None for r in ("chart", "flow", "red")):
+            it["status"] = EXPIRED
+            continue
+        flags = (it["review"].get("red_team") or {}).get("red_flags") or {}
+        keys = ("earnings_within_2d", "extended", "crowded", "adverse_flow", "sector_weak", "stale_catalyst")
+        if flags.get("flag") is not False or any(flags.get(k) not in (0.0, 1.0) for k in keys) or sum(flags[k] for k in keys) >= 2:
+            it["status"] = EXPIRED
+            continue
+        if comm["action"] == committee.HOLD or any((r or {}).get("verdict") == "VETO" for r in it["review"].values()):
+            blocked.add(it["id"])
+        factor = comm["red"]["downsize_factor"]
+        if committee.cfg(policy)["no_view_half_size"] and comm["flow"]["score"] == 0 and comm["flow"]["direction"] == "no view":
+            factor *= 0.5
+        it["qty"] = math.floor(min(it["qty"], it["gate_qty"]) * factor)
+        it["status"] = ARMED
+    replay_policy = {**policy, "preclear": {**(policy.get("preclear") or {}), "require_review": False}}
+    proposals, _ = step(replay, market, replay_policy, now, state)
+    return [p for p in proposals if p["meta"]["preclear_id"] in blocked]
 
 
 def _hm(s):

@@ -19,6 +19,8 @@ import qca_payloads as qp  # noqa: E402
 import qca_release as rel  # noqa: E402
 import qca_session as qs  # noqa: E402
 
+_REAL_RELAY_ENV = rel.relay_env
+
 COMMIT = "abc1234"
 CHASH = rel.content_hash()
 
@@ -29,6 +31,12 @@ def _inert_policy():
     with pytest.MonkeyPatch.context() as mp:
         mp.setattr(qp, "POLICY", {**copy.deepcopy(qp.POLICY), "trading_enabled": False})
         yield
+
+
+@pytest.fixture(autouse=True)
+def _no_local_relay(monkeypatch):
+    # Baseline plans carry no relay config; relay tests opt in explicitly.
+    monkeypatch.setattr(rel, "relay_env", lambda: {})
 
 
 @pytest.fixture(scope="module")
@@ -150,8 +158,10 @@ def test_stage1_release_requires_explicit_flag_and_stage1_policy(built, monkeypa
 
 def _clean_cloud(ids, sch, chash, commit):
     cloud = {"templates": {}, "schedules": {}, "errors": []}
+    templates, _, _ = qp.build(write=False)
     for name in ids["templates"]:
         cloud["templates"][name] = {
+            "tools": templates.get(name, {}).get("tools"), "system": templates.get(name, {}).get("system"),
             "metadata": {"source_commit": commit, "source_content_hash": chash,
                          "policy_version": qp.POLICY["version"]},
             "files": {ids["source_file"]["id"]: {"enabled": True}},
@@ -194,6 +204,61 @@ def test_compare_clean_cloud_matches(built):
     cloud = _clean_cloud(ids, sch, CHASH, COMMIT)
     rep = rel.compare(cloud, ids, COMMIT, templates, sch, CHASH)
     assert rep["matches"], rep
+
+
+def test_compare_detects_reviewer_shell_permission_drift(built):
+    templates, sch, ids, _ = built
+    cloud = _clean_cloud(ids, sch, CHASH, COMMIT)
+    cfg = cloud["templates"]["veto-red-team-challenger"]["tools"][0]["configs"]
+    next(c for c in cfg if c["name"] == "Bash")["enabled"] = True
+    rep = rel.compare(cloud, ids, COMMIT, templates, sch, CHASH)
+    assert not rep["matches"]
+    assert any(m["field"] == "tools" for m in rep["mismatches"])
+
+
+RELAY = {"VETO_TELEGRAM_RELAY_URL": "https://veto-telegram-relay.example.workers.dev/send",
+         "VETO_TELEGRAM_RELAY_KEY": "k" * 64}
+
+
+def test_plan_injects_relay_env_into_every_template(built, monkeypatch):
+    templates, sch, ids, manifest = built
+    monkeypatch.setattr(rel, "relay_env", lambda: dict(RELAY))
+    ops = rel.build_plan(copy.deepcopy(ids), COMMIT, templates, sch, manifest, CHASH)
+    tmpl_ops = [op for op in ops if op["kind"] in ("template_update", "template_create")]
+    assert len(tmpl_ops) == 7
+    for op in tmpl_ops:
+        env = op["body"]["environment_variables"]
+        assert env["VETO_TELEGRAM_RELAY_URL"] == RELAY["VETO_TELEGRAM_RELAY_URL"]
+        assert env["VETO_TELEGRAM_RELAY_KEY"] == RELAY["VETO_TELEGRAM_RELAY_KEY"]
+    # the committed payload builder itself never carries the relay key
+    assert all("VETO_TELEGRAM_RELAY_KEY" not in t["environment_variables"] for t in templates.values())
+
+
+def test_compare_requires_relay_env_when_configured(built, monkeypatch):
+    templates, sch, ids, _ = built
+    monkeypatch.setattr(rel, "relay_env", lambda: dict(RELAY))
+    cloud = _clean_cloud(ids, sch, CHASH, COMMIT)
+    rep = rel.compare(cloud, ids, COMMIT, templates, sch, CHASH)
+    assert not rep["matches"]
+    fields = {(m["resource"], m["field"]) for m in rep["mismatches"]}
+    assert ("template veto-desk-chief", "VETO_TELEGRAM_RELAY_URL") in fields
+    assert ("template veto-desk-chief", "VETO_TELEGRAM_RELAY_KEY") in fields
+    assert all(m["cloud"] != RELAY["VETO_TELEGRAM_RELAY_KEY"] for m in rep["mismatches"])
+    for t in cloud["templates"].values():
+        t["environment_variables"].update(RELAY)
+    assert rel.compare(cloud, ids, COMMIT, templates, sch, CHASH)["matches"]
+
+
+def test_relay_env_reads_env_local_and_rejects_partial(tmp_path, monkeypatch):
+    monkeypatch.setattr(rel, "relay_env", _REAL_RELAY_ENV)
+    monkeypatch.setattr(rel, "ROOT", tmp_path)
+    assert rel.relay_env() == {}
+    (tmp_path / ".env.local").write_text("QODER_PAT=secret\nVETO_TELEGRAM_RELAY_URL=" + RELAY["VETO_TELEGRAM_RELAY_URL"] + "\n")
+    with pytest.raises(SystemExit):
+        rel.relay_env()
+    (tmp_path / ".env.local").write_text(
+        f"VETO_TELEGRAM_RELAY_URL={RELAY['VETO_TELEGRAM_RELAY_URL']}\nVETO_TELEGRAM_RELAY_KEY={RELAY['VETO_TELEGRAM_RELAY_KEY']}\n")
+    assert rel.relay_env() == RELAY
 
 
 def test_compare_ignores_server_readonly_trigger_fields(built):

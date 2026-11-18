@@ -59,18 +59,18 @@ AGENTS = {
                              "skills": ["veto-risk-gate", "veto-post-mortem"],
                              "description": "Cheap-tier VETO coordinator for monitor/stops/flatten/postmortem phases."},
     "veto-chart-analyst": {"model": {"id": "qmodel_latest_preview", "effort": "high"}, "rounds": 30,
-                           "builtin_off": ["Write", "Edit"], "tool_scope": "chart",
+                           "builtin_off": ["Bash", "Write", "Edit"], "tool_scope": "chart",
                            "skills": ["veto-signal-engine", "veto-regime-radar"],
                            "description": "VETO Chart Analyst: price/volume/levels/indicators/regime only; fixed-JSON score. No news/flow tools. Never trades."},
     "veto-flow-analyst": {"model": {"id": "qmodel_latest_preview", "effort": "high"}, "rounds": 30,
-                          "builtin_off": ["Write", "Edit"], "tool_scope": "flow",
+                          "builtin_off": ["Bash", "Write", "Edit"], "tool_scope": "flow",
                           "skills": ["veto-signal-engine"],
                           "description": "VETO Flow Analyst: news/announcements/flow/sentiment/calendar + last price only; fixed-JSON score. No candles. Never trades."},
     "veto-red-team": {"model": {"id": "dfmodel", "effort": "high"}, "rounds": 20,
-                      "builtin_off": ["Write", "Edit"], "skills": ["veto-red-team-checklist"],
+                      "builtin_off": ["Bash", "Write", "Edit"], "skills": ["veto-red-team-checklist"],
                       "description": "VETO Red Team: kill or keep each idea from both analyst outputs; veto/downsize only. Different model family from the analysts."},
     "veto-red-team-challenger": {"model": {"id": "gfmodel", "effort": "high"}, "rounds": 20,
-                                 "builtin_off": ["Write", "Edit"], "prompt_from": "veto-red-team",
+                                 "builtin_off": ["Bash", "Write", "Edit"], "prompt_from": "veto-red-team",
                                  "skills": ["veto-red-team-checklist"],
                                  "description": "D4 red-team challenger (GLM-5.3-Flash): same inputs/contract as champion; output logged and scored only, never decides."},
     "veto-guard": {"model": {"id": "qfmodel", "effort": "medium"}, "rounds": 30,
@@ -168,61 +168,27 @@ def template(name: str) -> dict:
 def phase_prompt(phase: str, entry: dict | None = None) -> str:
     entry = entry or {}
     pre, acct, extra = "", "", " --broker state/broker --quotes /tmp/quotes.json"
+    pin = str(POLICY.get("accounts", {}).get("competition_id"))
+    broker = (
+        f"Target only paper account {pin}; do not discover or substitute another account. "
+        f"Call sim_trade_position_list once for account {pin} and write the untouched successful raw response "
+        "to /tmp/quote-positions.json. This preliminary read is only for symbol discovery, not the snapshot. "
+        f"Run `cd /data/workspace/veto && python3 scripts/broker_bridge.py symbols {phase} "
+        "@/tmp/quote-positions.json`; use only its symbols field, never ad-hoc universe parsing. "
+        "Call quote_stock_quote exactly once for those symbols and write the untouched raw response "
+        "to /tmp/quotes.json. Immediately after that write, record fetch_start as the current Unix time "
+        "and, in one tool round, call sim_trade_position_list, sim_trade_history_order_list (all pages), "
+        f"and sim_trade_cash_info for account {pin} in parallel. Write the untouched successful final responses "
+        "to /tmp/positions.json, /tmp/orders.json and /tmp/funds.json. Run `cd /data/workspace/veto && "
+        f"python3 scripts/broker_bridge.py --account {pin} snapshot @/tmp/positions.json @/tmp/orders.json "
+        "@/tmp/funds.json --observed-at <fetch_start>`. If any broker read, pagination, account check, "
+        "snapshot, symbol selection or quote validation fails, record HIGH using `python3 scripts/notify.py "
+        f"--kind SNAPSHOT --phase {phase} --severity high --reason '<actual failure>'`, report HOLD and stop. "
+        "Never refresh a timestamp or invent data. Immediately run the cycle command below. "
+    )
     if phase in ("orb", "stops"):
-        pin = str(POLICY.get("accounts", {}).get("competition_id"))
-        cycle = (f"cd /data/workspace/veto && python3 scripts/cycle.py --phase {phase} "
-                 f"--account-state state/account.json{extra}")
-        if phase == "orb":
-            return (
-                f"VETO scheduled phase: orb. Execute the following fast path in order without exploratory Read, "
-                f"grep, ls, source inspection, or commentary between steps. (1) Run only this bootstrap command: "
-                f"{BOOTSTRAP}. (2) Target only paper account {pin}; do not discover or substitute another account. "
-                f"Call sim_trade_position_list once for account {pin} and immediately write its untouched successful "
-                f"raw response to /tmp/quote-positions.json. This preliminary read is only for quote-symbol discovery, "
-                f"not the broker snapshot. (3) Run `cd /data/workspace/veto && python3 scripts/broker_bridge.py symbols "
-                f"orb @/tmp/quote-positions.json`; use only its `symbols` JSON field as the complete quote set. It "
-                f"contains current positions plus actionable ARMED preclear intents, or SPY when both are empty. Call "
-                f"quote_stock_quote exactly once for those symbols and immediately write the untouched raw response "
-                f"to /tmp/quotes.json. (4) Immediately after that write, record fetch_start as the current Unix time "
-                f"and, in one tool round, call sim_trade_position_list, sim_trade_history_order_list (all pages), and "
-                f"sim_trade_cash_info for account {pin} in parallel. Immediately write the untouched successful final "
-                f"responses to /tmp/positions.json, /tmp/orders.json, and /tmp/funds.json. (5) Run `cd "
-                f"/data/workspace/veto && python3 scripts/broker_bridge.py --account {pin} snapshot "
-                f"@/tmp/positions.json @/tmp/orders.json @/tmp/funds.json --observed-at <fetch_start>`. Do not inspect "
-                f"code to confirm these instructions. If any broker read, pagination, account check, snapshot, symbol "
-                f"selection, or quote validation fails, report HOLD and stop; never refresh a timestamp or invent "
-                f"data. No analyst or red-team call in this phase: the script checks pre-cleared intents on closed "
-                f"bars; hand only TRIGGERED intents with may_send to veto-guard. (6) Immediately run `{cycle}`. The "
-                f"script refuses on holidays and outside the competition window; if it prints NO_ACTION, stop there. "
-                f"Always report accounts_preflight when present and print compact JSON only."
-            )
-        return (
-            f"VETO scheduled phase: stops. Execute the following fast path in order without exploratory Read, grep, "
-            f"ls, source inspection, or commentary between steps. (1) Run only this bootstrap command: {BOOTSTRAP}. "
-            f"(2) Target only paper account {pin}; do not discover or substitute another account. Record fetch_start "
-            f"as the current Unix time and, in one tool round, call sim_trade_position_list, "
-            f"sim_trade_history_order_list (all pages), and sim_trade_cash_info for account {pin} in parallel. "
-            f"Immediately write the untouched successful raw responses to /tmp/positions.json, /tmp/orders.json, and "
-            f"/tmp/funds.json. (3) Run `cd /data/workspace/veto && python3 scripts/broker_bridge.py --account {pin} "
-            f"snapshot @/tmp/positions.json @/tmp/orders.json @/tmp/funds.json --observed-at <fetch_start>`. (4) Run "
-            f"`cd /data/workspace/veto && python3 scripts/broker_bridge.py symbols stops @/tmp/positions.json`; use "
-            f"only its `symbols` JSON field as the complete quote set. Call quote_stock_quote exactly once for those "
-            f"symbols and immediately write the untouched raw response to /tmp/quotes.json. Do not inspect code to "
-            f"confirm these instructions. If any broker read, pagination, account check, snapshot, symbol selection, "
-            f"or quote validation fails, report HOLD and stop; never refresh a timestamp or invent data. (5) "
-            f"Immediately run `{cycle}`. The script refuses on holidays and outside the competition window; if it "
-            f"prints NO_ACTION, stop there. Always report accounts_preflight when present and print compact JSON only."
-        )
-    broker = ("Before the cycle, run risk_gate.py --print-config and use its pinned competition_id only. "
-              "Record fetch_start = current Unix time, then call sim_trade_position_list, "
-              "sim_trade_history_order_list (all pages), and sim_trade_cash_info for that exact paper account; "
-              "write the successful raw JSON responses to /tmp/positions.json, /tmp/orders.json and "
-              "/tmp/funds.json. Run python3 scripts/broker_bridge.py --account <PIN> snapshot "
-              "@/tmp/positions.json @/tmp/orders.json @/tmp/funds.json --observed-at <fetch_start>. "
-              "Also call quote_stock_quote for the phase's symbols from universe.yaml plus configured sleeve ETFs, "
-              "and write the untouched raw response to /tmp/quotes.json; a missing/stale quote or market value "
-              "must HOLD that proposal. If any broker read, pagination, account check or snapshot validation fails, "
-              "do not run an entry phase; report HOLD. Never refresh a file timestamp to make old data look current. ")
+        pre = ("No analyst or red-team call in this phase: check pre-cleared intents on closed bars; "
+               "hand only TRIGGERED intents with may_send to veto-guard. ")
     if phase == "premarket":
         pre = ("First call mcp__Moomoo__sim_trade_account_list and write its raw JSON result to "
                "/tmp/accounts.json (accounts preflight; never pin or trade an account from it). ")
@@ -234,14 +200,21 @@ def phase_prompt(phase: str, entry: dict | None = None) -> str:
                "other's output), then veto-red-team with the proposal plus both analyst outputs, and record "
                "veto-red-team-challenger's verdict on the same inputs with python3 scripts/preclear.py "
                "challenge --id <ID> --output '<challenger JSON>' (logged to runs/<date>/challenger.jsonl; "
-               "challenger never decides). Record each verdict with its full JSON: python3 scripts/preclear.py "
+               "challenger never decides). Reviewers return JSON only; they cannot run Bash, Write or Edit. "
+               "You alone run deterministic calculations and fastjudge and supply dated results to reviewers. "
+               "You alone record responses by the actual delegated template; never trust a self-claimed role. "
+               "Never put a challenger response in a champion slot or overwrite a conflicting review. "
+               "Record each champion verdict with its full JSON: python3 scripts/preclear.py "
                "review --id <ID> --by chart_analyst|flow_analyst|red_team --verdict CLEAR|DOWNSIZE|VETO "
                "[--qty N] --output '<reviewer JSON>' --note '...'. The code committee combines them at trigger. ")
     if entry.get("flatten_scope") == "all":
         extra += " --flatten-scope all"
-    return (f"VETO scheduled phase: {phase}. Follow your system prompt. {broker}{pre}Start with: "
-            f"{BOOTSTRAP} && cd /data/workspace/veto && python3 scripts/cycle.py --phase {phase} "
-            f"--account-state state/account.json{acct}{extra}. The script refuses on holidays and outside the "
+    preflight = pre if phase == "premarket" else ""
+    followup = "" if phase == "premarket" else pre
+    return (f"VETO scheduled phase: {phase}. Execute in order without exploratory Read, grep, ls, source inspection. "
+            f"First run only {BOOTSTRAP}. {preflight}{broker}"
+            f"`cd /data/workspace/veto && python3 scripts/cycle.py --phase {phase} "
+            f"--account-state state/account.json{acct}{extra}`. {followup}The script refuses on holidays and outside the "
             f"competition window; if it prints NO_ACTION, stop there, but always report "
             f"accounts_preflight when present. Print compact JSON only.")
 
@@ -325,6 +298,11 @@ def validate(templates: dict, catalog: dict) -> list:
     if JEV_URL and (not isinstance(JEV_URL, str) or not JEV_URL.startswith("https://") or not JEV_URL.endswith("/mcp")):
         errs.append("jev_mcp: url must be an https URL ending in /mcp")
     for name, t in templates.items():
+        if name in ("veto-chart-analyst", "veto-flow-analyst", "veto-red-team", "veto-red-team-challenger"):
+            builtin = {c["name"]: c for c in t["tools"][0]["configs"]}
+            for tool in ("Bash", "Write", "Edit"):
+                if builtin[tool]["enabled"] or builtin[tool]["permission_policy"]["type"] != "always_deny":
+                    errs.append(f"{name}: reviewer {tool} must be hidden+denied")
         m = t["model"]
         if m["id"] not in models:
             errs.append(f"{name}: unknown model {m['id']}")

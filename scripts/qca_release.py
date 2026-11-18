@@ -51,6 +51,22 @@ def head_commit() -> str:
                           capture_output=True, text=True, check=True).stdout.strip()
 
 
+def relay_env() -> dict:
+    """Send-only Telegram relay config from .env.local, injected into cloud templates at release
+    time so the key never rides in committed payloads. The bot token itself stays in the relay
+    Worker's secrets; the cloud only ever sees this send-only key."""
+    path = ROOT / ".env.local"
+    vals = {}
+    if path.exists():
+        for line in path.read_text().splitlines():
+            for key in ("VETO_TELEGRAM_RELAY_URL", "VETO_TELEGRAM_RELAY_KEY"):
+                if line.startswith(key + "="):
+                    vals[key] = line.split("=", 1)[1].strip().strip('"').strip("'")
+    if len(vals) == 1:
+        raise SystemExit("incomplete Telegram relay config in .env.local; set both URL and KEY or neither")
+    return vals if all(vals.values()) else {}
+
+
 def assert_safe(body: dict, where: str, allow_stage1=False, allow_cron=False):
     tp = body.get("trigger_policy")
     if tp is not None and tp != {"type": "manual"} and not allow_cron:
@@ -118,6 +134,7 @@ def build_plan(ids: dict, commit: str, templates: dict, sch: dict, manifest: dic
                          or not qp.POLICY.get("accounts", {}).get("competition_id")):
         raise SystemExit("--activate-stage2 requires trading_enabled true, autonomy_stage 2 and a pinned account")
     allow_trading = allow_stage1 or allow_stage2
+    relay = relay_env()
     ops = []
     for rec in manifest["custom"]:
         ops.append({"kind": "skill_upload", "name": rec["name"], "method": "POST",
@@ -131,6 +148,7 @@ def build_plan(ids: dict, commit: str, templates: dict, sch: dict, manifest: dic
         if ids["templates"].get(name):
             continue
         body = json.loads(json.dumps(body))
+        body["environment_variables"].update(relay)
         body["files"] = {NEW_SRC: {"enabled": True}}
         for s, skill_name in zip(body["skills"], qp.AGENTS[name]["skills"]):
             s["skill_id"] = NEW_SKILL.format(name=skill_name)
@@ -144,6 +162,7 @@ def build_plan(ids: dict, commit: str, templates: dict, sch: dict, manifest: dic
         if not tid:
             continue
         body = json.loads(json.dumps(body))
+        body["environment_variables"].update(relay)
         body["files"] = {NEW_SRC: {"enabled": True}}
         for s, skill_name in zip(body["skills"], qp.AGENTS[name]["skills"]):
             s["skill_id"] = NEW_SKILL.format(name=skill_name)
@@ -209,11 +228,16 @@ def _cloud_state(ids: dict) -> dict:
 def compare(cloud: dict, ids: dict, commit: str, templates: dict, sch: dict, chash: str) -> dict:
     """Pure field-level comparison of cloud state vs the released CONTENT (commit is informational)."""
     mismatches, missing = [], []
+    relay = relay_env()
     for name, want in templates.items():
         got = cloud["templates"].get(name)
         if not got:
             missing.append(f"template {name}")
             continue
+        for field in ("tools", "system"):
+            if got.get(field) != want.get(field):
+                mismatches.append({"resource": f"template {name}", "field": field,
+                                   "cloud": "differs", "head": "reviewed permission and prompt contract"})
         if (got.get("metadata") or {}).get("source_content_hash") != chash:
             mismatches.append({"resource": f"template {name}", "field": "metadata.source_content_hash",
                                "cloud": (got.get("metadata") or {}).get("source_content_hash"), "head": chash})
@@ -230,6 +254,16 @@ def compare(cloud: dict, ids: dict, commit: str, templates: dict, sch: dict, cha
             mismatches.append({"resource": f"template {name}", "field": "VETO_TRADING_ENABLED",
                                "cloud": (got.get("environment_variables") or {}).get("VETO_TRADING_ENABLED"),
                                "head": expected_trading})
+        if relay:
+            got_env = got.get("environment_variables") or {}
+            if got_env.get("VETO_TELEGRAM_RELAY_URL") != relay["VETO_TELEGRAM_RELAY_URL"]:
+                mismatches.append({"resource": f"template {name}", "field": "VETO_TELEGRAM_RELAY_URL",
+                                   "cloud": got_env.get("VETO_TELEGRAM_RELAY_URL") or "missing",
+                                   "head": relay["VETO_TELEGRAM_RELAY_URL"]})
+            if got_env.get("VETO_TELEGRAM_RELAY_KEY") != relay["VETO_TELEGRAM_RELAY_KEY"]:
+                mismatches.append({"resource": f"template {name}", "field": "VETO_TELEGRAM_RELAY_KEY",
+                                   "cloud": "present" if got_env.get("VETO_TELEGRAM_RELAY_KEY") else "missing",
+                                   "head": "configured"})
     stage2 = bool(qp.POLICY.get("trading_enabled")) and int(qp.POLICY.get("autonomy_stage", 1)) == 2
     for key, s in sch.items():
         got = cloud["schedules"].get(key)
@@ -473,6 +507,7 @@ def main(argv=None):
                                "source_commit": (op["body"].get("metadata") or {}).get("source_commit"),
                                "source_content_hash": (op["body"].get("metadata") or {}).get("source_content_hash"),
                                "VETO_TRADING_ENABLED": (op["body"].get("environment_variables") or {}).get("VETO_TRADING_ENABLED"),
+                               "telegram_relay": bool((op["body"].get("environment_variables") or {}).get("VETO_TELEGRAM_RELAY_URL")),
                                "message_chars": len((op["body"].get("initial_events") or [{}])[0].get("content", ""))}}
              if "body" in op else {})
             for op in ops], "cloud_diff": diff,

@@ -13,6 +13,7 @@ export type ExceptionRow = {
   proposal_id?: string;
   rule_ids?: string[];
   reason?: string;
+  delivery?: { status: string; reason?: string; message_id?: number };
 };
 
 export type Exceptions = {

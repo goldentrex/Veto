@@ -42,9 +42,9 @@ def test_order_tools_hidden_except_guard(monkeypatch):
 def test_guard_and_analysts_cannot_browse_or_write(built):
     t = built[0]
     off = lambda name: {c["name"] for c in t[name]["tools"][0]["configs"] if not c["enabled"]}  # noqa: E731
-    assert {"Write", "Edit"} <= off("veto-chart-analyst")
-    assert {"Write", "Edit"} <= off("veto-flow-analyst")
-    assert {"Write", "Edit"} <= off("veto-red-team")
+    for name in ("veto-chart-analyst", "veto-flow-analyst", "veto-red-team", "veto-red-team-challenger"):
+        assert {"Bash", "Write", "Edit"} <= off(name)
+        assert "scripts/preclear.py review" not in t[name]["system"]
     assert {"WebFetch", "WebSearch"} <= off("veto-guard")
 
 
@@ -169,7 +169,14 @@ def test_orb_and_stops_use_bounded_no_exploration_fast_path(built):
     assert orb.index("quote_stock_quote exactly once") < orb.index("record fetch_start")
     assert orb.index("--observed-at <fetch_start>") < orb.index("scripts/cycle.py --phase orb")
     stops = schedules["stops"]["create"]["initial_events"][0]["content"]
-    assert "broker_bridge.py symbols stops @/tmp/positions.json" in stops
+    assert "broker_bridge.py symbols stops @/tmp/quote-positions.json" in stops
+    for phase, schedule in schedules.items():
+        if phase == "autopilot":
+            continue
+        msg = schedule["create"]["initial_events"][0]["content"]
+        assert msg.index("quote_stock_quote exactly once") < msg.index("record fetch_start")
+        assert msg.index("--observed-at <fetch_start>") < msg.index("scripts/cycle.py --phase")
+        assert "never ad-hoc universe parsing" in msg
 
 
 def test_jev_absent_until_url_and_vault_are_configured(monkeypatch):

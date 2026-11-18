@@ -3,15 +3,15 @@
     {
       "name": "veto-regime-radar",
       "file": "veto-regime-radar.zip",
-      "bytes": 119093,
-      "sha256": "7b3689785ff83b15f6248768d1460b167397aad05e4093daf4d12312ffde9468",
+      "bytes": 122108,
+      "sha256": "848cca77dd68668e0b1d84f7bcd4d5a5ab533f0574cb1f3e23c7e8cc29261649",
       "members": 39
     },
     {
       "name": "veto-signal-engine",
       "file": "veto-signal-engine.zip",
-      "bytes": 119282,
-      "sha256": "f1c1a864b2560ad33cfcaed553d4a8c406b745c90fa856985381b85ba33ab357",
+      "bytes": 122297,
+      "sha256": "e5c699f8297db9a83460a98ee2c2d30076c6dc270e820096383d3f502dc09766",
       "members": 39
     },
     {
@@ -31,15 +31,15 @@
     {
       "name": "veto-order-guard",
       "file": "veto-order-guard.zip",
-      "bytes": 119399,
-      "sha256": "855c0b7533fa528de48fa9dd12d965f65e4d3d09db5f0912f4ea84a265a05fe1",
+      "bytes": 122414,
+      "sha256": "526df3cd1e5332a186f16c9ec4fbf6fb13e41253b9e7e5728afb53cddeaa2162",
       "members": 39
     },
     {
       "name": "veto-post-mortem",
       "file": "veto-post-mortem.zip",
-      "bytes": 119091,
-      "sha256": "e2f2065d00a7c14e499a21feef450e2acce07d81babb46567b9e585254677370",
+      "bytes": 122106,
+      "sha256": "4cbd9df45b85aa81f61b4caf76f78182ea8df41faf7148371407fef35158779e",
       "members": 39
     }
   ],

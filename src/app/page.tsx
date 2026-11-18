@@ -38,6 +38,14 @@ function Curves({ c }: { c: Cockpit }) {
   if (c.curves.length === 0) return <Empty>No marks yet: the first cycle of a session writes runs/&lt;date&gt;/marks.jsonl.</Empty>;
   return (
     <div className="space-y-5">
+      <p className="rounded border border-slate-300 bg-slate-100 p-3 text-xs leading-relaxed text-slate-700">
+        Dashed blue: gross P&amp;L of agent-vetoed ORB opportunities that passed the original risk gates
+        at the observed trigger. Recorded downsizes and deterministic red flags remain in force.
+        These are independent hypothetical opportunities, not an executable portfolio without VETO;
+        later capital, heat and overlapping trades are not replayed. Stops and exits are modelled,
+        fees and slippage excluded. Missing evidence stays unavailable; older vetoes are not backfilled.
+        Data comes from local run logs, not a live cloud stream.
+      </p>
       {[...c.curves].reverse().map((cv) => {
         const last = cv.points.at(-1)!;
         return (
@@ -45,7 +53,7 @@ function Curves({ c }: { c: Cockpit }) {
             <div className="mb-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
               <span className="font-semibold text-gray-800">{cv.date}</span>
               {cv.label && <Chip tone="warn">{cv.label}</Chip>}
-              <span className="text-gray-500">{cv.points.length} marks · {cv.points[0].as_of_et.slice(11, 16)}–{last.as_of_et.slice(11, 16)} ET · % of each book&apos;s $100k start · dashed = 0%</span>
+              <span className="text-gray-500">{cv.points.length} marks · {cv.points[0].as_of_et.slice(11, 16)}–{last.as_of_et.slice(11, 16)} ET · % of each book&apos;s $100k start · grey dashed = 0%</span>
             </div>
             <PnlChart pts={cv.points} />
             <table className="mt-1 w-full text-xs">
@@ -369,7 +377,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ r
 
         <div className="grid gap-4 lg:grid-cols-3">
           <div className="min-w-0 space-y-4 lg:col-span-2">
-            <Panel title="P&L curves: VETO vs shadow book vs SPY baseline" stamp={c.stamps.curves} id="curves">
+            <Panel title="P&L curves: VETO, agent-veto opportunities, shadow & SPY" stamp={c.stamps.curves} id="curves">
               <Curves c={c} />
               <div className="mt-3 grid gap-3 md:grid-cols-2">
                 {c.attribution_live && !c.attributions.some((a) => a.date === c.attribution_live!.date && a.as_of_et === c.attribution_live!.as_of_et)

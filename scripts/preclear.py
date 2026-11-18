@@ -19,6 +19,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import yaml
+import notify
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from veto import calendar as vcal, ledger, preclear as vpre, tournament as vt  # noqa: E402
@@ -73,7 +74,13 @@ def main(argv=None):
         if a.output:
             raw = Path(a.output[1:]).read_text() if a.output.startswith("@") else a.output
             output = json.loads(raw)
-        it = vpre.review(doc, a.id, a.by, a.verdict, a.qty, a.note, output=output)
+        try:
+            it = vpre.review(doc, a.id, a.by, a.verdict, a.qty, a.note, output=output)
+        except ValueError as error:
+            notify.exception("REVIEW_CONFLICT", phase="preclear", proposal_id=a.id,
+                             reason=str(error), severity="high", date=d)
+            print(json.dumps({"error": str(error), "id": a.id, "action": "HOLD"}))
+            return 2
         vpre.save(path, doc)
         ledger.append(ledger.decision("preclear", "PRECLEAR_REVIEW", reason=a.note[:200],
                                       extra={"id": a.id, "by": a.by, "verdict": a.verdict, "qty": it["qty"],

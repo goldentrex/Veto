@@ -205,6 +205,10 @@ def test_broker_snapshot_rejects_failed_or_paginated_reads(tmp_path, monkeypatch
         broker_bridge.write_snapshot(tmp_path, ACC, 999.0, positions, bad, funds)
     with pytest.raises(ValueError, match="successful raw"):
         broker_bridge.write_snapshot(tmp_path, ACC, 999.0, {"ret_code": -1}, orders, funds)
+    for field in ("account_id", "acc_id"):
+        for payload in ({**funds, field: "OTHER"}, {**funds, "data": {**funds["data"], field: "OTHER"}}):
+            with pytest.raises(ValueError, match="account mismatch"):
+                broker_bridge.write_snapshot(tmp_path, ACC, 999.0, positions, orders, payload)
 
 
 def test_cloud_phase_quote_symbols_are_deterministic(tmp_path):
@@ -222,6 +226,15 @@ def test_cloud_phase_quote_symbols_are_deterministic(tmp_path):
     positions = {"ret_code": 0, "data": {"positions": [{"code": "US.ADBE"}]}}
     now = datetime(2026, 11, 18, 10, 0, tzinfo=vcal.ET)
 
+    for phase in ("premarket", "preclear", "monitor", "swing"):
+        codes = broker_bridge.quote_symbols(phase, positions, now=now, root=tmp_path)
+        assert "US.SPY" in codes and "US.QQQ" in codes and "US.ADBE" in codes
+        assert len(codes) == len(set(codes))
+    assert "US.BRK.B" in broker_bridge.quote_symbols("preclear", positions, now=now, root=tmp_path)
+    for invalid in ({"ret_code": -1}, {"ret_code": 0, "data": {}},
+                    {"ret_code": 0, "data": {"positions": []}, "pagination": {"has_more": True}}):
+        with pytest.raises(ValueError):
+            broker_bridge.quote_symbols("monitor", invalid, now=now, root=tmp_path)
     orb = broker_bridge.quote_symbols("orb", positions, now=now, root=tmp_path)
     assert orb == ["US.ADBE", "US.INTU"]
     assert len(orb) == len(set(orb))

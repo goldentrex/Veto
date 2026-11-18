@@ -56,8 +56,8 @@ never upsize it. You never place orders.
 - `score` integer 0–3: 0 = no case / missing evidence, 1 = weak, 2 = sound, 3 = strong.
 - `direction`: `agree` / `disagree` / `no view` **with the candidate's proposed side**.
 - `evidence`: exactly 3 dated items; `invalidation`: one condition; `confidence`: 0–1.
-- Record it with `python3 scripts/preclear.py review --id <ID> --by flow_analyst
-  --verdict CLEAR|DOWNSIZE|VETO --output '<your JSON>' --note "..."` for ORB intents.
+- Return JSON only. Bash, Write and Edit are hidden and denied. Never write a review or
+  invoke a ledger command; only the Desk Chief records your response in your role's slot.
 
 ### Time budget
 8 minutes per batch. No sleeping/polling. Fewer, well-evidenced reviews over many weak ones.

@@ -109,7 +109,7 @@ def dedupe(rows, bars, now, default_flat=None, code_flat=None):
     """Open shadow positions; repeats while one is open are folded into it."""
     positions = []
     for r in sorted(rows, key=lambda x: x["t"]):
-        code = str(r["symbol"]).split(".")[-1]
+        code = str(r["symbol"]).removeprefix("US.")
         t = r["t"]
         cur = next((p for p in positions if p["code"] == code and p["side"] == r["side"]
                     and p["sleeve"] == r.get("sleeve") and (p["exit_ts"] is None or p["exit_ts"] > t)), None)
@@ -260,14 +260,37 @@ def attribute(positions, veto_rows):
     return {k: {"usd": round(v[0], 2), "r": round(v[1], 3), "n": v[2]} for k, v in by.items()}, unmarked
 
 
+def agent_veto_rows(et_date, now, account_id):
+    rows, seen = [], set()
+    d = datetime.fromisoformat(et_date)
+    for date in (et_date, (d + timedelta(days=1)).strftime("%Y-%m-%d")):
+        for row in ledger.read(path=ledger.runs_dir(date) / "agent-veto.jsonl"):
+            t = row.get("now_ts", 0)
+            if not row.get("eligible") or row.get("synthetic_data") or row.get("label"):
+                continue
+            if str(row.get("account_id")) != str(account_id) or not (row.get("risk_verdict") or {}).get("may_send"):
+                continue
+            if t > now.timestamp() or vcal.to_et(datetime.fromtimestamp(t, timezone.utc)).date().isoformat() != et_date:
+                continue
+            if row["proposal_id"] in seen:
+                continue
+            seen.add(row["proposal_id"])
+            rows.append({**row, "t": t, "verdict": "VETO"})
+    return rows
+
+
 def report(et_date, now, book_path, account_id, baseline_start, allow_network=True, label=None):
     rowcount = {}
     rows = [r for r in entry_rows_for_et(et_date, rowcount) if r["t"] <= now.timestamp()]
+    opportunities = agent_veto_rows(et_date, now, account_id) if not label else []
     veto_codes = _veto_codes(book_path, account_id)
-    codes = sorted({str(r["symbol"]).split(".")[-1] for r in rows} | veto_codes | {"SPY"})
+    codes = sorted({str(r["symbol"]).removeprefix("US.") for r in rows + opportunities} | veto_codes | {"SPY"})
     bars, missing = load_bars(codes, now, allow_network)
     default_flat, code_flat = flat_overrides(et_date)
     positions = dedupe(rows, bars, now, default_flat, code_flat)
+    opportunity_positions = dedupe(opportunities, bars, now, default_flat, code_flat)
+    opportunity_pnls = [_pnl(p)[0] for p in opportunity_positions]
+    opportunity_pnl = (round(sum(opportunity_pnls), 2) if opportunity_pnls and all(p is not None for p in opportunity_pnls) else None)
     vrows = veto_book(book_path, account_id, et_date, bars, now)
     attr, unmarked = attribute(positions, vrows)
     sh = [p["pnl"] for p in positions]
@@ -288,6 +311,9 @@ def report(et_date, now, book_path, account_id, baseline_start, allow_network=Tr
                       "trades": vrows},
         "shadow_book": {"pnl": shadow_pnl, "n": len(positions), "r": _sum_r(positions),
                         "duplicates_folded": sum(p["duplicates"] for p in positions), "positions": positions},
+        "agent_veto": {"pnl": opportunity_pnl, "n": len(opportunity_positions),
+                       "positions": opportunity_positions, "scope": "ORB decision-local opportunities only",
+                       "note": "Gross hypothetical P&L, not actual fills or a portfolio replay. Risk gates, recorded downsizes and deterministic red flags retained; no historical backfill."},
         "baseline": base,
         "veto_minus_shadow": round(veto_pnl - shadow_pnl, 2) if ok else None,
         "attribution": attr,
@@ -325,5 +351,6 @@ def entry_rows_for_et(et_date, count=None):
 
 def curve_point(rep):
     return {"as_of_et": rep["as_of_et"], "veto": rep["veto_book"]["pnl"], "shadow": rep["shadow_book"]["pnl"],
+            "agent_veto": rep.get("agent_veto", {}).get("pnl"),
             "baseline": rep["baseline"].get("pnl"), "n_veto": rep["veto_book"]["n"],
             "n_shadow": rep["shadow_book"]["n"], "label": rep.get("label")}

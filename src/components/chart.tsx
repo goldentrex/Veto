@@ -5,7 +5,7 @@ import type { CurvePoint } from "@/lib/cockpit";
 import { SERIES, toPct } from "@/lib/series";
 import { pct, usd } from "@/components/ui";
 
-const H = 180, L = 46, R = 78, T = 12, B = 24;
+const H = 180, L = 46, R = 102, T = 12, B = 24;
 
 function niceTicks(lo: number, hi: number): number[] {
   const span = hi - lo || 1;
@@ -60,11 +60,11 @@ export function PnlChart({ pts }: { pts: CurvePoint[] }) {
   };
 
   const hp = hover != null ? pts[hover] : null;
-  const tooltipLeft = hover != null ? Math.max(4, Math.min(x(hover) + 12, w - 176)) : 0;
+  const tooltipLeft = hover != null ? Math.max(4, Math.min(x(hover) + 12, w - 220)) : 0;
 
   return (
     <div ref={ref} className="relative w-full" style={{ touchAction: "pan-y" }}>
-      <svg width={w} height={H} role="img" aria-label="VETO, shadow and SPY in percent of starting capital"
+      <svg width={w} height={H} role="img" aria-label="VETO, hypothetical agent-vetoed ORB opportunities, unfiltered shadow and SPY in percent of starting capital"
         onPointerMove={onMove} onPointerLeave={() => setHover(null)} className="block select-none">
         {ticks.map((t) => (
           <g key={t}>
@@ -90,11 +90,12 @@ export function PnlChart({ pts }: { pts: CurvePoint[] }) {
             cur += `${cur ? "L" : "M"}${x(i).toFixed(1)},${y(toPct(v)).toFixed(1)}`;
           });
           if (cur) segs.push(cur);
-          return <path key={s.key} d={segs.join("")} fill="none" stroke={s.color} strokeWidth={1.5} strokeLinejoin="round" strokeLinecap="round" />;
+          return <path key={s.key} data-series={s.key} d={segs.join("")} fill="none" stroke={s.color} strokeWidth={s.key === "agent_veto" ? 2 : 1.5} strokeDasharray={s.key === "agent_veto" ? "5 3" : undefined} strokeLinejoin="round" strokeLinecap="round" />;
         })}
-        {pts.length === 1 && SERIES.map((s) => pts[0][s.key] != null && (
-          <circle key={s.key} cx={x(0)} cy={y(toPct(pts[0][s.key]!))} r={3} fill={s.color} />
-        ))}
+        {SERIES.flatMap((s) => pts.map((p, i) => p[s.key] != null &&
+          (i === 0 || pts[i - 1][s.key] == null) && (i === pts.length - 1 || pts[i + 1][s.key] == null) && (
+            <circle key={`${s.key}-${i}`} data-point={s.key} cx={x(i)} cy={y(toPct(p[s.key]!))} r={3} fill={s.color} />
+          )))}
         {endLabels.map(({ s, y: ly, v }) => (
           <text key={s.key} x={w - R + 8} y={ly + 3} fontSize={10} fontWeight={600} fill={s.color} className="font-mono tabular-nums">
             {s.short} {pct(toPct(v), 2)}
@@ -110,12 +111,12 @@ export function PnlChart({ pts }: { pts: CurvePoint[] }) {
         )}
       </svg>
       {hp && (
-        <div className="card-surface pointer-events-none absolute top-2 z-10 w-[172px] rounded-[3px] p-2 shadow-md" style={{ left: tooltipLeft }}>
+        <div className="card-surface pointer-events-none absolute top-2 z-10 w-[216px] rounded-[3px] p-2 shadow-md" style={{ left: tooltipLeft }}>
           <div className="mb-1 font-mono text-[11px] font-semibold tabular-nums text-gray-900">{hp.as_of_et.slice(11)} ET</div>
           {SERIES.map((s) => (
             <div key={s.key} className="flex items-center gap-1.5 text-[11px] leading-5">
               <span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ background: s.color }} />
-              <span className="text-gray-600">{s.short}</span>
+              <span className="shrink-0 whitespace-nowrap text-gray-600">{s.short}</span>
               <span className="ml-auto font-mono tabular-nums text-gray-900">{usd(hp[s.key])}</span>
               <span className="w-14 text-right font-mono tabular-nums text-gray-500">{hp[s.key] == null ? "—" : pct(toPct(hp[s.key]!), 2)}</span>
             </div>

@@ -50,6 +50,112 @@ def test_corrupt_rolling_file_recovers(tmp_root):
     assert json.loads(p.read_text())[0]["kind"] == "RECONCILE"
 
 
+def test_telegram_missing_config_and_username_are_not_delivery(tmp_root, monkeypatch):
+    assert notify.telegram_delivery({"kind": "HALT"})["status"] == "unconfigured"
+    monkeypatch.setenv("VETO_TELEGRAM_BOT_TOKEN", "123:test")
+    monkeypatch.setenv("VETO_TELEGRAM_CHAT_ID", "@g_vico1")
+    assert notify.telegram_delivery({"kind": "HALT"})["status"] == "failed"
+
+
+def test_high_delivery_is_confirmed_and_durable(tmp_root, monkeypatch):
+    import io
+    monkeypatch.setenv("VETO_TELEGRAM_BOT_TOKEN", "123:test")
+    monkeypatch.setenv("VETO_TELEGRAM_CHAT_ID", "456")
+    def send(request, timeout):
+        assert timeout == 5
+        payload = json.loads(request.data)
+        assert payload["chat_id"] == "456" and "HALT" in payload["text"]
+        return io.BytesIO(b'{"ok":true,"result":{"message_id":7,"chat":{"id":456}}}')
+    monkeypatch.setattr(notify.urllib.request, "urlopen", send)
+    entry = notify.exception("HALT", severity="high", reason="test", date="2026-11-18")
+    assert entry["delivery"] == {"status": "succeeded", "message_id": 7}
+    assert json.loads((tmp_root / "state" / "telegram-delivery.json").read_text())["status"] == "succeeded"
+    assert "succeeded" in (tmp_root / "runs" / "2026-11-18" / "notification-delivery.jsonl").read_text()
+
+
+def test_telegram_error_never_leaks_token(tmp_root, monkeypatch):
+    monkeypatch.setenv("VETO_TELEGRAM_BOT_TOKEN", "123:test")
+    monkeypatch.setenv("VETO_TELEGRAM_CHAT_ID", "456")
+    def fail(*a, **kw):
+        raise TimeoutError("https://api.telegram.org/bot123:test/sendMessage")
+    monkeypatch.setattr(notify.urllib.request, "urlopen", fail)
+    entry = notify.exception("HALT", severity="high")
+    assert entry["delivery"]["status"] == "unknown"
+    assert "123:test" not in json.dumps(entry)
+
+
+RELAY_URL = "https://veto-telegram-relay.example.workers.dev/send"
+RELAY_KEY = "k" * 64
+
+
+def _relay_env(monkeypatch, chat=None):
+    monkeypatch.setenv("VETO_TELEGRAM_RELAY_URL", RELAY_URL)
+    monkeypatch.setenv("VETO_TELEGRAM_RELAY_KEY", RELAY_KEY)
+    if chat:
+        monkeypatch.setenv("VETO_TELEGRAM_CHAT_ID", chat)
+
+
+def test_relay_delivery_confirmed_without_local_chat(tmp_root, monkeypatch):
+    import io
+    _relay_env(monkeypatch)  # cloud shape: relay only, no bot token or chat id
+    def send(request, timeout):
+        assert request.full_url == RELAY_URL
+        assert request.get_header("Authorization") == f"Bearer {RELAY_KEY}"
+        assert request.get_header("User-agent") == "veto-notify/1.0"
+        payload = json.loads(request.data)
+        assert set(payload) == {"text"} and "HALT" in payload["text"]
+        return io.BytesIO(b'{"ok":true,"result":{"message_id":9,"chat":{"id":456}}}')
+    monkeypatch.setattr(notify.urllib.request, "urlopen", send)
+    entry = notify.exception("HALT", severity="high", reason="test", date="2026-11-18")
+    assert entry["delivery"] == {"status": "succeeded", "message_id": 9, "via": "relay"}
+
+
+def test_relay_checks_chat_when_known(tmp_root, monkeypatch):
+    import io
+    _relay_env(monkeypatch, chat="456")
+    monkeypatch.setattr(notify.urllib.request, "urlopen",
+                        lambda *a, **k: io.BytesIO(b'{"ok":true,"result":{"message_id":9,"chat":{"id":999}}}'))
+    assert notify.telegram_delivery({"kind": "HALT"})["status"] == "failed"
+
+
+def test_relay_rejects_unconfirmed_and_bad_config(tmp_root, monkeypatch):
+    import io
+    _relay_env(monkeypatch)
+    monkeypatch.setattr(notify.urllib.request, "urlopen",
+                        lambda *a, **k: io.BytesIO(b'{"ok":false,"description":"Bad Request"}'))
+    assert notify.telegram_delivery({"kind": "HALT"})["status"] == "failed"
+    monkeypatch.setenv("VETO_TELEGRAM_RELAY_URL", "http://insecure.example/send")
+    assert notify.telegram_delivery({"kind": "HALT"})["status"] == "failed"
+    monkeypatch.setenv("VETO_TELEGRAM_RELAY_URL", RELAY_URL)
+    monkeypatch.setenv("VETO_TELEGRAM_RELAY_KEY", "short")
+    assert notify.telegram_delivery({"kind": "HALT"})["status"] == "failed"
+
+
+def test_relay_http_error_and_network_error_are_safe(tmp_root, monkeypatch):
+    _relay_env(monkeypatch)
+    def http_error(*a, **k):
+        raise notify.urllib.error.HTTPError(RELAY_URL, 401, "unauthorized", {}, None)
+    monkeypatch.setattr(notify.urllib.request, "urlopen", http_error)
+    assert notify.telegram_delivery({"kind": "HALT"}) == {"status": "failed", "reason": "relay_http_401"}
+    def timeout(*a, **k):
+        raise TimeoutError(f"Bearer {RELAY_KEY}")
+    monkeypatch.setattr(notify.urllib.request, "urlopen", timeout)
+    out = notify.telegram_delivery({"kind": "HALT"})
+    assert out["status"] == "unknown" and RELAY_KEY not in json.dumps(out)
+
+
+def test_relay_takes_precedence_over_direct_token(tmp_root, monkeypatch):
+    import io
+    _relay_env(monkeypatch)
+    monkeypatch.setenv("VETO_TELEGRAM_BOT_TOKEN", "123:test")
+    monkeypatch.setenv("VETO_TELEGRAM_CHAT_ID", "456")
+    def send(request, timeout):
+        assert request.full_url == RELAY_URL  # never the token-bearing Telegram URL
+        return io.BytesIO(b'{"ok":true,"result":{"message_id":11,"chat":{"id":456}}}')
+    monkeypatch.setattr(notify.urllib.request, "urlopen", send)
+    assert notify.telegram_delivery({"kind": "HALT"})["via"] == "relay"
+
+
 def test_cli(tmp_root, capsys):
     rc = notify.main(["--kind", "VETO", "--symbol", "US.SPY", "--rules", "R8,R9", "--reason", "heat"])
     assert rc == 0

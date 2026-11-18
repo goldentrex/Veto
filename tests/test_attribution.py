@@ -151,6 +151,27 @@ def test_future_entries_are_not_in_an_earlier_mark(tmp_path, monkeypatch):
     assert A.report(DAY, et("10:00"), tmp_path / "x.json", "C", DAY, False)["shadow_book"]["n"] == 0
 
 
+def test_agent_veto_line_excludes_risk_blocks_wrong_accounts_and_missing_data(tmp_path, monkeypatch):
+    monkeypatch.setattr(ledger, "ROOT", tmp_path)
+    row = {"proposal_id": "agent-veto:one", "account_id": "COMP", "symbol": "US.SPY", "side": "BUY",
+           "qty": 2, "entry_price": 100.0, "stop": 99.0, "sleeve": "A", "eligible": True,
+           "risk_verdict": {"may_send": True}, "now_ts": et("09:40").timestamp()}
+    path = ledger.runs_dir(DAY) / "agent-veto.jsonl"
+    for item in (row, row, {**row, "proposal_id": "risk", "eligible": False},
+                 {**row, "proposal_id": "account", "account_id": "OTHER"},
+                 {**row, "proposal_id": "synthetic", "synthetic_data": True},
+                 {**row, "proposal_id": "future", "now_ts": et("11:00").timestamp()}):
+        ledger.append(item, path=path, date=DAY)
+    df = bars([(100, 100.2, 99.8, 100)] * 4 + [(100, 101.2, 99.8, 101)] * 8)
+    monkeypatch.setattr(data, "get_candles", lambda *a, **k: (df, {"synthetic": False}))
+    rep = A.report(DAY, et("10:30"), tmp_path / "none.json", "COMP", DAY, False)
+    assert rep["agent_veto"]["n"] == 1 and rep["agent_veto"]["pnl"] == 2
+    assert A.curve_point(rep)["agent_veto"] == 2
+    monkeypatch.setattr(data, "get_candles", lambda *a, **k: (df, {"synthetic": True}))
+    assert A.report(DAY, et("10:30"), tmp_path / "none.json", "COMP", DAY, False)["agent_veto"]["pnl"] is None
+    assert A.report(DAY, et("09:35"), tmp_path / "none.json", "COMP", DAY, False)["agent_veto"]["pnl"] is None
+
+
 def test_veto_book_reads_real_fills_and_skips_probes(tmp_path):
     t = et("10:00").timestamp()
     book = {"intents": {

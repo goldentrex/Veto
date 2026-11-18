@@ -218,12 +218,35 @@ def test_reviews_only_veto_or_downsize(policy):
     q0 = doc["intents"][0]["qty"]
     vp.review(doc, "1117-orb-NVDA", "chart_analyst", "DOWNSIZE", qty=q0 + 50)
     assert doc["intents"][0]["qty"] == q0
-    vp.review(doc, "1117-orb-NVDA", "chart_analyst", "DOWNSIZE", qty=1)
+    with pytest.raises(ValueError, match="immutable"):
+        vp.review(doc, "1117-orb-NVDA", "chart_analyst", "DOWNSIZE", qty=1)
+    assert doc["intents"][0]["qty"] == q0
+    vp.review(doc, "1117-orb-NVDA", "flow_analyst", "DOWNSIZE", qty=1)
     assert doc["intents"][0]["qty"] == 1
     vp.review(doc, "1117-orb-NVDA", "red_team", "VETO", note="earnings tonight")
     assert doc["intents"][0]["status"] == vp.VETOED and "red_team VETO" in doc["intents"][0]["reason"]
     with pytest.raises(ValueError):
         vp.review(doc, "1117-orb-NVDA", "guard", "CLEAR")
+
+
+def test_conflicting_challenger_cannot_mutate_champion_or_quantity(policy):
+    doc, _ = armed_doc(policy, clear=False)
+    vp.review(doc, "1117-orb-NVDA", "red_team", "VETO", note="champion")
+    before = copy.deepcopy(doc)
+    with pytest.raises(ValueError, match="immutable"):
+        vp.review(doc, "1117-orb-NVDA", "red_team", "DOWNSIZE", qty=1, note="challenger")
+    assert doc == before
+    vp.review(doc, "1117-orb-NVDA", "red_team", "VETO", note="champion")
+    assert doc == before
+
+
+def test_clipped_downsize_replay_is_idempotent(policy):
+    doc, _ = armed_doc(policy, clear=False)
+    qty = doc["intents"][0]["qty"] + 10
+    vp.review(doc, "1117-orb-NVDA", "chart_analyst", "DOWNSIZE", qty=qty)
+    before = copy.deepcopy(doc)
+    vp.review(doc, "1117-orb-NVDA", "chart_analyst", "DOWNSIZE", qty=qty)
+    assert doc == before
 
 
 def test_vetoed_intent_records_would_trigger_for_shadow(policy):
@@ -355,6 +378,32 @@ def test_top_n_cut_among_simultaneous_breakouts(policy):
     assert [p["symbol"] for p in got] == ["US.NVDA"]
     amd = next(i for i in doc["intents"] if i["symbol"] == "AMD")
     assert amd["handed"] is False and amd["reason"].startswith("top_n")
+
+
+@pytest.mark.parametrize("block", ["red", "chart"])
+def test_agent_veto_replay_is_observation_only_and_keeps_downsizes(policy, block):
+    bars = [BULL_FIRST, (100.9, 101.2, 100.5, 101.1, 900), (101.1, 101.3, 100.8, 101.2, 800),
+            (101.2, 102.0, 101.1, 101.9, 900)]
+    doc, _ = armed_doc(policy, clear=False)
+    vp.review(doc, "1117-orb-NVDA", "chart_analyst", "CLEAR", output=analyst_out(score=1 if block == "chart" else 2))
+    vp.review(doc, "1117-orb-NVDA", "flow_analyst", "DOWNSIZE", qty=2, output=analyst_out(score=1))
+    flags = {k: 0.0 for k in ("earnings_within_2d", "extended", "crowded", "adverse_flow", "sector_weak", "stale_catalyst")}
+    red = {"decision": "VETO" if block == "red" else "KEEP", "reasons": ["dated evidence"],
+           "red_flags": {**flags, "flag": False}}
+    vp.review(doc, "1117-orb-NVDA", "red_team", "VETO" if block == "red" else "CLEAR", output=red)
+    before = copy.deepcopy(doc)
+    m = market({"NVDA": frame(bars)}, et("2026-11-17T09:51"))
+    got = vp.agent_veto_candidates(doc, m, policy, et("2026-11-17T09:51"), m["state"])
+    assert len(got) == 1 and 0 < got[0]["qty"] <= 2
+    assert doc == before
+    no_break = market({"NVDA": frame(bars[:3] + [(101.2, 101.3, 100.9, 101.0, 900)])}, et("2026-11-17T09:51"))
+    assert vp.agent_veto_candidates(doc, no_break, policy, et("2026-11-17T09:51"), no_break["state"]) == []
+    for field, value in (("gate_qty", 0), ("synthetic_data", True), ("label", "SHADOW")):
+        invalid = copy.deepcopy(doc)
+        invalid["intents"][0][field] = value
+        assert vp.agent_veto_candidates(invalid, m, policy, et("2026-11-17T09:51"), m["state"]) == []
+    doc["intents"][0]["review"]["red_team"]["red_flags"]["flag"] = True
+    assert vp.agent_veto_candidates(doc, m, policy, et("2026-11-17T09:51"), m["state"]) == []
 
 
 def test_preclear_compatibility_rejects_synthetic_wrong_account_and_mode():

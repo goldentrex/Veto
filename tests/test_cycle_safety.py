@@ -85,6 +85,37 @@ def test_calendar_skip_does_not_load_market(tmp_path, monkeypatch, now, reason):
     assert result["n_may_send"] == 0
 
 
+def test_snapshot_is_rechecked_after_slow_market_load(tmp_path, monkeypatch):
+    import shutil
+    from datetime import timedelta
+    start = datetime.fromisoformat("2026-11-18T10:00:00-05:00")
+    clock = iter((start, start + timedelta(seconds=61)))
+    monkeypatch.setattr(cycle, "_now", lambda args: next(clock))
+    shutil.copytree(cycle.ROOT / "config", tmp_path / "config")
+    monkeypatch.setattr(cycle, "ROOT", tmp_path)
+    monkeypatch.setattr(ledger, "ROOT", tmp_path)
+    account = tmp_path / "account.json"
+    account.write_text(json.dumps(base_state()))
+    args = args_for("monitor", None, account=account)
+    args.offline = False
+    args.broker = str(tmp_path / "broker")
+    args.orders = str(tmp_path / "orders.json")
+    checks = []
+    def snapshot(directory, account, now_ts):
+        checks.append(now_ts)
+        if now_ts > start.timestamp() + 60:
+            return [], [], {"status": "HOLD", "reason": "broker snapshot is stale or future-dated"}
+        return [], [], {"status": "FRESH", "observed_at": start.timestamp(), "total_equity": 100000}
+    monkeypatch.setattr(cycle.broker_bridge, "load_snapshot", snapshot)
+    monkeypatch.setattr(cycle, "load_market", lambda *a, **kw: {"daily": {}, "intraday": {}, "quotes": {}, "sources": {"real": 1, "synthetic": 0}})
+    monkeypatch.setattr(cycle.sleeve_index_momentum, "generate", lambda *a, **kw: [])
+    monkeypatch.setattr(cycle, "mark_books", lambda *a, **kw: {})
+    result = cycle.run_phase(args)
+    assert checks == [start.timestamp(), start.timestamp() + 61]
+    assert result["broker_snapshot"]["status"] == "HOLD" and result["n_may_send"] == 0
+    assert any(row["kind"] == "SNAPSHOT" for row in ledger.read(path=ledger.runs_dir("2026-11-18") / "notifications.jsonl"))
+
+
 def test_market_inputs_exclude_future_and_uncompleted_bars(monkeypatch):
     daily_index = pd.date_range("2026-11-16", periods=3, tz="America/New_York")
     intraday_index = pd.date_range("2026-11-17T09:35:00", periods=4, freq="5min", tz="America/New_York")

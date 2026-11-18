@@ -37,7 +37,7 @@ export type Book = {
   note: string;
 };
 
-export type CurvePoint = { as_of_et: string; veto: number | null; shadow: number | null; baseline: number | null; label: string | null; phase: string };
+export type CurvePoint = { as_of_et: string; veto: number | null; shadow: number | null; agent_veto: number | null; baseline: number | null; label: string | null; phase: string };
 export type Curve = { date: string; label: string | null; points: CurvePoint[] };
 export type Bucket = { usd: number; r: number; n: number };
 export type Attribution = {
@@ -293,7 +293,9 @@ export async function loadCockpit(opts: { withFleet?: boolean } = {}) {
   let excludedSynthetic = 0;
   const shadowFills: { symbol: string; side: string; qty: number; price: number }[] = [];
   for (const d of dates) {
-    const pts = (await readJsonl(`runs/${d}/marks.jsonl`)) as CurvePoint[];
+    const pts = (await readJsonl(`runs/${d}/marks.jsonl`)).filter((p) => !p.synthetic_data).map((p) => ({
+      ...p, agent_veto: !p.label && Number.isFinite(p.agent_veto) ? p.agent_veto : null,
+    })) as CurvePoint[];
     if (pts.length) curves.push({ date: d, label: pts[0].label ?? null, points: pts });
     const att = (await readJson(`runs/${d}/attribution.json`)).data;
     if (att) attributions.push(toAttribution(d, att));

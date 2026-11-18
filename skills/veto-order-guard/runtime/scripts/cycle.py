@@ -637,12 +637,25 @@ def run_phase(args):
     else:
         market = {"sources": {"real": 0, "synthetic": 0}}
 
+    if not getattr(args, "now", None) and not getattr(args, "offline", False):
+        dt = _now(args)
+        current_state, cs = build_state(state, cal, dt, day1_end)
+        state.update(current_state)
+    if getattr(args, "broker", None):
+        _, _, broker_snapshot = broker_bridge.load_snapshot(args.broker, acct, dt.timestamp())
+        if broker_snapshot["status"] != "FRESH":
+            state["reconcile_hold"] = True
+            if policy.get("trading_enabled"):
+                notify.exception("SNAPSHOT", phase=phase, severity="high", date=et_date,
+                                 reason=broker_snapshot["reason"])
     if getattr(args, "quotes", None) and not skip_reason:
         market.setdefault("quotes", {}).update(moomoo_quotes(args.quotes, state["session"]))
     synthetic_data = market.get("sources", {}).get("synthetic", 0) > 0
-    pc_events = []
+    pc_events, agent_opportunities = [], []
     if pc_doc and not skip_reason:
         market.setdefault("state", state)
+        if not synthetic_data and not rehearsal and not args.dry_run and not pc_doc.get("label"):
+            agent_opportunities = vpre.agent_veto_candidates(pc_doc, market, policy, dt, state)
         pc_props, pc_events = vpre.step(pc_doc, market, policy, dt, state)
         proposals += pc_props
         for e in pc_events:
@@ -707,6 +720,19 @@ def run_phase(args):
     for proposal in proposals:
         proposal["synthetic_data"] = synthetic_data
     verdicts, decisions = gate_all(proposals, state, policy, phase, date, args.dry_run)
+    for candidate in agent_opportunities:
+        check = risk_gate.evaluate(candidate, state, policy)
+        sentinel_block = policy.get("sentinel", {}).get("enabled", False) and any(
+            sentinel.affects(f, candidate["symbol"], umeta) for f in flags)
+        eligible = bool(check["may_send"] and not state.get("reconcile_hold") and not sentinel_block)
+        ledger.append({"proposal_id": "agent-veto:" + candidate["meta"]["preclear_id"],
+                       "account_id": acct, "symbol": candidate["symbol"], "side": candidate["side"],
+                       "sleeve": candidate["sleeve"], "qty": check["adjusted_qty"],
+                       "entry_price": candidate["price"], "stop": candidate["stop_price"],
+                       "now_ts": state["now_ts"], "eligible": eligible, "risk_verdict": check,
+                       "reconcile_hold": bool(state.get("reconcile_hold")), "sentinel_block": bool(sentinel_block),
+                       "model": "decision_local_agent_veto", "synthetic_data": False},
+                      path=ledger.runs_dir(date) / "agent-veto.jsonl", date=date)
     n_may_send = sum(1 for v in verdicts if v["may_send"])
     if state.get("reconcile_hold"):
         for v in verdicts:

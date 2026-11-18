@@ -19,6 +19,10 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
+import yaml
+
+PHASES = ("premarket", "preclear", "orb", "monitor", "swing", "stops", "flatten", "postmortem")
+
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from veto import execution, calendar as vcal   # noqa: E402
 
@@ -84,9 +88,13 @@ def write_snapshot(directory, account_id, observed_at, positions, orders, funds)
             raise ValueError(f"{name}: successful raw paper API response required")
         if (payload.get("pagination") or {}).get("has_more"):
             raise ValueError(f"{name}: collect complete broker history before snapshot")
-        claimed = payload.get("account_id") or (payload.get("data") or {}).get("acc_id")
-        if claimed is not None and str(claimed) != str(account_id):
-            raise ValueError(f"{name}: account mismatch")
+        data = payload.get("data")
+        if not isinstance(data, dict):
+            raise ValueError(f"{name}: explicit data object required")
+        for source in (payload, data):
+            for field in ("acc_id", "account_id"):
+                if source.get(field) is not None and str(source[field]) != str(account_id):
+                    raise ValueError(f"{name}: account mismatch")
     if not isinstance(_unwrap(positions, "positions"), list) or not isinstance(_unwrap(orders, "orders"), list):
         raise ValueError("positions and orders must contain explicit lists, including when empty")
     equity = float(funds["data"]["total_asset"])
@@ -110,20 +118,44 @@ def write_snapshot(directory, account_id, observed_at, positions, orders, funds)
 
 
 def quote_symbols(phase, positions, now=None, root=None):
-    if phase not in ("orb", "stops"):
-        raise ValueError("quote symbols are only defined for orb and stops")
+    if phase not in PHASES:
+        raise ValueError("unknown quote phase")
+    if not isinstance(positions, dict) or positions.get("ret_code") != 0:
+        raise ValueError("successful raw positions response required")
+    rows = _unwrap(positions, "positions")
+    if not isinstance(rows, list) or (positions.get("pagination") or {}).get("has_more"):
+        raise ValueError("complete explicit positions list required")
     root = Path(root or ROOT)
     now = now or datetime.now(timezone.utc)
     et_date = vcal.to_et(now).date().isoformat()
     codes = []
 
     def add(value):
-        code = str(value or "").split(".")[-1].upper()
-        if code and code not in codes:
+        code = str(value or "").upper()
+        if code.startswith("US."):
+            code = code[3:]
+        if not code or not all(c.isalnum() or c in ".-" for c in code):
+            raise ValueError("invalid quote symbol")
+        if code not in codes:
             codes.append(code)
 
-    for position in _unwrap(positions, "positions"):
+    for position in rows:
         add(position.get("code") or position.get("symbol"))
+    if phase in ("premarket", "preclear", "monitor", "swing"):
+        universe = yaml.safe_load((root / "config" / "universe.yaml").read_text())
+        policy = yaml.safe_load((root / "config" / "policy.yaml").read_text())
+        for item in universe.get("leaders", []):
+            add(item["symbol"])
+        for item in universe.get("etfs", []):
+            add(item["symbol"])
+        if phase == "preclear":
+            for code in universe.get("groups", {}).get("orb_wide", []):
+                add(code)
+        for sleeve in policy.get("sleeves", {}).values():
+            for code in sleeve.get("symbols", []):
+                add(code)
+        add("SPY")
+        add("QQQ")
 
     preclear = root / "state" / "preclear" / f"{et_date}.json"
     if preclear.exists():
@@ -168,7 +200,7 @@ def main(argv=None):
     snap.add_argument("--directory", default=str(ROOT / "state" / "broker"))
     sub.add_parser("check")
     symbols = sub.add_parser("symbols")
-    symbols.add_argument("phase", choices=("orb", "stops"))
+    symbols.add_argument("phase", choices=PHASES)
     symbols.add_argument("positions")
     s = sub.add_parser("submitted"); s.add_argument("key"); s.add_argument("response")
     i = sub.add_parser("ingest"); i.add_argument("history"); i.add_argument("positions")
