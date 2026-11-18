@@ -45,10 +45,14 @@ def sources(kind):
 
 
 def sanitize_policy(blob):
-    # Cloud bundles always ship unpinned; the deploy operator pins the competition id.
+    # Cloud bundles always ship inert (trading off, unpinned); the released source
+    # file carries the live policy and the deploy operator pins the competition id.
     text = re.sub(r'(?m)^  competition_id:.*$',
                   '  competition_id: "PENDING_DISCOVERY"  # sanitized bundle; pin at deploy',
                   blob.decode())
+    text = re.sub(r'(?m)^trading_enabled:.*$',
+                  'trading_enabled: false  # sanitized bundle; activation ships via the released source',
+                  text)
     return text.encode()
 
 

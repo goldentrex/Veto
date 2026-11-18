@@ -266,8 +266,12 @@ def test_event_never_trades_print_day():
 def test_cycle_premarket_fail_closed(tmp_path, monkeypatch):
     import cycle
     monkeypatch.setattr(ledger, "ROOT", tmp_path)
+    pol = yaml.safe_load((ROOT / "config" / "policy.yaml").read_text())
+    pol["trading_enabled"] = False
+    policy_file = tmp_path / "policy.yaml"
+    policy_file.write_text(yaml.safe_dump(pol))
     args = cycle.argparse.Namespace(phase="premarket", account_state=str(ROOT / "state" / "account.json"),
-                                    policy=str(ROOT / "config" / "policy.yaml"), now="2026-11-17T10:00:00-05:00",
+                                    policy=str(policy_file), now="2026-11-17T10:00:00-05:00",
                                     moomoo_dir=None, reporting=None, day1_end=False, offline=True, dry_run=True)
     out = cycle.run_phase(args)
     assert out["action"] == "NO_ACTION"

@@ -833,13 +833,13 @@
   }
  },
  "environment_variables": {
-  "VETO_TRADING_ENABLED": "false"
+  "VETO_TRADING_ENABLED": "true"
  },
  "metadata": {
   "project": "veto",
   "policy_version": "v1.4",
   "source_commit": "860441e",
   "autonomy_stage": "1",
-  "deployment_status": "MANUAL_ONLY_TRADING_DISABLED"
+  "deployment_status": "MANUAL_STAGE1"
  }
 }

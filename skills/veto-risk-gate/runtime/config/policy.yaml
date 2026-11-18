@@ -24,7 +24,7 @@ changelog:
   - version: "v1"
     date: "2026-11-16"
     change: "Initial policy from WINNING_PLAN.md 3.2-3.4."
-trading_enabled: false            # NEVER true during the overnight build; stage-1 human approval
+trading_enabled: false  # sanitized bundle; activation ships via the released source
 autonomy_stage: 1                 # 1 = human approves every order; 2 = gate-clean orders auto-submit, exceptions notified (user-only flip, after a clean stage-1 session)
 stop_orders_supported: false      # CONFIRMED live 2026-11-16: sim_trade_input_order allows only 1=Limit, 3=Market
 stop_poll_interval_minutes: 5     # soft stops polled by the `stops` phase
@@ -36,7 +36,7 @@ allowed_asset_classes: ["stock", "etf"]   # no options in v1, no crypto, no futu
 # conservative reproduces the v1.3 numbers exactly. Sleeve E, single-symbol (R3),
 # gross (R9), drawdown (R11) and order-count (R5) limits do not change with tier.
 # ---------------------------------------------------------------------------
-risk_tier: conservative
+risk_tier: risk_on
 risk_tiers:
   conservative:
     risk_per_trade_pct: {A: 0.25, C: 0.5}

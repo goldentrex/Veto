@@ -166,8 +166,12 @@ def test_synthetic_cycle_blocks_even_with_active_policy_and_fresh_proposal(tmp_p
 @pytest.mark.parametrize("phase", cycle.PHASES)
 def test_all_phases_log_labelled_offline_decisions(phase, tmp_path, monkeypatch):
     monkeypatch.setattr(ledger, "ROOT", tmp_path)
+    pol = yaml.safe_load((cycle.ROOT / "config" / "policy.yaml").read_text())
+    pol["trading_enabled"] = False
+    policy_file = tmp_path / "policy.yaml"
+    policy_file.write_text(yaml.safe_dump(pol))
     now = "2026-11-17T16:10:00-05:00" if phase == "postmortem" else "2026-11-17T10:00:00-05:00"
-    result = cycle.run_phase(args_for(phase, now))
+    result = cycle.run_phase(args_for(phase, now, policy=policy_file))
     assert result["n_may_send"] == 0
     assert result["trading_enabled"] is False
     assert result["synthetic_data"] is True

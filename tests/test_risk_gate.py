@@ -9,8 +9,11 @@ import risk_gate as rg
 
 @pytest.fixture
 def policy():
-    # two winning sessions -> full earn step, so R3/R7 expectations are deterministic
+    # two winning sessions -> full earn step, so R3/R7 expectations are deterministic;
+    # tier pinned to conservative so live operator switches never move these expectations
     p = rg.load_policy(session_pnls=[1.0, 1.0])
+    p["risk_tier"] = "conservative"
+    p = rg.apply_risk_tier(p, 1.0)
     p["accounts"]["competition_id"] = "COMP123"
     p["accounts"]["practice_id"] = "PRAC456"
     p["trading_enabled"] = True

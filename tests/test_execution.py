@@ -26,6 +26,9 @@ def universe():
 @pytest.fixture
 def policy():
     p = rg.load_policy()
+    p["risk_tier"] = "conservative"
+    p = rg.apply_risk_tier(p, 1.0)
+    p["trading_enabled"] = False
     p["accounts"]["competition_id"] = "COMP123"
     p["accounts"]["practice_id"] = ACC
     return p

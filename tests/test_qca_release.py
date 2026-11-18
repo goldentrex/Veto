@@ -23,8 +23,16 @@ COMMIT = "abc1234"
 CHASH = rel.content_hash()
 
 
+@pytest.fixture(scope="module", autouse=True)
+def _inert_policy():
+    # These tests exercise the disabled-release baseline regardless of the live operator switches.
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(qp, "POLICY", {**copy.deepcopy(qp.POLICY), "trading_enabled": False})
+        yield
+
+
 @pytest.fixture(scope="module")
-def built():
+def built(_inert_policy):
     ids = json.loads((ROOT / "agents" / "qca-ids.json").read_text())
     # simulate the pre-release state: the three split children are not created yet
     for name in ("veto-chart-analyst", "veto-flow-analyst", "veto-red-team-challenger"):

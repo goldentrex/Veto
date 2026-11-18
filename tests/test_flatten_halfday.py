@@ -29,6 +29,9 @@ def env(tmp_path, monkeypatch):
     monkeypatch.setattr(cycle, "ROOT", root)
     monkeypatch.setattr(ledger, "ROOT", root)
     pol = rg.load_policy()
+    pol["risk_tier"] = "conservative"
+    pol = rg.apply_risk_tier(pol, 1.0)
+    pol["trading_enabled"] = False
     pol["accounts"]["competition_id"] = ACC
     pfile = tmp_path / "policy.yaml"
     pfile.write_text(yaml.safe_dump(pol))

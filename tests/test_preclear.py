@@ -39,6 +39,8 @@ def daily():
 @pytest.fixture
 def policy():
     p = rg.load_policy(session_pnls=[1.0, 1.0])
+    p["risk_tier"] = "conservative"
+    p = rg.apply_risk_tier(p, 1.0)
     p["accounts"]["competition_id"] = "COMP123"
     return p
 
@@ -252,6 +254,9 @@ def args_for(phase, now, tmp_path, label=None, pinned=False):
     if pinned:
         pol, acct = tmp_path / "policy.yaml", tmp_path / "account.json"
         p = rg.load_policy(session_pnls=[1.0, 1.0])
+        p["risk_tier"] = "conservative"
+        p = rg.apply_risk_tier(p, 1.0)
+        p["trading_enabled"] = False
         p["accounts"]["competition_id"] = "COMP123"
         pol.write_text(yaml.safe_dump(p))
         acct.write_text(json.dumps(base_state()))
