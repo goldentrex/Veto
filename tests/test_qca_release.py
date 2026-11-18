@@ -574,7 +574,7 @@ def test_stage2_apply_activates_cron_and_records_status(tmp_path, monkeypatch, b
         return 200, {"id": "sched_auto", "trigger_policy": (body or {}).get("trigger_policy", {"type": "manual"})}
     monkeypatch.setattr(rel.api, "call", fake)
     monkeypatch.setattr(rel, "IDS_PATH", tmp_path / "ids.json")
-    out = rel._apply_ops(ops, ids, COMMIT, CHASH, allow_stage1=True, allow_stage2=True)
+    out = rel._apply_ops(ops, ids, COMMIT, CHASH, allow_stage2=True)
     assert not out.get("stopped_at"), out
     cron_posts = [(p, b) for p, b in posts if (b or {}).get("trigger_policy", {}).get("type") == "cron"]
     assert len(cron_posts) == 1

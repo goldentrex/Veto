@@ -262,6 +262,7 @@ def _idem(prefix: str, body: dict) -> str:
 def _apply_ops(ops: list, ids: dict, commit: str, chash: str, allow_stage1=False, allow_stage2=False) -> dict:
     """Execute the plan in order; stop at the first blocked/failed op (no alternate route)."""
     skill_ids, src_id, log, created_templates = {}, None, [], {}
+    allow_trading = allow_stage1 or allow_stage2
     for op in ops:
         if op["kind"] == "skill_upload":
             st, r = api.call("POST", op["path"], file=op["file"], idem=f"veto-rel-skill-{op['name']}-{op['sha256'][:16]}")
@@ -292,7 +293,7 @@ def _apply_ops(ops: list, ids: dict, commit: str, chash: str, allow_stage1=False
                         return {"stopped_at": op, "log": log,
                                 "response": {"error": f"roster template {m.group(1)} has no id yet"}}
                     a["template_id"] = resolved
-            assert_safe(body, op["name"], allow_stage1)
+            assert_safe(body, op["name"], allow_trading)
             st, r = api.call("POST", op["path"], body=body, idem=_idem(f"veto-rel-tmpl-{op['name']}", body))
             log.append({"op": op["kind"], "name": op["name"], "http": st})
             if st >= 300:
@@ -316,7 +317,7 @@ def _apply_ops(ops: list, ids: dict, commit: str, chash: str, allow_stage1=False
             sid = op["id"] or ids.get("schedules", {}).get("autopilot")
             if not sid:
                 return {"stopped_at": op, "log": log, "response": {"error": "autopilot schedule has no id yet"}}
-            assert_safe(op["body"], op["name"], allow_stage1, allow_cron=True)
+            assert_safe(op["body"], op["name"], allow_trading, allow_cron=True)
             st, r = api.call("POST", f"/api/v1/forward/schedules/{sid}", body=op["body"],
                              idem=_idem(f"veto-rel-sched-cron-{op['name']}", op["body"]))
             log.append({"op": op["kind"], "name": op["name"], "http": st})
