@@ -1,10 +1,10 @@
 {
- "note": "Released content 40ef7faa861c3bdb (commit ea02000, informational) via scripts/qca_release.py --apply on 2026-11-18; all schedules manual; stage 1 active.",
- "deployment_status": "RELEASED_MANUAL_STAGE1",
+ "note": "Released content 5d3c36fd01355655 (commit 2236cb4, informational) via scripts/qca_release.py --apply on 2026-11-18; only the autopilot schedule is cron; all others manual; stage 2 active: autopilot cron live, gate-clean orders auto-submit.",
+ "deployment_status": "RELEASED_AUTO_STAGE2",
  "deployed_source_file": {
-  "id": "file_00vuq43t7y9kwk1wqn6l",
-  "commit": "ea02000",
-  "content_hash": "40ef7faa861c3bdb69b94e345ecfb4f3c87b6359aabaefb53cb95abf3a7b33e9",
+  "id": "file_00vv2h1u3itc0o1uwmcz",
+  "commit": "2236cb4",
+  "content_hash": "5d3c36fd01355655fcf0885b1eca700a009e26b003fcefe467b29ee566d10c01",
   "policy_version": "v1.4"
  },
  "identity_id": "idn_64deb1b25f2db2d259417839",
@@ -15,18 +15,18 @@
   "static_bearer_vault_id": "vault_00vuhawvp3b41vgl2kvh"
  },
  "source_file": {
-  "id": "file_00vuq43t7y9kwk1wqn6l",
-  "name": "veto-src-40ef7faa861c3bdb.b64.txt",
-  "commit": "ea02000",
-  "content_hash": "40ef7faa861c3bdb69b94e345ecfb4f3c87b6359aabaefb53cb95abf3a7b33e9"
+  "id": "file_00vv2h1u3itc0o1uwmcz",
+  "name": "veto-src-5d3c36fd01355655.b64.txt",
+  "commit": "2236cb4",
+  "content_hash": "5d3c36fd01355655fcf0885b1eca700a009e26b003fcefe467b29ee566d10c01"
  },
  "skills": {
-  "veto-order-guard": "skill_00vuq42v8c6ioc57tkor",
-  "veto-post-mortem": "skill_00vuq439q9beppc2f22n",
-  "veto-red-team-checklist": "skill_00vuq423mf01s8i592d4",
-  "veto-regime-radar": "skill_00vuq417urf9drdwk1mk",
-  "veto-risk-gate": "skill_00vuq42ivu8zk1q006tb",
-  "veto-signal-engine": "skill_00vuq41r4zk00amo2gsc"
+  "veto-order-guard": "skill_00vuyljih3gn4zsjrhvx",
+  "veto-post-mortem": "skill_00vuylk05twqoypfl4de",
+  "veto-red-team-checklist": "skill_00vuyliw2ifb4pbpvfyq",
+  "veto-regime-radar": "skill_00vuylhuh19mojkq4c6a",
+  "veto-risk-gate": "skill_00vuylj673fgg0333hyi",
+  "veto-signal-engine": "skill_00vuylig45y4gmfqjnn1"
  },
  "templates": {
   "veto-analyst": "tmpl_a884aef298c140baf9a1c491",
@@ -47,6 +47,7 @@
   "flatten": "sched_34abaed70828261c2b227185",
   "postmortem": "sched_87e8ea3d5bbe0136ff93a11a",
   "preclear": "sched_d856e07fe998c34bb4bd2a30",
-  "flatten-halfday": "sched_668e466b011aff3249057131"
+  "flatten-halfday": "sched_668e466b011aff3249057131",
+  "autopilot": "sched_45e6cb19607e1ee8702163a9"
  }
 }
