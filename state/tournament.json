@@ -1,8 +1,8 @@
 {
- "generated_at": "2026-11-17T02:43:43+00:00",
+ "generated_at": "2026-11-17T21:10:00+00:00",
  "enabled": true,
  "promoted": null,
- "shadow_marked": 1,
+ "shadow_marked": 4,
  "roles": {
   "red_team": {
    "challenger_template": "veto-red-team-challenger",

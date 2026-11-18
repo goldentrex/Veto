@@ -27,7 +27,7 @@ def test_models_in_live_catalog(built):
 
 def test_order_tools_hidden_except_guard(built):
     for name, t in built[0].items():
-        mcp = next(x for x in t["tools"] if x["type"] == "mcp_toolset")
+        mcp = qp.mcp_toolset(t, "Moomoo")
         cfg = {c["name"]: c for c in mcp["configs"]}
         for tool in qp.ORDER_TOOLS:
             if name == "veto-guard":
@@ -49,7 +49,7 @@ def test_analyst_tool_lanes_are_disjoint_and_enforced(built):
     t = built[0]
     for name, granted, other in (("veto-chart-analyst", qp.CHART_TOOLS, qp.FLOW_TOOLS),
                                  ("veto-flow-analyst", qp.FLOW_TOOLS, qp.CHART_TOOLS)):
-        cfg = {c["name"]: c for c in next(x for x in t[name]["tools"] if x["type"] == "mcp_toolset")["configs"]}
+        cfg = {c["name"]: c for c in qp.mcp_toolset(t[name], "Moomoo")["configs"]}
         enabled = {n for n, c in cfg.items() if c["enabled"]}
         assert enabled == set(granted), name
         for tool in set(other) - set(granted):
@@ -152,6 +152,42 @@ def test_orb_and_stops_use_bounded_no_exploration_fast_path(built):
     assert "broker_bridge.py symbols stops @/tmp/positions.json" in stops
 
 
+def test_jev_absent_until_url_and_vault_are_configured(built):
+    for name, template in built[0].items():
+        assert qp.mcp_toolset(template, qp.JEV_SERVER_NAME) is None, name
+        assert not any(server["name"] == qp.JEV_SERVER_NAME for server in template["mcp_servers"]), name
+
+
+def test_jev_is_available_only_to_red_team_roles(monkeypatch):
+    url = "https://veto-jev-mcp.example.workers.dev/mcp"
+    vault_id = "vault_static_bearer_test"
+    monkeypatch.setattr(qp, "JEV_URL", url)
+    monkeypatch.setattr(qp, "JEV_VAULT_ID", vault_id)
+    monkeypatch.setattr(qp, "JEV_READY", True)
+    monkeypatch.setattr(qp, "JEV_PARTIAL", False)
+    templates, _, errs = qp.build(write=False)
+    assert errs == []
+    for name, template in templates.items():
+        toolset = qp.mcp_toolset(template, qp.JEV_SERVER_NAME)
+        server = next((s for s in template["mcp_servers"] if s["name"] == qp.JEV_SERVER_NAME), None)
+        if name in qp.JEV_ROLES:
+            assert toolset["configs"] == [{"name": qp.JEV_TOOL, "enabled": True,
+                                           "permission_policy": {"type": "always_allow"}}]
+            assert server == {"type": "http", "name": qp.JEV_SERVER_NAME, "url": url}
+            assert template["vaults"][vault_id] == {"enabled": True}
+        else:
+            assert toolset is None and server is None and vault_id not in template["vaults"]
+
+
+def test_partial_jev_configuration_fails_closed(monkeypatch):
+    monkeypatch.setattr(qp, "JEV_URL", "https://veto-jev-mcp.example.workers.dev/mcp")
+    monkeypatch.setattr(qp, "JEV_VAULT_ID", None)
+    monkeypatch.setattr(qp, "JEV_READY", False)
+    monkeypatch.setattr(qp, "JEV_PARTIAL", True)
+    _, _, errs = qp.build(write=False)
+    assert any("must be configured together" in error for error in errs)
+
+
 def test_written_files_match_build(built):
     for name, t in built[0].items():
         on_disk = json.loads((qp.OUT / f"{name}.template.json").read_text())
@@ -159,7 +195,7 @@ def test_written_files_match_build(built):
 
 def test_deny_list_on_every_template(built):
     for name, t in built[0].items():
-        cfg = {c["name"]: c for c in next(x for x in t["tools"] if x["type"] == "mcp_toolset")["configs"]}
+        cfg = {c["name"]: c for c in qp.mcp_toolset(t, "Moomoo")["configs"]}
         assert len(cfg) == qp.PERMS["inventory_count"], name
         for tool in qp.DENY_TOOLS:
             assert not cfg[tool]["enabled"] and cfg[tool]["permission_policy"]["type"] == "always_deny", (name, tool)
@@ -172,7 +208,7 @@ def test_cheapest_capable_for_chief_and_guard(built):
 
 
 def _guard_order_cfg(templates):
-    mcp = next(x for x in templates["veto-guard"]["tools"] if x["type"] == "mcp_toolset")
+    mcp = qp.mcp_toolset(templates["veto-guard"], "Moomoo")
     return {c["name"]: c for c in mcp["configs"] if c["name"] in qp.ORDER_TOOLS}
 
 
@@ -188,7 +224,7 @@ def test_stage2_guard_auto_allow_and_validates(monkeypatch):
     for name, t in templates.items():
         if name == "veto-guard":
             continue
-        cfg = {c["name"]: c for c in next(x for x in t["tools"] if x["type"] == "mcp_toolset")["configs"]}
+        cfg = {c["name"]: c for c in qp.mcp_toolset(t, "Moomoo")["configs"]}
         for tool in qp.ORDER_TOOLS:
             assert not cfg[tool]["enabled"] and cfg[tool]["permission_policy"]["type"] == "always_deny"
 

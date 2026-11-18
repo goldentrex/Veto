@@ -228,9 +228,13 @@ def main(argv=None):
     ap.add_argument("--policy", default=str(ROOT / "config" / "policy.yaml"))
     ap.add_argument("--news", help="raw saved news_search JSON; reread each minute, never scraped or executed")
     ap.add_argument("--observe-only", action="store_true")
+    ap.add_argument("--jev", action="store_true", help="load TYPESAFE_API_KEY from .env.local for Jev judgments")
     ap.add_argument("--duration", type=int, default=3600)
     ap.add_argument("--once", action="store_true")
     args = ap.parse_args(argv)
+    if args.jev and not fastjudge.load_local_key():
+        print(json.dumps({"status": "HOLD", "reason": "TYPESAFE_API_KEY missing"}))
+        return 1
     policy = yaml.safe_load(Path(args.policy).read_text())
     universe = yaml.safe_load((ROOT / "config" / "universe.yaml").read_text())
     if not args.observe_only and not policy.get("sentinel", {}).get("enabled", False):

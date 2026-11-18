@@ -51,9 +51,46 @@
      "now_et": "15:30",
      "result": "waiting",
      "bars": 0
+    },
+    {
+     "now_et": "09:20",
+     "result": "waiting",
+     "bars": 0
+    },
+    {
+     "now_et": "09:20",
+     "result": "waiting",
+     "bars": 0
+    },
+    {
+     "now_et": "09:25",
+     "result": "waiting",
+     "bars": 0
+    },
+    {
+     "now_et": "09:41",
+     "result": "waiting",
+     "bars": 2,
+     "or_complete": false
+    },
+    {
+     "now_et": "09:41",
+     "result": "waiting",
+     "bars": 2,
+     "or_complete": false
+    },
+    {
+     "now_et": "10:29",
+     "result": "no_break",
+     "bar_et": "09:45",
+     "bar_close": 578.155029296875,
+     "level": 893.48,
+     "or_high": 580.77001953125,
+     "or_low": 571.489990234375,
+     "or_mid": 576.1300048828125
     }
    ],
-   "would_trigger": null
+   "would_trigger": false
   },
   {
    "id": "1117-orb-COF",
@@ -101,9 +138,46 @@
      "now_et": "15:30",
      "result": "waiting",
      "bars": 0
+    },
+    {
+     "now_et": "09:20",
+     "result": "waiting",
+     "bars": 0
+    },
+    {
+     "now_et": "09:20",
+     "result": "waiting",
+     "bars": 0
+    },
+    {
+     "now_et": "09:25",
+     "result": "waiting",
+     "bars": 0
+    },
+    {
+     "now_et": "09:41",
+     "result": "waiting",
+     "bars": 2,
+     "or_complete": false
+    },
+    {
+     "now_et": "09:41",
+     "result": "waiting",
+     "bars": 2,
+     "or_complete": false
+    },
+    {
+     "now_et": "10:29",
+     "result": "no_break",
+     "bar_et": "09:45",
+     "bar_close": 192.53500366210938,
+     "level": 893.48,
+     "or_high": 193.0800018310547,
+     "or_low": 192.0800018310547,
+     "or_mid": 192.5800018310547
     }
    ],
-   "would_trigger": null
+   "would_trigger": false
   },
   {
    "id": "1117-orb-IBM",
@@ -151,9 +225,46 @@
      "now_et": "15:30",
      "result": "waiting",
      "bars": 0
+    },
+    {
+     "now_et": "09:20",
+     "result": "waiting",
+     "bars": 0
+    },
+    {
+     "now_et": "09:20",
+     "result": "waiting",
+     "bars": 0
+    },
+    {
+     "now_et": "09:25",
+     "result": "waiting",
+     "bars": 0
+    },
+    {
+     "now_et": "09:41",
+     "result": "waiting",
+     "bars": 2,
+     "or_complete": false
+    },
+    {
+     "now_et": "09:41",
+     "result": "waiting",
+     "bars": 2,
+     "or_complete": false
+    },
+    {
+     "now_et": "10:29",
+     "result": "no_break",
+     "bar_et": "09:45",
+     "bar_close": 237.8699951171875,
+     "level": 893.48,
+     "or_high": 240.99850463867188,
+     "or_low": 237.63999938964844,
+     "or_mid": 239.31925201416016
     }
    ],
-   "would_trigger": null
+   "would_trigger": false
   },
   {
    "id": "1117-orb-NEE",
@@ -201,9 +312,46 @@
      "now_et": "15:30",
      "result": "waiting",
      "bars": 0
+    },
+    {
+     "now_et": "09:20",
+     "result": "waiting",
+     "bars": 0
+    },
+    {
+     "now_et": "09:20",
+     "result": "waiting",
+     "bars": 0
+    },
+    {
+     "now_et": "09:25",
+     "result": "waiting",
+     "bars": 0
+    },
+    {
+     "now_et": "09:41",
+     "result": "waiting",
+     "bars": 2,
+     "or_complete": false
+    },
+    {
+     "now_et": "09:41",
+     "result": "waiting",
+     "bars": 2,
+     "or_complete": false
+    },
+    {
+     "now_et": "10:29",
+     "result": "no_break",
+     "bar_et": "09:45",
+     "bar_close": 84.73500061035156,
+     "level": 893.48,
+     "or_high": 84.87999725341797,
+     "or_low": 84.2072982788086,
+     "or_mid": 84.54364776611328
     }
    ],
-   "would_trigger": null
+   "would_trigger": false
   },
   {
    "id": "1117-orb-DIS",
@@ -251,9 +399,46 @@
      "now_et": "15:30",
      "result": "waiting",
      "bars": 0
+    },
+    {
+     "now_et": "09:20",
+     "result": "waiting",
+     "bars": 0
+    },
+    {
+     "now_et": "09:20",
+     "result": "waiting",
+     "bars": 0
+    },
+    {
+     "now_et": "09:25",
+     "result": "waiting",
+     "bars": 0
+    },
+    {
+     "now_et": "09:41",
+     "result": "waiting",
+     "bars": 2,
+     "or_complete": false
+    },
+    {
+     "now_et": "09:41",
+     "result": "waiting",
+     "bars": 2,
+     "or_complete": false
+    },
+    {
+     "now_et": "10:29",
+     "result": "no_break",
+     "bar_et": "09:45",
+     "bar_close": 120.54000091552734,
+     "level": 1603.23,
+     "or_high": 120.83000183105469,
+     "or_low": 118.25499725341797,
+     "or_mid": 119.54249954223633
     }
    ],
-   "would_trigger": null
+   "would_trigger": false
   },
   {
    "id": "1117-orb-WFC",
@@ -301,9 +486,46 @@
      "now_et": "15:30",
      "result": "waiting",
      "bars": 0
+    },
+    {
+     "now_et": "09:20",
+     "result": "waiting",
+     "bars": 0
+    },
+    {
+     "now_et": "09:20",
+     "result": "waiting",
+     "bars": 0
+    },
+    {
+     "now_et": "09:25",
+     "result": "waiting",
+     "bars": 0
+    },
+    {
+     "now_et": "09:41",
+     "result": "waiting",
+     "bars": 2,
+     "or_complete": false
+    },
+    {
+     "now_et": "09:41",
+     "result": "waiting",
+     "bars": 2,
+     "or_complete": false
+    },
+    {
+     "now_et": "10:29",
+     "result": "no_break",
+     "bar_et": "09:45",
+     "bar_close": 84.52999877929688,
+     "level": 1603.23,
+     "or_high": 84.62999725341797,
+     "or_low": 83.94999694824219,
+     "or_mid": 84.28999710083008
     }
    ],
-   "would_trigger": null
+   "would_trigger": false
   },
   {
    "id": "1117-orb-META",
@@ -401,9 +623,46 @@
      "now_et": "15:30",
      "result": "waiting",
      "bars": 0
+    },
+    {
+     "now_et": "09:20",
+     "result": "waiting",
+     "bars": 0
+    },
+    {
+     "now_et": "09:20",
+     "result": "waiting",
+     "bars": 0
+    },
+    {
+     "now_et": "09:25",
+     "result": "waiting",
+     "bars": 0
+    },
+    {
+     "now_et": "09:41",
+     "result": "waiting",
+     "bars": 2,
+     "or_complete": false
+    },
+    {
+     "now_et": "09:41",
+     "result": "waiting",
+     "bars": 2,
+     "or_complete": false
+    },
+    {
+     "now_et": "10:29",
+     "result": "no_break",
+     "bar_et": "09:45",
+     "bar_close": 328.1000061035156,
+     "level": 905.77,
+     "or_high": 329.6400146484375,
+     "or_low": 323.2799987792969,
+     "or_mid": 326.4600067138672
     }
    ],
-   "would_trigger": null
+   "would_trigger": false
   },
   {
    "id": "1117-orb-HD",
@@ -451,9 +710,46 @@
      "now_et": "15:30",
      "result": "waiting",
      "bars": 0
+    },
+    {
+     "now_et": "09:20",
+     "result": "waiting",
+     "bars": 0
+    },
+    {
+     "now_et": "09:20",
+     "result": "waiting",
+     "bars": 0
+    },
+    {
+     "now_et": "09:25",
+     "result": "waiting",
+     "bars": 0
+    },
+    {
+     "now_et": "09:41",
+     "result": "waiting",
+     "bars": 2,
+     "or_complete": false
+    },
+    {
+     "now_et": "09:41",
+     "result": "waiting",
+     "bars": 2,
+     "or_complete": false
+    },
+    {
+     "now_et": "10:29",
+     "result": "no_break",
+     "bar_et": "09:45",
+     "bar_close": 343.94000244140625,
+     "level": 905.77,
+     "or_high": 342.8599853515625,
+     "or_low": 334.44000244140625,
+     "or_mid": 338.6499938964844
     }
    ],
-   "would_trigger": null
+   "would_trigger": false
   }
  ]
 }

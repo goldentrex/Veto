@@ -1,12 +1,12 @@
 {
- "generated_at": "2026-11-17T02:58:32+00:00",
+ "generated_at": "2026-11-17T21:10:00+00:00",
  "min_n": 10,
  "dates": [
   "2026-11-16",
   "2026-11-17"
  ],
- "shadow_positions": 0,
- "shadow_marked": 0,
+ "shadow_positions": 4,
+ "shadow_marked": 4,
  "shadow_unmarked": 0,
  "analysts": {
   "chart_analyst": {
@@ -124,10 +124,10 @@
    },
    "R8": {
     "live": {
-     "flagged": 2,
-     "shadow_n": 0,
-     "shadow_sum_r": null,
-     "shadow_mean_r": null
+     "flagged": 4,
+     "shadow_n": 3,
+     "shadow_sum_r": 3.091,
+     "shadow_mean_r": 1.03
     },
     "REHEARSAL": {
      "flagged": 2,
@@ -148,6 +148,14 @@
      "shadow_n": 0,
      "shadow_sum_r": null,
      "shadow_mean_r": null
+    }
+   },
+   "R2": {
+    "live": {
+     "flagged": 3,
+     "shadow_n": 4,
+     "shadow_sum_r": 2.906,
+     "shadow_mean_r": 0.727
     }
    },
    "R19": {
@@ -172,7 +180,7 @@
    "rejects": 0,
    "mean_slippage_bps": -28.32,
    "worst_slippage_bps": -28.32,
-   "mean_time_to_fill_s": 375.4,
+   "mean_time_to_fill_s": 83771.0,
    "time_to_fill_n": 1
   },
   "live": {
@@ -181,7 +189,7 @@
    "rejects": 0,
    "mean_slippage_bps": -17.93,
    "worst_slippage_bps": -12.68,
-   "mean_time_to_fill_s": 105.8,
+   "mean_time_to_fill_s": 41803.7,
    "time_to_fill_n": 2
   }
  },

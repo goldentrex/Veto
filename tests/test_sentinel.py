@@ -156,6 +156,22 @@ def test_jev_preferred_only_for_valid_confident_response(env, monkeypatch):
     assert fastjudge.headline_judgment(headline("SPY rate hike"), universe, policy, False)["backend"] == "deterministic"
 
 
+def test_jev_headline_questions_match_live_schema(env, monkeypatch):
+    _, policy, universe = env
+    monkeypatch.setenv("TYPESAFE_API_KEY", "test-only")
+    captured = {}
+
+    def answer(_state, questions, _thresholds):
+        captured.update(questions)
+        return {"headline_impact": {"score": 2, "confidence": 0.9},
+                "headline_direction": {"choice": "negative", "confidence": 0.9}}
+
+    monkeypatch.setattr(fastjudge, "jev", answer)
+    fastjudge.headline_judgment(headline("ordinary update"), universe, policy, False)
+    assert captured["headline_impact"]["criteria"] == ["Irrelevant", "Low impact", "Material", "Systemic or urgent"]
+    assert set(captured["headline_direction"]["criteria"]) == {"negative", "positive", "neutral", "mixed"}
+
+
 @pytest.mark.parametrize("side,stop,expected", [("BUY", 495, 496.25), ("SELL", 505, 503.75)])
 def test_tightening_side_safe_once_and_does_not_enlarge(env, side, stop, expected):
     root, _, _ = env

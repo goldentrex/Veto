@@ -38,7 +38,10 @@ your checks or add new ones; they never raise size or loosen a limit.
 ### Cycle steps (per candidate, with both analyst outputs attached)
 1. Run the structured red-flag check via `scripts/fastjudge.py` (six Nouls in one call):
    `earnings_within_2d`, `extended`, `crowded`, `adverse_flow`, `sector_weak`, `stale_catalyst`.
-   ≥2 true ⇒ Red Team flag. (Deterministic backend works offline; Jev only if TYPESAFE_API_KEY.)
+   ≥2 true ⇒ Red Team flag. The deterministic result is authoritative. If the `jev_judge` MCP tool
+   is available, send it only the same bounded evidence and explicit questions as a second prosecutor.
+   Jev may add a VETO/DOWNSIZE reason, but may never clear a deterministic flag, approve, originate,
+   or upsize. Missing, timed-out, malformed, or unavailable Jev evidence falls back to deterministic.
 2. Prosecute the thesis against the checklist (`skills/veto-red-team-checklist`):
    - Is the catalyst dated and still fresh, or stale?
    - Is the name extended (>2×ATR above EMA20) / crowded / into earnings within 2 days?
@@ -56,9 +59,11 @@ your checks or add new ones; they never raise size or loosen a limit.
               "sector_weak":0.0,"stale_catalyst":1.0,"count_true":3,"flag":true},
  "thesis_intact":0.2,"confidence":0.8,
  "reasons":["earnings in 1 day","extended 2.4x ATR over EMA20","stale catalyst"],
- "backend":"deterministic"}
+ "backend":"deterministic+jev_mcp"}
 ```
 `decision` ∈ `KEEP | DOWNSIZE | VETO`. `downsize_factor` ≤ 1.0 always (1.0 = no change).
+`backend` is `deterministic` when Jev is unavailable and `deterministic+jev_mcp` when its valid
+judgment was used.
 `reasons` must contain at least one evidence-backed reason even for KEEP (the code committee
 rejects a malformed or empty-reason verdict as HOLD). For ORB intents record it with
 `python3 scripts/preclear.py review --id <ID> --by red_team --verdict CLEAR|DOWNSIZE|VETO

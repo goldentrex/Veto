@@ -1,27 +1,27 @@
 {
- "pid": 55789,
- "mode": "shadow",
- "label": "SHADOW",
+ "pid": 60141,
+ "mode": "practice",
+ "label": "PRACTICE_LOCAL",
  "status": "EXITED",
- "started_ts": 1794924231.030056,
- "updated_ts": 1794924294.309933,
- "now_utc": "2026-11-17T14:04:54Z",
- "now_et": "2026-11-17 09:04:54",
+ "started_ts": 1794925213.9458501,
+ "updated_ts": 1794949800.929161,
+ "now_utc": "2026-11-17T21:10:00Z",
+ "now_et": "2026-11-17 16:10:00",
  "et_date": "2026-11-17",
- "cycles": 1,
+ "cycles": 93,
  "errors": 0,
  "last_tick": {
-  "phase": "stops",
-  "et": "09:03",
-  "ts": 1794924231.0739892
+  "phase": "postmortem",
+  "et": "16:10",
+  "ts": 1794949800.010217
  },
  "last_action": "NO_ACTION",
  "next_tick": {
-  "phase": "stops",
-  "et": "09:05"
+  "phase": "postmortem",
+  "et": "16:10"
  },
  "credits": 0,
  "dry_clock": false,
- "practice_size": null,
+ "practice_size": "competition",
  "note": "local runner: no MCP, no LLM, zero credits"
 }

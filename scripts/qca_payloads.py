@@ -22,6 +22,9 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "agents" / "payloads"
 
 MOOMOO = {"type": "http", "name": "Moomoo", "url": "https://mcp.moomoo.com/mcp"}
+JEV_SERVER_NAME = "VetoJev"
+JEV_TOOL = "jev_judge"
+JEV_ROLES = {"veto-red-team", "veto-red-team-challenger"}
 # Per docs, mcp_toolset configs[].name is the server's own tool name (bare, no mcp__ prefix).
 PERMS = yaml.safe_load((ROOT / "config" / "tool_permissions.yaml").read_text())
 POLICY = yaml.safe_load((ROOT / "config" / "policy.yaml").read_text())
@@ -33,6 +36,11 @@ ORDER_TOOLS = [_bare(t) for t in PERMS["paper_write"]]
 DENY_TOOLS = [_bare(t) for t in PERMS["deny"]]
 BUILTIN = ["Bash", "Read", "Write", "Edit", "Glob", "Grep", "WebFetch", "WebSearch"]
 IDS = json.loads((ROOT / "agents" / "qca-ids.json").read_text())
+JEV_CONFIG = IDS.get("jev_mcp") or {}
+JEV_URL = JEV_CONFIG.get("url")
+JEV_VAULT_ID = JEV_CONFIG.get("static_bearer_vault_id")
+JEV_READY = bool(JEV_URL and JEV_VAULT_ID)
+JEV_PARTIAL = bool(JEV_URL) != bool(JEV_VAULT_ID)
 
 # Cheapest capable model for chief and guard; chart/flow analysts (Qwen) and red team (DeepSeek)
 # differ in family; the red-team challenger (GLM) differs from the champion. D1: the analysts
@@ -102,6 +110,11 @@ def mcp_configs(guard: bool, scope: str | None = None) -> list:
     return out
 
 
+def mcp_toolset(body: dict, server_name: str) -> dict | None:
+    return next((x for x in body["tools"]
+                 if x["type"] == "mcp_toolset" and x.get("mcp_server_name") == server_name), None)
+
+
 def template(name: str) -> dict:
     spec = AGENTS[name]
     model = dict(spec["model"])
@@ -114,6 +127,17 @@ def template(name: str) -> dict:
     builtin = [{"name": t, "enabled": t not in spec["builtin_off"],
                 "permission_policy": {"type": "always_allow" if t not in spec["builtin_off"] else "always_deny"}}
                for t in BUILTIN]
+    tools = [{"type": "agent_toolset_20260401", "configs": builtin},
+             {"type": "mcp_toolset", "mcp_server_name": "Moomoo",
+              "configs": mcp_configs(bool(spec.get("guard")), spec.get("tool_scope"))}]
+    mcp_servers = [MOOMOO]
+    vaults = {IDS["moomoo_oauth_vault_id"]: {"enabled": True}}
+    if name in JEV_ROLES and JEV_READY:
+        tools.append({"type": "mcp_toolset", "mcp_server_name": JEV_SERVER_NAME,
+                      "configs": [{"name": JEV_TOOL, "enabled": True,
+                                   "permission_policy": {"type": "always_allow"}}]})
+        mcp_servers.append({"type": "http", "name": JEV_SERVER_NAME, "url": JEV_URL})
+        vaults[JEV_VAULT_ID] = {"enabled": True}
     body = {
         "name": name,
         "description": spec["description"],
@@ -121,13 +145,11 @@ def template(name: str) -> dict:
         "environment_id": IDS["environment_id"],
         "system": system_prompt(spec.get("prompt_from", name)),
         "max_tool_rounds": spec["rounds"],
-        "tools": [{"type": "agent_toolset_20260401", "configs": builtin},
-                  {"type": "mcp_toolset", "mcp_server_name": "Moomoo",
-                   "configs": mcp_configs(bool(spec.get("guard")), spec.get("tool_scope"))}],
+        "tools": tools,
         "managed_tool_config": {"enabled_tools": []},
-        "mcp_servers": [MOOMOO],
+        "mcp_servers": mcp_servers,
         "skills": [{"type": "custom", "skill_id": _id("skills", s), "enabled": True} for s in spec["skills"]],
-        "vaults": {IDS["moomoo_oauth_vault_id"]: {"enabled": True}},
+        "vaults": vaults,
         "files": {SRC["id"]: {"enabled": True}},
         "environment_variables": {"VETO_TRADING_ENABLED": str(bool(POLICY.get("trading_enabled"))).lower()},
         "metadata": {"project": "veto", "policy_version": POLICY.get("version"), "source_commit": SRC["commit"],
@@ -253,16 +275,24 @@ def validate(templates: dict, catalog: dict) -> list:
     if stage not in (1, 2):
         errs.append(f"policy: autonomy_stage must be 1 or 2, got {stage}")
     guard_order_policy = "always_ask" if stage == 1 else "always_allow"
+    if JEV_PARTIAL:
+        errs.append("jev_mcp: url and static_bearer_vault_id must be configured together")
+    if JEV_URL and (not isinstance(JEV_URL, str) or not JEV_URL.startswith("https://") or not JEV_URL.endswith("/mcp")):
+        errs.append("jev_mcp: url must be an https URL ending in /mcp")
     for name, t in templates.items():
         m = t["model"]
         if m["id"] not in models:
             errs.append(f"{name}: unknown model {m['id']}")
         elif m.get("effort") and m["effort"] not in (models[m["id"]].get("efforts") or []):
             errs.append(f"{name}: effort {m['effort']} unsupported by {m['id']}")
-        mcp = next(x for x in t["tools"] if x["type"] == "mcp_toolset")["configs"]
+        moomoo = mcp_toolset(t, "Moomoo")
+        if not moomoo:
+            errs.append(f"{name}: missing Moomoo toolset")
+            continue
+        mcp = moomoo["configs"]
         names = [c["name"] for c in mcp]
         if len(names) != len(set(names)) or len(names) != PERMS["inventory_count"]:
-            errs.append(f"{name}: MCP configs must list each of the {PERMS['inventory_count']} tools once")
+            errs.append(f"{name}: Moomoo configs must list each of the {PERMS['inventory_count']} tools once")
         for c in mcp:
             if c["name"] in DENY_TOOLS and (c["enabled"] or c["permission_policy"]["type"] != "always_deny"):
                 errs.append(f"{name}: {c['name']} must be hidden+denied")
@@ -271,6 +301,17 @@ def validate(templates: dict, catalog: dict) -> list:
                     errs.append(f"guard: {c['name']} must be enabled+{guard_order_policy} in stage {stage}")
                 if name != "veto-guard" and (c["enabled"] or c["permission_policy"]["type"] != "always_deny"):
                     errs.append(f"{name}: order tool {c['name']} must be hidden+denied")
+        jev = mcp_toolset(t, JEV_SERVER_NAME)
+        jev_server = next((s for s in t["mcp_servers"] if s.get("name") == JEV_SERVER_NAME), None)
+        has_jev_vault = bool(JEV_VAULT_ID and JEV_VAULT_ID in t["vaults"])
+        if name in JEV_ROLES and JEV_READY:
+            expected = [{"name": JEV_TOOL, "enabled": True,
+                         "permission_policy": {"type": "always_allow"}}]
+            if not jev or jev["configs"] != expected or jev_server != {
+                    "type": "http", "name": JEV_SERVER_NAME, "url": JEV_URL} or not has_jev_vault:
+                errs.append(f"{name}: Jev tool, server and static bearer vault must be enabled exactly")
+        elif jev or jev_server or has_jev_vault:
+            errs.append(f"{name}: Jev must be absent outside configured red-team roles")
         if len(t["system"]) > 100000:
             errs.append(f"{name}: system prompt too long")
     fam = lambda i: i[0]  # noqa: E731 - catalog ids are family-prefixed (q*, d*, ...)
@@ -282,7 +323,7 @@ def validate(templates: dict, catalog: dict) -> list:
         errs.append("red-team challenger must use a different model family from the champion")
     # D1: prove the disjoint tool sets at the payload level (each analyst denied the other's data)
     for name, granted in (("veto-chart-analyst", CHART_TOOLS), ("veto-flow-analyst", FLOW_TOOLS)):
-        cfg = {c["name"]: c for c in next(x for x in templates[name]["tools"] if x["type"] == "mcp_toolset")["configs"]}
+        cfg = {c["name"]: c for c in mcp_toolset(templates[name], "Moomoo")["configs"]}
         enabled = {n for n, c in cfg.items() if c["enabled"]}
         if enabled != set(granted):
             errs.append(f"{name}: enabled tools must be exactly its slice; extra={sorted(enabled - set(granted))} missing={sorted(set(granted) - enabled)}")

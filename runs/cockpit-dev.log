@@ -491,3 +491,897 @@ Import trace for requested module:
  GET / 200 in 336ms
  GET / 200 in 431ms
  GET / 200 in 396ms
+ GET / 200 in 461ms
+ GET / 200 in 334ms
+ GET / 200 in 454ms
+ GET / 200 in 329ms
+ GET / 200 in 330ms
+ GET / 200 in 525ms
+ GET / 200 in 462ms
+ GET / 200 in 347ms
+ GET / 200 in 355ms
+ GET / 200 in 347ms
+ GET / 200 in 359ms
+ GET / 200 in 550ms
+ GET / 200 in 353ms
+ GET / 200 in 348ms
+ GET / 200 in 347ms
+ GET / 200 in 327ms
+ GET / 200 in 338ms
+ GET / 200 in 436ms
+ GET / 200 in 363ms
+ GET / 200 in 341ms
+ GET / 200 in 337ms
+ GET / 200 in 568ms
+ GET / 200 in 341ms
+ GET / 200 in 335ms
+ GET / 200 in 337ms
+ GET / 200 in 357ms
+ GET / 200 in 343ms
+ GET / 200 in 358ms
+ GET / 200 in 515ms
+ GET / 200 in 323ms
+ GET / 200 in 325ms
+ GET / 200 in 332ms
+ GET / 200 in 332ms
+ GET / 200 in 469ms
+ GET / 200 in 342ms
+ GET / 200 in 338ms
+ GET / 200 in 425ms
+ GET / 200 in 383ms
+ GET / 200 in 562ms
+ GET / 200 in 325ms
+ GET / 200 in 5177ms
+ GET / 200 in 358ms
+ GET / 200 in 358ms
+ GET / 200 in 584ms
+ GET / 200 in 333ms
+ GET / 200 in 359ms
+ GET / 200 in 327ms
+ GET / 200 in 418ms
+ GET / 200 in 459ms
+ GET / 200 in 342ms
+ GET / 200 in 359ms
+ GET / 200 in 345ms
+ GET / 200 in 338ms
+ GET / 200 in 434ms
+ GET / 200 in 394ms
+ GET / 200 in 412ms
+ GET / 200 in 388ms
+ GET / 200 in 351ms
+ GET / 200 in 382ms
+ GET / 200 in 331ms
+ GET / 200 in 326ms
+ GET / 200 in 350ms
+ GET / 200 in 363ms
+ GET / 200 in 814ms
+ GET / 200 in 470ms
+ GET / 200 in 1715ms
+ GET / 200 in 1554ms
+ GET / 200 in 3502ms
+ GET / 200 in 648ms
+ GET / 200 in 349ms
+ GET / 200 in 412ms
+ GET / 200 in 593ms
+ GET / 200 in 251ms
+ GET / 200 in 402ms
+ GET / 200 in 676ms
+ GET / 200 in 559ms
+ GET / 200 in 532ms
+ GET / 200 in 385ms
+ GET / 200 in 326ms
+ GET / 200 in 290ms
+ GET / 200 in 323ms
+ GET / 200 in 383ms
+ GET / 200 in 515ms
+ GET / 200 in 565ms
+ GET / 200 in 483ms
+ GET / 200 in 555ms
+ GET / 200 in 390ms
+ GET / 200 in 307ms
+ GET / 200 in 415ms
+ GET / 200 in 209ms
+ GET / 200 in 263ms
+ GET / 200 in 358ms
+ GET / 200 in 293ms
+ GET / 200 in 292ms
+ GET / 200 in 306ms
+ GET / 200 in 263ms
+ GET / 200 in 332ms
+ GET / 200 in 639ms
+ GET / 200 in 537ms
+ GET / 200 in 281ms
+ GET / 200 in 280ms
+ GET / 200 in 325ms
+ GET / 200 in 280ms
+ GET / 200 in 280ms
+ GET / 200 in 286ms
+ GET / 200 in 317ms
+ GET / 200 in 293ms
+ GET / 200 in 284ms
+ GET / 200 in 279ms
+ GET / 200 in 265ms
+ GET / 200 in 378ms
+ GET / 200 in 336ms
+ GET / 200 in 279ms
+ GET / 200 in 254ms
+ GET / 200 in 355ms
+ GET / 200 in 321ms
+ GET / 200 in 320ms
+ GET / 200 in 303ms
+ GET / 200 in 280ms
+ GET / 200 in 367ms
+ GET / 200 in 268ms
+ GET / 200 in 387ms
+ GET / 200 in 288ms
+ GET / 200 in 312ms
+ GET / 200 in 289ms
+ GET / 200 in 287ms
+ GET / 200 in 312ms
+ GET / 200 in 297ms
+ GET / 200 in 256ms
+ GET / 200 in 293ms
+ GET / 200 in 367ms
+ GET / 200 in 382ms
+ GET / 200 in 329ms
+ GET / 200 in 415ms
+ GET / 200 in 274ms
+ GET / 200 in 299ms
+ GET / 200 in 254ms
+ GET / 200 in 252ms
+ GET / 200 in 411ms
+ GET / 200 in 282ms
+ GET / 200 in 328ms
+ GET / 200 in 332ms
+ GET / 200 in 356ms
+ GET / 200 in 316ms
+ GET / 200 in 253ms
+ GET / 200 in 278ms
+ GET / 200 in 246ms
+ GET / 200 in 366ms
+ GET / 200 in 401ms
+ GET / 200 in 283ms
+ GET / 200 in 279ms
+ GET / 200 in 317ms
+ GET / 200 in 316ms
+ GET / 200 in 284ms
+ GET / 200 in 337ms
+ GET / 200 in 309ms
+ GET / 200 in 288ms
+ GET / 200 in 281ms
+ GET / 200 in 291ms
+ GET / 200 in 264ms
+ GET / 200 in 366ms
+ GET / 200 in 292ms
+ GET / 200 in 276ms
+ GET / 200 in 261ms
+ GET / 200 in 449ms
+ GET / 200 in 320ms
+ GET / 200 in 399ms
+ GET / 200 in 287ms
+ GET / 200 in 320ms
+ GET / 200 in 305ms
+ GET / 200 in 288ms
+ GET / 200 in 304ms
+ GET / 200 in 254ms
+ GET / 200 in 375ms
+ GET / 200 in 303ms
+ GET / 200 in 405ms
+ GET / 200 in 266ms
+ GET / 200 in 314ms
+ GET / 200 in 285ms
+ GET / 200 in 261ms
+ GET / 200 in 315ms
+ GET / 200 in 332ms
+ GET / 200 in 282ms
+ GET / 200 in 300ms
+ GET / 200 in 277ms
+ GET / 200 in 454ms
+ GET / 200 in 277ms
+ GET / 200 in 265ms
+ GET / 200 in 290ms
+ GET / 200 in 309ms
+ GET / 200 in 252ms
+ GET / 200 in 350ms
+ GET / 200 in 382ms
+ GET / 200 in 253ms
+ GET / 200 in 312ms
+ GET / 200 in 325ms
+ GET / 200 in 291ms
+ GET / 200 in 383ms
+ GET / 200 in 274ms
+ GET / 200 in 278ms
+ GET / 200 in 262ms
+ GET / 200 in 398ms
+ GET / 200 in 409ms
+ GET / 200 in 341ms
+ GET / 200 in 343ms
+ GET / 200 in 321ms
+ GET / 200 in 271ms
+ GET / 200 in 284ms
+ GET / 200 in 274ms
+ GET / 200 in 520ms
+ GET / 200 in 296ms
+ GET / 200 in 285ms
+ GET / 200 in 306ms
+ GET / 200 in 394ms
+ GET / 200 in 280ms
+ GET / 200 in 340ms
+ GET / 200 in 399ms
+ GET / 200 in 329ms
+ GET / 200 in 400ms
+ GET / 200 in 322ms
+ GET / 200 in 276ms
+ GET / 200 in 436ms
+ GET / 200 in 302ms
+ GET / 200 in 286ms
+ GET / 200 in 293ms
+ GET / 200 in 490ms
+ GET / 200 in 303ms
+ GET / 200 in 471ms
+ GET / 200 in 273ms
+ GET / 200 in 448ms
+ GET / 200 in 330ms
+ GET / 200 in 381ms
+ GET / 200 in 333ms
+ GET / 200 in 341ms
+ GET / 200 in 323ms
+ GET / 200 in 1215ms
+ GET / 200 in 307ms
+ GET / 200 in 308ms
+ GET / 200 in 307ms
+ GET / 200 in 315ms
+ GET / 200 in 342ms
+ GET / 200 in 333ms
+ GET / 200 in 294ms
+ GET / 200 in 263ms
+ GET / 200 in 419ms
+ GET / 200 in 280ms
+ GET / 200 in 296ms
+ GET / 200 in 292ms
+ GET / 200 in 287ms
+ GET / 200 in 282ms
+ GET / 200 in 306ms
+ GET / 200 in 282ms
+ GET / 200 in 265ms
+ GET / 200 in 302ms
+ GET / 200 in 280ms
+ GET / 200 in 394ms
+ GET / 200 in 340ms
+ GET / 200 in 432ms
+ GET / 200 in 312ms
+ GET / 200 in 272ms
+ GET / 200 in 308ms
+ GET / 200 in 271ms
+ GET / 200 in 272ms
+ GET / 200 in 275ms
+ GET / 200 in 412ms
+ GET / 200 in 414ms
+ GET / 200 in 370ms
+ GET / 200 in 311ms
+ GET / 200 in 315ms
+ GET / 200 in 273ms
+ GET / 200 in 308ms
+ GET / 200 in 438ms
+ GET / 200 in 269ms
+ GET / 200 in 392ms
+ GET / 200 in 384ms
+ GET / 200 in 279ms
+ GET / 200 in 361ms
+ GET / 200 in 334ms
+ GET / 200 in 294ms
+ GET / 200 in 265ms
+ GET / 200 in 259ms
+ GET / 200 in 294ms
+ GET / 200 in 275ms
+ GET / 200 in 289ms
+ GET / 200 in 433ms
+ GET / 200 in 302ms
+ GET / 200 in 477ms
+ GET / 200 in 376ms
+ GET / 200 in 370ms
+ GET / 200 in 368ms
+ GET / 200 in 442ms
+ GET / 200 in 305ms
+ GET / 200 in 329ms
+ GET / 200 in 320ms
+ GET / 200 in 269ms
+ GET / 200 in 306ms
+ GET / 200 in 350ms
+ GET / 200 in 339ms
+ GET / 200 in 271ms
+ GET / 200 in 427ms
+ GET / 200 in 452ms
+ GET / 200 in 397ms
+ GET / 200 in 303ms
+ GET / 200 in 289ms
+ GET / 200 in 383ms
+ GET / 200 in 294ms
+ GET / 200 in 353ms
+ GET / 200 in 287ms
+ GET / 200 in 307ms
+ GET / 200 in 362ms
+ GET / 200 in 323ms
+ GET / 200 in 301ms
+ GET / 200 in 294ms
+ GET / 200 in 353ms
+ GET / 200 in 480ms
+ GET / 200 in 307ms
+ GET / 200 in 261ms
+ GET / 200 in 265ms
+ GET / 200 in 293ms
+ GET / 200 in 278ms
+ GET / 200 in 271ms
+ GET / 200 in 271ms
+ GET / 200 in 339ms
+ GET / 200 in 405ms
+ GET / 200 in 273ms
+ GET / 200 in 574ms
+ GET / 200 in 364ms
+ GET / 200 in 477ms
+ GET / 200 in 363ms
+ GET / 200 in 349ms
+ GET / 200 in 304ms
+ GET / 200 in 275ms
+ GET / 200 in 282ms
+ GET / 200 in 272ms
+ GET / 200 in 301ms
+ GET / 200 in 290ms
+ GET / 200 in 367ms
+ GET / 200 in 284ms
+ GET / 200 in 261ms
+ GET / 200 in 1176ms
+ GET / 200 in 361ms
+ GET / 200 in 319ms
+ GET / 200 in 310ms
+ GET / 200 in 336ms
+ GET / 200 in 478ms
+ GET / 200 in 299ms
+ GET / 200 in 520ms
+ GET / 200 in 359ms
+ GET / 200 in 616ms
+ GET / 200 in 816ms
+ GET / 200 in 944ms
+ GET / 200 in 808ms
+ GET / 200 in 909ms
+ GET / 200 in 247ms
+ GET / 200 in 412ms
+ GET / 200 in 324ms
+ GET / 200 in 308ms
+ GET / 200 in 1261ms
+ GET / 200 in 1439ms
+ GET / 200 in 231ms
+ GET / 200 in 415ms
+ GET / 200 in 321ms
+ GET / 200 in 322ms
+ GET / 200 in 688ms
+ GET / 200 in 757ms
+ GET / 200 in 590ms
+ GET / 200 in 355ms
+ GET / 200 in 289ms
+ GET / 200 in 337ms
+ GET / 200 in 1213ms
+ GET / 200 in 273ms
+ GET / 200 in 464ms
+ GET / 200 in 322ms
+ GET / 200 in 364ms
+ GET / 200 in 1194ms
+ GET / 200 in 922ms
+ GET / 200 in 782ms
+ GET / 200 in 247ms
+ GET / 200 in 383ms
+ GET / 200 in 406ms
+ GET / 200 in 990ms
+ GET / 200 in 468ms
+ GET / 200 in 1159ms
+ GET / 200 in 328ms
+ GET / 200 in 415ms
+ GET / 200 in 341ms
+ GET / 200 in 324ms
+ GET / 200 in 304ms
+ GET / 200 in 448ms
+ GET / 200 in 440ms
+ GET / 200 in 328ms
+ GET / 200 in 307ms
+ GET / 200 in 365ms
+ GET / 200 in 905ms
+ GET / 200 in 832ms
+ GET / 200 in 337ms
+ GET / 200 in 325ms
+ GET / 200 in 532ms
+ GET / 200 in 343ms
+ GET / 200 in 310ms
+ GET / 200 in 347ms
+ GET / 200 in 290ms
+ GET / 200 in 478ms
+ GET / 200 in 424ms
+ GET / 200 in 347ms
+ GET / 200 in 342ms
+ GET / 200 in 297ms
+ GET / 200 in 365ms
+ GET / 200 in 373ms
+ GET / 200 in 419ms
+ GET / 200 in 349ms
+ GET / 200 in 508ms
+ GET / 200 in 357ms
+ GET / 200 in 350ms
+ GET / 200 in 356ms
+ GET / 200 in 304ms
+ GET / 200 in 434ms
+ GET / 200 in 365ms
+ GET / 200 in 663ms
+ GET / 200 in 316ms
+ GET / 200 in 290ms
+ GET / 200 in 330ms
+ GET / 200 in 284ms
+ GET / 200 in 319ms
+ GET / 200 in 403ms
+ GET / 200 in 296ms
+ GET / 200 in 288ms
+ GET / 200 in 295ms
+ GET / 200 in 462ms
+ GET / 200 in 303ms
+ GET / 200 in 731ms
+ GET / 200 in 488ms
+ GET / 200 in 348ms
+ GET / 200 in 365ms
+ GET / 200 in 295ms
+ GET / 200 in 434ms
+ GET / 200 in 301ms
+ GET / 200 in 376ms
+ GET / 200 in 322ms
+ GET / 200 in 329ms
+ GET / 200 in 311ms
+ GET / 200 in 291ms
+ GET / 200 in 311ms
+ GET / 200 in 591ms
+ GET / 200 in 442ms
+ GET / 200 in 366ms
+ GET / 200 in 369ms
+ GET / 200 in 300ms
+ GET / 200 in 364ms
+ GET / 200 in 401ms
+ GET / 200 in 322ms
+ GET / 200 in 307ms
+ GET / 200 in 336ms
+ GET / 200 in 499ms
+ GET / 200 in 424ms
+ GET / 200 in 329ms
+ GET / 200 in 504ms
+ GET / 200 in 521ms
+ GET / 200 in 390ms
+ GET / 200 in 525ms
+ GET / 200 in 316ms
+ GET / 200 in 452ms
+ GET / 200 in 337ms
+ GET / 200 in 366ms
+ GET / 200 in 300ms
+ GET / 200 in 339ms
+ GET / 200 in 330ms
+ GET / 200 in 367ms
+ GET / 200 in 886ms
+ GET / 200 in 329ms
+ GET / 200 in 324ms
+ GET / 200 in 470ms
+ GET / 200 in 486ms
+ GET / 200 in 409ms
+ GET / 200 in 338ms
+ GET / 200 in 324ms
+ GET / 200 in 325ms
+ GET / 200 in 286ms
+ GET / 200 in 345ms
+ GET / 200 in 343ms
+ GET / 200 in 291ms
+ GET / 200 in 476ms
+ GET / 200 in 493ms
+ GET / 200 in 310ms
+ GET / 200 in 280ms
+ GET / 200 in 464ms
+ GET / 200 in 439ms
+ GET / 200 in 401ms
+ GET / 200 in 319ms
+ GET / 200 in 309ms
+ GET / 200 in 276ms
+ GET / 200 in 343ms
+ GET / 200 in 681ms
+ GET / 200 in 842ms
+ GET / 200 in 1122ms
+ GET / 200 in 371ms
+ GET / 200 in 328ms
+ GET / 200 in 355ms
+ GET / 200 in 374ms
+ GET / 200 in 326ms
+ GET / 200 in 1782ms
+ GET / 200 in 563ms
+ GET / 200 in 607ms
+ GET / 200 in 359ms
+ GET / 200 in 293ms
+ GET / 200 in 346ms
+ GET / 200 in 546ms
+ GET / 200 in 438ms
+ GET / 200 in 324ms
+ GET / 200 in 347ms
+ GET / 200 in 321ms
+ GET / 200 in 362ms
+ GET / 200 in 325ms
+ GET / 200 in 334ms
+ GET / 200 in 287ms
+ GET / 200 in 474ms
+ GET / 200 in 502ms
+ GET / 200 in 302ms
+ GET / 200 in 274ms
+ GET / 200 in 1044ms
+ GET / 200 in 335ms
+ GET / 200 in 341ms
+ GET / 200 in 327ms
+ GET / 200 in 318ms
+ GET / 200 in 314ms
+ GET / 200 in 287ms
+ GET / 200 in 324ms
+ GET / 200 in 322ms
+ GET / 200 in 310ms
+ GET / 200 in 419ms
+ GET / 200 in 667ms
+ GET / 200 in 371ms
+ GET / 200 in 361ms
+ GET / 200 in 322ms
+ GET / 200 in 352ms
+ GET / 200 in 342ms
+ GET / 200 in 294ms
+ GET / 200 in 350ms
+ GET / 200 in 315ms
+ GET / 200 in 347ms
+ GET / 200 in 275ms
+ GET / 200 in 303ms
+ GET / 200 in 376ms
+ GET / 200 in 449ms
+ GET / 200 in 318ms
+ GET / 200 in 279ms
+ GET / 200 in 330ms
+ GET / 200 in 344ms
+ GET / 200 in 279ms
+ GET / 200 in 292ms
+ GET / 200 in 289ms
+ GET / 200 in 318ms
+ GET / 200 in 317ms
+ GET / 200 in 295ms
+ GET / 200 in 284ms
+ GET / 200 in 318ms
+ GET / 200 in 460ms
+ GET / 200 in 419ms
+ GET / 200 in 357ms
+ GET / 200 in 319ms
+ GET / 200 in 316ms
+ GET / 200 in 294ms
+ GET / 200 in 322ms
+ GET / 200 in 313ms
+ GET / 200 in 491ms
+ GET / 200 in 298ms
+ GET / 200 in 332ms
+ GET / 200 in 285ms
+ GET / 200 in 287ms
+ GET / 200 in 967ms
+ GET / 200 in 391ms
+ GET / 200 in 397ms
+ GET / 200 in 302ms
+ GET / 200 in 332ms
+ GET / 200 in 321ms
+ GET / 200 in 302ms
+ GET / 200 in 312ms
+ GET / 200 in 347ms
+ GET / 200 in 322ms
+ GET / 200 in 356ms
+ GET / 200 in 414ms
+ GET / 200 in 326ms
+ GET / 200 in 473ms
+ GET / 200 in 501ms
+ GET / 200 in 384ms
+ GET / 200 in 393ms
+ GET / 200 in 390ms
+ GET / 200 in 376ms
+ GET / 200 in 315ms
+ GET / 200 in 327ms
+ GET / 200 in 336ms
+ GET / 200 in 318ms
+ GET / 200 in 319ms
+ GET / 200 in 323ms
+ GET / 200 in 393ms
+ GET / 200 in 591ms
+ GET / 200 in 375ms
+ GET / 200 in 313ms
+ GET / 200 in 378ms
+ GET / 200 in 540ms
+ GET / 200 in 340ms
+ GET / 200 in 360ms
+ GET / 200 in 311ms
+ GET / 200 in 338ms
+ GET / 200 in 304ms
+ GET / 200 in 408ms
+ GET / 200 in 396ms
+ GET / 200 in 511ms
+ GET / 200 in 568ms
+ GET / 200 in 1045ms
+ GET / 200 in 411ms
+ GET / 200 in 482ms
+ GET / 200 in 347ms
+ GET / 200 in 452ms
+ GET / 200 in 515ms
+ GET / 200 in 430ms
+ GET / 200 in 465ms
+ GET / 200 in 753ms
+ GET / 200 in 623ms
+ GET / 200 in 449ms
+ GET / 200 in 402ms
+ GET / 200 in 490ms
+ GET / 200 in 478ms
+ GET / 200 in 487ms
+ GET / 200 in 330ms
+ GET / 200 in 340ms
+ GET / 200 in 357ms
+ GET / 200 in 511ms
+ GET / 200 in 375ms
+ GET / 200 in 373ms
+ GET / 200 in 488ms
+ GET / 200 in 301ms
+ GET / 200 in 343ms
+ GET / 200 in 474ms
+ GET / 200 in 420ms
+ GET / 200 in 321ms
+ GET / 200 in 908ms
+ GET / 200 in 461ms
+ GET / 200 in 354ms
+ GET / 200 in 616ms
+ GET / 200 in 338ms
+ GET / 200 in 281ms
+ GET / 200 in 336ms
+ GET / 200 in 325ms
+ GET / 200 in 326ms
+ GET / 200 in 305ms
+ GET / 200 in 300ms
+ GET / 200 in 502ms
+ GET / 200 in 333ms
+ GET / 200 in 1025ms
+ GET / 200 in 483ms
+ GET / 200 in 666ms
+ GET / 200 in 542ms
+ GET / 200 in 528ms
+ GET / 200 in 458ms
+ GET / 200 in 392ms
+ GET / 200 in 398ms
+ GET / 200 in 293ms
+ GET / 200 in 367ms
+ GET / 200 in 494ms
+ GET / 200 in 301ms
+ GET / 200 in 416ms
+ GET / 200 in 578ms
+ GET / 200 in 361ms
+ GET / 200 in 312ms
+ GET / 200 in 368ms
+ GET / 200 in 479ms
+ GET / 200 in 404ms
+ GET / 200 in 464ms
+ GET / 200 in 916ms
+ GET / 200 in 316ms
+ GET / 200 in 875ms
+ GET / 200 in 304ms
+ GET / 200 in 374ms
+ GET / 200 in 325ms
+ GET / 200 in 378ms
+ GET / 200 in 775ms
+ GET / 200 in 386ms
+ GET / 200 in 373ms
+ GET / 200 in 345ms
+ GET / 200 in 353ms
+ GET / 200 in 403ms
+ GET / 200 in 370ms
+ GET / 200 in 301ms
+ GET / 200 in 449ms
+ GET / 200 in 352ms
+ GET / 200 in 562ms
+ GET / 200 in 306ms
+ GET / 200 in 361ms
+ GET / 200 in 400ms
+ GET / 200 in 1119ms
+ GET / 200 in 335ms
+ GET / 200 in 348ms
+ GET / 200 in 438ms
+ GET / 200 in 433ms
+ GET / 200 in 397ms
+ ⨯ Error: Could not find the module "/Users/victorgaya/Documents/Software_projects/Veto/node_modules/next/dist/next-devtools/userspace/app/segment-explorer-node.js#SegmentViewNode" in the React Client Manifest. This is probably a bug in the React Server Components bundler.
+    at stringify (<anonymous>) {
+  digest: '565811305'
+}
+ ⨯ Error: Could not find the module "/Users/victorgaya/Documents/Software_projects/Veto/node_modules/next/dist/next-devtools/userspace/app/segment-explorer-node.js#SegmentViewNode" in the React Client Manifest. This is probably a bug in the React Server Components bundler.
+    at stringify (<anonymous>)
+    at stringify (<anonymous>) {
+  digest: '2250525708'
+}
+ ⨯ Error: Could not find the module "/Users/victorgaya/Documents/Software_projects/Veto/node_modules/next/dist/next-devtools/userspace/app/segment-explorer-node.js#SegmentViewNode" in the React Client Manifest. This is probably a bug in the React Server Components bundler.
+    at stringify (<anonymous>)
+    at stringify (<anonymous>) {
+  digest: '2250525708'
+}
+ ⨯ Error: Could not find the module "/Users/victorgaya/Documents/Software_projects/Veto/node_modules/next/dist/next-devtools/userspace/app/segment-explorer-node.js#SegmentViewNode" in the React Client Manifest. This is probably a bug in the React Server Components bundler.
+    at stringify (<anonymous>)
+    at stringify (<anonymous>) {
+  digest: '2250525708'
+}
+ ⨯ Error: Could not find the module "/Users/victorgaya/Documents/Software_projects/Veto/node_modules/next/dist/next-devtools/userspace/app/segment-explorer-node.js#SegmentViewNode" in the React Client Manifest. This is probably a bug in the React Server Components bundler.
+    at stringify (<anonymous>) {
+  digest: '565811305'
+}
+ GET / 200 in 1760ms
+ ⨯ Error: Could not find the module "/Users/victorgaya/Documents/Software_projects/Veto/node_modules/next/dist/next-devtools/userspace/app/segment-explorer-node.js#SegmentViewNode" in the React Client Manifest. This is probably a bug in the React Server Components bundler.
+    at stringify (<anonymous>) {
+  digest: '565811305'
+}
+ ⨯ Error: Could not find the module "/Users/victorgaya/Documents/Software_projects/Veto/node_modules/next/dist/next-devtools/userspace/app/segment-explorer-node.js#SegmentViewNode" in the React Client Manifest. This is probably a bug in the React Server Components bundler.
+    at stringify (<anonymous>)
+    at stringify (<anonymous>) {
+  digest: '2250525708'
+}
+ ⨯ Error: Could not find the module "/Users/victorgaya/Documents/Software_projects/Veto/node_modules/next/dist/next-devtools/userspace/app/segment-explorer-node.js#SegmentViewNode" in the React Client Manifest. This is probably a bug in the React Server Components bundler.
+    at stringify (<anonymous>)
+    at stringify (<anonymous>) {
+  digest: '2250525708'
+}
+ ⨯ Error: Could not find the module "/Users/victorgaya/Documents/Software_projects/Veto/node_modules/next/dist/next-devtools/userspace/app/segment-explorer-node.js#SegmentViewNode" in the React Client Manifest. This is probably a bug in the React Server Components bundler.
+    at stringify (<anonymous>)
+    at stringify (<anonymous>) {
+  digest: '2250525708'
+}
+ ⨯ Error: Could not find the module "/Users/victorgaya/Documents/Software_projects/Veto/node_modules/next/dist/next-devtools/userspace/app/segment-explorer-node.js#SegmentViewNode" in the React Client Manifest. This is probably a bug in the React Server Components bundler.
+    at stringify (<anonymous>) {
+  digest: '565811305'
+}
+ ⨯ Error: Could not find the module "/Users/victorgaya/Documents/Software_projects/Veto/node_modules/next/dist/next-devtools/userspace/app/segment-explorer-node.js#SegmentViewNode" in the React Client Manifest. This is probably a bug in the React Server Components bundler.
+    at stringify (<anonymous>) {
+  digest: '565811305'
+}
+ ⨯ [TypeError: __webpack_modules__[moduleId] is not a function] {
+  digest: '4183207138'
+}
+ ⨯ Error: Could not find the module "/Users/victorgaya/Documents/Software_projects/Veto/node_modules/next/dist/next-devtools/userspace/app/segment-explorer-node.js#SegmentViewNode" in the React Client Manifest. This is probably a bug in the React Server Components bundler.
+    at stringify (<anonymous>) {
+  digest: '565811305'
+}
+[TypeError: __webpack_modules__[moduleId] is not a function]
+ ⨯ [TypeError: __webpack_modules__[moduleId] is not a function]
+ ⨯ [TypeError: __webpack_modules__[moduleId] is not a function] {
+  page: '/'
+}
+ ⨯ Error: Cannot find module './611.js'
+Require stack:
+- /Users/victorgaya/Documents/Software_projects/Veto/.next/server/webpack-runtime.js
+- /Users/victorgaya/Documents/Software_projects/Veto/.next/server/app/page.js
+- /Users/victorgaya/Documents/Software_projects/Veto/node_modules/next/dist/server/require.js
+- /Users/victorgaya/Documents/Software_projects/Veto/node_modules/next/dist/server/load-components.js
+- /Users/victorgaya/Documents/Software_projects/Veto/node_modules/next/dist/build/utils.js
+- /Users/victorgaya/Documents/Software_projects/Veto/node_modules/next/dist/build/swc/options.js
+- /Users/victorgaya/Documents/Software_projects/Veto/node_modules/next/dist/build/swc/index.js
+- /Users/victorgaya/Documents/Software_projects/Veto/node_modules/next/dist/build/analysis/parse-module.js
+- /Users/victorgaya/Documents/Software_projects/Veto/node_modules/next/dist/build/analysis/get-page-static-info.js
+- /Users/victorgaya/Documents/Software_projects/Veto/node_modules/next/dist/server/lib/router-utils/setup-dev-bundler.js
+- /Users/victorgaya/Documents/Software_projects/Veto/node_modules/next/dist/server/lib/router-server.js
+- /Users/victorgaya/Documents/Software_projects/Veto/node_modules/next/dist/server/lib/start-server.js
+    at <unknown> (.next/server/pages/_document.js:1:321)
+    at Object.<anonymous> (.next/server/pages/_document.js:1:366) {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: [Array]
+}
+[TypeError: Cannot read properties of undefined (reading '/_app')]
+ ⨯ [TypeError: Cannot read properties of undefined (reading '/_app')]
+[TypeError: __webpack_modules__[moduleId] is not a function] {
+  page: '/'
+}
+ ⨯ Error: Cannot find module './611.js'
+Require stack:
+- /Users/victorgaya/Documents/Software_projects/Veto/.next/server/webpack-runtime.js
+- /Users/victorgaya/Documents/Software_projects/Veto/.next/server/app/page.js
+- /Users/victorgaya/Documents/Software_projects/Veto/node_modules/next/dist/server/require.js
+- /Users/victorgaya/Documents/Software_projects/Veto/node_modules/next/dist/server/load-components.js
+- /Users/victorgaya/Documents/Software_projects/Veto/node_modules/next/dist/build/utils.js
+- /Users/victorgaya/Documents/Software_projects/Veto/node_modules/next/dist/build/swc/options.js
+- /Users/victorgaya/Documents/Software_projects/Veto/node_modules/next/dist/build/swc/index.js
+- /Users/victorgaya/Documents/Software_projects/Veto/node_modules/next/dist/build/analysis/parse-module.js
+- /Users/victorgaya/Documents/Software_projects/Veto/node_modules/next/dist/build/analysis/get-page-static-info.js
+- /Users/victorgaya/Documents/Software_projects/Veto/node_modules/next/dist/server/lib/router-utils/setup-dev-bundler.js
+- /Users/victorgaya/Documents/Software_projects/Veto/node_modules/next/dist/server/lib/router-server.js
+- /Users/victorgaya/Documents/Software_projects/Veto/node_modules/next/dist/server/lib/start-server.js
+    at <unknown> (.next/server/pages/_document.js:1:321)
+    at Object.<anonymous> (.next/server/pages/_document.js:1:366) {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: [Array]
+}
+[TypeError: Cannot read properties of undefined (reading '/_app')]
+ ⨯ [TypeError: Cannot read properties of undefined (reading '/_app')]
+[TypeError: Cannot read properties of undefined (reading '/_app')]
+ GET / 500 in 3070ms
+ GET / 500 in 35ms
+ ⨯ Error: Could not find the module "/Users/victorgaya/Documents/Software_projects/Veto/node_modules/next/dist/next-devtools/userspace/app/segment-explorer-node.js#SegmentViewNode" in the React Client Manifest. This is probably a bug in the React Server Components bundler.
+    at stringify (<anonymous>) {
+  digest: '565811305'
+}
+ ⨯ Error: Could not find the module "/Users/victorgaya/Documents/Software_projects/Veto/node_modules/next/dist/next-devtools/userspace/app/segment-explorer-node.js#SegmentViewNode" in the React Client Manifest. This is probably a bug in the React Server Components bundler.
+    at stringify (<anonymous>)
+    at stringify (<anonymous>) {
+  digest: '2250525708'
+}
+ ⨯ Error: Could not find the module "/Users/victorgaya/Documents/Software_projects/Veto/node_modules/next/dist/next-devtools/userspace/app/segment-explorer-node.js#SegmentViewNode" in the React Client Manifest. This is probably a bug in the React Server Components bundler.
+    at stringify (<anonymous>)
+    at stringify (<anonymous>) {
+  digest: '2250525708'
+}
+ ⨯ Error: Could not find the module "/Users/victorgaya/Documents/Software_projects/Veto/node_modules/next/dist/next-devtools/userspace/app/segment-explorer-node.js#SegmentViewNode" in the React Client Manifest. This is probably a bug in the React Server Components bundler.
+    at stringify (<anonymous>)
+    at stringify (<anonymous>) {
+  digest: '2250525708'
+}
+ ⨯ Error: Could not find the module "/Users/victorgaya/Documents/Software_projects/Veto/node_modules/next/dist/next-devtools/userspace/app/segment-explorer-node.js#SegmentViewNode" in the React Client Manifest. This is probably a bug in the React Server Components bundler.
+    at stringify (<anonymous>) {
+  digest: '565811305'
+}
+ ⨯ Error: Could not find the module "/Users/victorgaya/Documents/Software_projects/Veto/node_modules/next/dist/next-devtools/userspace/app/segment-explorer-node.js#SegmentViewNode" in the React Client Manifest. This is probably a bug in the React Server Components bundler.
+    at stringify (<anonymous>) {
+  digest: '565811305'
+}
+ ⨯ [TypeError: __webpack_modules__[moduleId] is not a function] {
+  digest: '4183207138'
+}
+ ⨯ Error: Could not find the module "/Users/victorgaya/Documents/Software_projects/Veto/node_modules/next/dist/next-devtools/userspace/app/segment-explorer-node.js#SegmentViewNode" in the React Client Manifest. This is probably a bug in the React Server Components bundler.
+    at stringify (<anonymous>) {
+  digest: '565811305'
+}
+[TypeError: __webpack_modules__[moduleId] is not a function]
+ ⨯ [TypeError: __webpack_modules__[moduleId] is not a function]
+ ⨯ [TypeError: __webpack_modules__[moduleId] is not a function] {
+  page: '/'
+}
+ ⨯ Error: Cannot find module './611.js'
+Require stack:
+- /Users/victorgaya/Documents/Software_projects/Veto/.next/server/webpack-runtime.js
+- /Users/victorgaya/Documents/Software_projects/Veto/.next/server/app/page.js
+- /Users/victorgaya/Documents/Software_projects/Veto/node_modules/next/dist/server/require.js
+- /Users/victorgaya/Documents/Software_projects/Veto/node_modules/next/dist/server/load-components.js
+- /Users/victorgaya/Documents/Software_projects/Veto/node_modules/next/dist/build/utils.js
+- /Users/victorgaya/Documents/Software_projects/Veto/node_modules/next/dist/build/swc/options.js
+- /Users/victorgaya/Documents/Software_projects/Veto/node_modules/next/dist/build/swc/index.js
+- /Users/victorgaya/Documents/Software_projects/Veto/node_modules/next/dist/build/analysis/parse-module.js
+- /Users/victorgaya/Documents/Software_projects/Veto/node_modules/next/dist/build/analysis/get-page-static-info.js
+- /Users/victorgaya/Documents/Software_projects/Veto/node_modules/next/dist/server/lib/router-utils/setup-dev-bundler.js
+- /Users/victorgaya/Documents/Software_projects/Veto/node_modules/next/dist/server/lib/router-server.js
+- /Users/victorgaya/Documents/Software_projects/Veto/node_modules/next/dist/server/lib/start-server.js
+    at <unknown> (.next/server/pages/_document.js:1:321)
+    at Object.<anonymous> (.next/server/pages/_document.js:1:366) {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: [Array]
+}
+[TypeError: Cannot read properties of undefined (reading '/_app')]
+ ⨯ [TypeError: Cannot read properties of undefined (reading '/_app')]
+[TypeError: __webpack_modules__[moduleId] is not a function] {
+  page: '/'
+}
+ ⨯ Error: Cannot find module './611.js'
+Require stack:
+- /Users/victorgaya/Documents/Software_projects/Veto/.next/server/webpack-runtime.js
+- /Users/victorgaya/Documents/Software_projects/Veto/.next/server/app/page.js
+- /Users/victorgaya/Documents/Software_projects/Veto/node_modules/next/dist/server/require.js
+- /Users/victorgaya/Documents/Software_projects/Veto/node_modules/next/dist/server/load-components.js
+- /Users/victorgaya/Documents/Software_projects/Veto/node_modules/next/dist/build/utils.js
+- /Users/victorgaya/Documents/Software_projects/Veto/node_modules/next/dist/build/swc/options.js
+- /Users/victorgaya/Documents/Software_projects/Veto/node_modules/next/dist/build/swc/index.js
+- /Users/victorgaya/Documents/Software_projects/Veto/node_modules/next/dist/build/analysis/parse-module.js
+- /Users/victorgaya/Documents/Software_projects/Veto/node_modules/next/dist/build/analysis/get-page-static-info.js
+- /Users/victorgaya/Documents/Software_projects/Veto/node_modules/next/dist/server/lib/router-utils/setup-dev-bundler.js
+- /Users/victorgaya/Documents/Software_projects/Veto/node_modules/next/dist/server/lib/router-server.js
+- /Users/victorgaya/Documents/Software_projects/Veto/node_modules/next/dist/server/lib/start-server.js
+    at <unknown> (.next/server/pages/_document.js:1:321)
+    at Object.<anonymous> (.next/server/pages/_document.js:1:366) {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: [Array]
+}
+[TypeError: Cannot read properties of undefined (reading '/_app')]
+ ⨯ [TypeError: Cannot read properties of undefined (reading '/_app')]
+[TypeError: Cannot read properties of undefined (reading '/_app')]
+ GET / 500 in 2237ms
+ GET / 500 in 50ms

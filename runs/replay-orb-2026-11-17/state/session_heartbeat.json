@@ -1,0 +1,24 @@
+{
+ "pid": 69505,
+ "mode": "shadow",
+ "label": "SHADOW_REPLAY",
+ "status": "EXITED",
+ "started_ts": 1794930302.606486,
+ "updated_ts": 1794930317.861974,
+ "now_utc": "2026-11-17T15:45:17Z",
+ "now_et": "2026-11-17 10:45:17",
+ "et_date": "2026-11-17",
+ "cycles": 93,
+ "errors": 0,
+ "last_tick": {
+  "phase": "postmortem",
+  "et": "16:10",
+  "ts": 1794930317.665272
+ },
+ "last_action": "NO_ACTION",
+ "next_tick": null,
+ "credits": 0,
+ "dry_clock": true,
+ "practice_size": null,
+ "note": "local runner: no MCP, no LLM, zero credits; fast replay of a past session"
+}

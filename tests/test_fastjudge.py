@@ -79,6 +79,15 @@ def test_jev_abstains_without_key(monkeypatch):
     assert FJ.jev({}, {"x": {"type": "noul"}}, FJ._thresholds(POLICY)) == {}
 
 
+def test_load_local_key_is_explicit_and_does_not_expose_value(tmp_path, monkeypatch):
+    monkeypatch.delenv("TYPESAFE_API_KEY", raising=False)
+    env = tmp_path / ".env.local"
+    env.write_text("OTHER=value\nTYPESAFE_API_KEY=test-secret\n")
+    assert FJ.load_local_key(env) is True
+    assert FJ.load_local_key(tmp_path / "missing") is True
+    assert __import__("os").environ["TYPESAFE_API_KEY"] == "test-secret"
+
+
 def test_self_check_runs():
     r = FJ._self_check()
     assert r["recommendation"]["action"] in ("veto", "downsize")
