@@ -152,8 +152,14 @@ def test_orb_and_stops_use_bounded_no_exploration_fast_path(built):
     assert "broker_bridge.py symbols stops @/tmp/positions.json" in stops
 
 
-def test_jev_absent_until_url_and_vault_are_configured(built):
-    for name, template in built[0].items():
+def test_jev_absent_until_url_and_vault_are_configured(monkeypatch):
+    monkeypatch.setattr(qp, "JEV_URL", None)
+    monkeypatch.setattr(qp, "JEV_VAULT_ID", None)
+    monkeypatch.setattr(qp, "JEV_READY", False)
+    monkeypatch.setattr(qp, "JEV_PARTIAL", False)
+    templates, _, errs = qp.build(write=False)
+    assert errs == []
+    for name, template in templates.items():
         assert qp.mcp_toolset(template, qp.JEV_SERVER_NAME) is None, name
         assert not any(server["name"] == qp.JEV_SERVER_NAME for server in template["mcp_servers"]), name
 

@@ -1,9 +1,9 @@
 {
- "note": "Released content 866c61de2448f8e4 (commit 1739717, informational) via scripts/qca_release.py --apply on 2026-11-18; all schedules manual; trading disabled.",
+ "note": "Released content 866c61de2448f8e4 (commit 860441e, informational) via scripts/qca_release.py --apply on 2026-11-18; all schedules manual; trading disabled.",
  "deployment_status": "RELEASED_MANUAL_TRADING_DISABLED",
  "deployed_source_file": {
   "id": "file_00vtivmnr1gcg7mbab4w",
-  "commit": "1739717",
+  "commit": "860441e",
   "content_hash": "866c61de2448f8e42392be9c23f8ae63092656420b238bed5e056ade8edce557",
   "policy_version": "v1.4"
  },
@@ -17,7 +17,7 @@
  "source_file": {
   "id": "file_00vtivmnr1gcg7mbab4w",
   "name": "veto-src-866c61de2448f8e4.b64.txt",
-  "commit": "1739717",
+  "commit": "860441e",
   "content_hash": "866c61de2448f8e42392be9c23f8ae63092656420b238bed5e056ade8edce557"
  },
  "skills": {
