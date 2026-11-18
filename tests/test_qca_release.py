@@ -59,7 +59,7 @@ def test_plan_operations_and_order(built):
     assert {op["name"] for op in ops if op["kind"] == "template_create"} == \
         {"veto-chart-analyst", "veto-flow-analyst", "veto-red-team-challenger"}
     assert all(op["id"] is None for op in ops if op["kind"] == "template_create")
-    assert kinds.count("schedule_update") + kinds.count("schedule_create") == 9
+    assert kinds.count("schedule_update") + kinds.count("schedule_create") == 10
     assert kinds.index("source_upload") < kinds.index("template_update")
     assert kinds[-1].startswith("schedule_")
     assert all(op["method"] == "POST" for op in ops)
@@ -73,7 +73,9 @@ def test_plan_schedules_all_manual_including_new_entries(built):
     ops = rel.build_plan(ids, COMMIT, templates, sch, manifest, CHASH)
     sched = {op["name"]: op for op in ops if op["kind"].startswith("schedule_")}
     assert set(sched) == {"premarket", "preclear", "orb", "monitor", "stops", "swing",
-                          "flatten", "flatten-halfday", "postmortem"}
+                          "flatten", "flatten-halfday", "postmortem", "autopilot"}
+    assert sched["autopilot"]["kind"] == "schedule_create"
+    assert sched["autopilot"]["body"]["execution"]["session_mode"] == "reuse_session"
     assert sched["preclear"]["kind"] == "schedule_create"
     assert sched["flatten-halfday"]["kind"] == "schedule_create"
     for op in sched.values():
@@ -189,6 +191,16 @@ def test_compare_flags_stale_cloud(built):
 def test_compare_clean_cloud_matches(built):
     templates, sch, ids, _ = built
     cloud = _clean_cloud(ids, sch, CHASH, COMMIT)
+    rep = rel.compare(cloud, ids, COMMIT, templates, sch, CHASH)
+    assert rep["matches"], rep
+
+
+def test_compare_ignores_server_readonly_trigger_fields(built):
+    templates, sch, ids, _ = built
+    cloud = _clean_cloud(ids, sch, CHASH, COMMIT)
+    for s in cloud["schedules"].values():
+        s["trigger_policy"] = {"type": "manual", "upcoming_runs_at": [],
+                               "last_run_at": "2026-11-18T09:00:00Z"}
     rep = rel.compare(cloud, ids, COMMIT, templates, sch, CHASH)
     assert rep["matches"], rep
 
@@ -312,7 +324,7 @@ def test_stage1_confirmation_requires_exact_terminal_token(monkeypatch):
     calls = []
     monkeypatch.setattr(qs.api, "call", lambda method, path, **kw: calls.append(kw["body"]) or (200, {}))
     monkeypatch.setattr("builtins.input", lambda prompt: "no")
-    assert qs._confirm_stage1("sess", set()) == {"tool-1"}
+    assert qs._confirm_stage1("sess", set())[0] == {"tool-1"}
     assert calls[-1]["events"][0]["result"] == "deny"
     calls.clear()
     monkeypatch.setattr("builtins.input", lambda prompt: "APPROVE tool-1")
@@ -464,3 +476,109 @@ def test_apply_records_content_hash_in_ids(tmp_path, monkeypatch, built):
     assert saved["source_file"]["name"] == rel.src_name(CHASH)
     assert saved["source_file"]["commit"] == COMMIT          # informational
     assert saved["deployed_source_file"]["content_hash"] == CHASH
+
+
+def _stage2_templates(templates):
+    ts = copy.deepcopy(templates)
+    for t in ts.values():
+        t["environment_variables"]["VETO_TRADING_ENABLED"] = "true"
+    return ts
+
+
+def test_stage2_plan_crons_only_autopilot_and_only_last(built, monkeypatch):
+    templates, sch, ids, manifest = built
+    policy = copy.deepcopy(qp.POLICY)
+    monkeypatch.setattr(qp, "POLICY", {**policy, "trading_enabled": True, "autonomy_stage": 2})
+    ts = _stage2_templates(templates)
+    with pytest.raises(SystemExit, match="activate-stage"):
+        rel.build_plan(copy.deepcopy(ids), COMMIT, ts, sch, manifest, CHASH)
+    ops = rel.build_plan(copy.deepcopy(ids), COMMIT, ts, sch, manifest, CHASH, allow_stage2=True)
+    assert ops[-1]["kind"] == "schedule_cron" and ops[-1]["name"] == "autopilot"
+    assert ops[-1]["body"] == sch["autopilot"]["go_live"]
+    cron_ops = [o for o in ops if ((o.get("body") or {}).get("trigger_policy") or {}).get("type") == "cron"]
+    assert len(cron_ops) == 1
+    for op in ops[:-1]:
+        if op["kind"].startswith("schedule_"):
+            assert op["body"]["trigger_policy"] == {"type": "manual"}, op["name"]
+
+
+def test_stage2_flag_requires_stage2_policy(built, monkeypatch):
+    templates, sch, ids, manifest = built
+    policy = copy.deepcopy(qp.POLICY)
+    ts = _stage2_templates(templates)
+    monkeypatch.setattr(qp, "POLICY", {**policy, "trading_enabled": True, "autonomy_stage": 1})
+    with pytest.raises(SystemExit, match="autonomy_stage 2"):
+        rel.build_plan(copy.deepcopy(ids), COMMIT, ts, sch, manifest, CHASH, allow_stage2=True)
+    monkeypatch.setattr(qp, "POLICY", {**policy, "trading_enabled": False, "autonomy_stage": 2})
+    with pytest.raises(SystemExit, match="trading_enabled true"):
+        rel.build_plan(copy.deepcopy(ids), COMMIT, ts, sch, manifest, CHASH, allow_stage2=True)
+
+
+def test_stage_flags_mutually_exclusive(built):
+    templates, sch, ids, manifest = built
+    with pytest.raises(SystemExit, match="mutually exclusive"):
+        rel.build_plan(copy.deepcopy(ids), COMMIT, templates, sch, manifest, CHASH,
+                       allow_stage1=True, allow_stage2=True)
+
+
+def test_assert_safe_cron_needs_explicit_allow_cron():
+    cron = {"trigger_policy": {"type": "cron", "expression": "*/5 9-16 * * 1-5",
+                               "timezone": "America/New_York"}}
+    with pytest.raises(SystemExit):
+        rel.assert_safe(cron, "x", allow_stage1=True)
+    rel.assert_safe(cron, "x", allow_stage1=True, allow_cron=True)
+
+
+def test_compare_stage2_expects_autopilot_cron(built, monkeypatch):
+    templates, sch, ids, _ = built
+    policy = copy.deepcopy(qp.POLICY)
+    monkeypatch.setattr(qp, "POLICY", {**policy, "trading_enabled": True, "autonomy_stage": 2})
+    cloud = _clean_cloud(ids, sch, CHASH, COMMIT)
+    for t in cloud["templates"].values():
+        t["environment_variables"]["VETO_TRADING_ENABLED"] = "true"
+    rep = rel.compare(cloud, ids, COMMIT, templates, sch, CHASH)
+    assert ("schedule autopilot", "trigger_policy") in {(m["resource"], m["field"]) for m in rep["mismatches"]}
+    cloud["schedules"]["autopilot"]["trigger_policy"] = sch["autopilot"]["go_live"]["trigger_policy"]
+    rep = rel.compare(cloud, ids, COMMIT, templates, sch, CHASH)
+    assert rep["matches"], rep
+
+
+def test_stage2_apply_skips_live_test_runs(monkeypatch, capsys):
+    def boom(*a, **k):
+        raise AssertionError("stage-2 apply must not fire live schedule test runs")
+    monkeypatch.setattr(rel.qsch, "run_once", boom)
+    seen = []
+    monkeypatch.setattr(rel.qs, "run", lambda label, *a, **k: seen.append(label) or
+                        {"label": label, "status": "idle", "total_credits": 0.4, "final_message": ""})
+    records = rel._test_runs({}, {}, 150.0, CHASH, stage2=True)
+    assert seen == ["release-lesson-visibility"]
+    assert len(records) == 1
+    capsys.readouterr()
+
+
+def test_stage2_apply_activates_cron_and_records_status(tmp_path, monkeypatch, built):
+    templates, sch, ids, manifest = built
+    policy = copy.deepcopy(qp.POLICY)
+    monkeypatch.setattr(qp, "POLICY", {**policy, "trading_enabled": True, "autonomy_stage": 2})
+    ids = copy.deepcopy(ids)
+    ops = rel.build_plan(ids, COMMIT, _stage2_templates(templates), sch, manifest, CHASH, allow_stage2=True)
+    posts = []
+    def fake(method, path, body=None, file=None, idem=None, **kw):
+        if path == "/api/v1/forward/files":
+            return 201, {"id": "file_new"}
+        if path == "/api/v1/forward/skills":
+            return 201, {"id": "skill_x", "version": 1}
+        if "templates" in path:
+            return 200, {"id": path.split("/")[-1] if "templates/" in path else "tmpl_new"}
+        posts.append((path, body))
+        return 200, {"id": "sched_auto", "trigger_policy": (body or {}).get("trigger_policy", {"type": "manual"})}
+    monkeypatch.setattr(rel.api, "call", fake)
+    monkeypatch.setattr(rel, "IDS_PATH", tmp_path / "ids.json")
+    out = rel._apply_ops(ops, ids, COMMIT, CHASH, allow_stage1=True, allow_stage2=True)
+    assert not out.get("stopped_at"), out
+    cron_posts = [(p, b) for p, b in posts if (b or {}).get("trigger_policy", {}).get("type") == "cron"]
+    assert len(cron_posts) == 1
+    assert cron_posts[0][0] == "/api/v1/forward/schedules/sched_auto"
+    saved = json.loads((tmp_path / "ids.json").read_text())
+    assert saved["deployment_status"] == "RELEASED_AUTO_STAGE2"
+    assert saved["schedules"]["autopilot"] == "sched_auto"

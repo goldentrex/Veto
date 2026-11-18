@@ -1,10 +1,10 @@
 {
- "note": "Released content 866c61de2448f8e4 (commit 860441e, informational) via scripts/qca_release.py --apply on 2026-11-18; all schedules manual; trading disabled.",
- "deployment_status": "RELEASED_MANUAL_TRADING_DISABLED",
+ "note": "Released content 40ef7faa861c3bdb (commit ea02000, informational) via scripts/qca_release.py --apply on 2026-11-18; all schedules manual; stage 1 active.",
+ "deployment_status": "RELEASED_MANUAL_STAGE1",
  "deployed_source_file": {
-  "id": "file_00vtivmnr1gcg7mbab4w",
-  "commit": "860441e",
-  "content_hash": "866c61de2448f8e42392be9c23f8ae63092656420b238bed5e056ade8edce557",
+  "id": "file_00vuq43t7y9kwk1wqn6l",
+  "commit": "ea02000",
+  "content_hash": "40ef7faa861c3bdb69b94e345ecfb4f3c87b6359aabaefb53cb95abf3a7b33e9",
   "policy_version": "v1.4"
  },
  "identity_id": "idn_64deb1b25f2db2d259417839",
@@ -15,18 +15,18 @@
   "static_bearer_vault_id": "vault_00vuhawvp3b41vgl2kvh"
  },
  "source_file": {
-  "id": "file_00vtivmnr1gcg7mbab4w",
-  "name": "veto-src-866c61de2448f8e4.b64.txt",
-  "commit": "860441e",
-  "content_hash": "866c61de2448f8e42392be9c23f8ae63092656420b238bed5e056ade8edce557"
+  "id": "file_00vuq43t7y9kwk1wqn6l",
+  "name": "veto-src-40ef7faa861c3bdb.b64.txt",
+  "commit": "ea02000",
+  "content_hash": "40ef7faa861c3bdb69b94e345ecfb4f3c87b6359aabaefb53cb95abf3a7b33e9"
  },
  "skills": {
-  "veto-order-guard": "skill_00vtivln4ivi874z8o5e",
-  "veto-post-mortem": "skill_00vtivm7l7t350lar5k4",
-  "veto-red-team-checklist": "skill_00vtivkouxq0wzme3083",
-  "veto-regime-radar": "skill_00vtivjeiskcgawdkzcw",
-  "veto-risk-gate": "skill_00vsdrf0h0vep9hpxa73",
-  "veto-signal-engine": "skill_00vtivkcdfdogn1udebq"
+  "veto-order-guard": "skill_00vuq42v8c6ioc57tkor",
+  "veto-post-mortem": "skill_00vuq439q9beppc2f22n",
+  "veto-red-team-checklist": "skill_00vuq423mf01s8i592d4",
+  "veto-regime-radar": "skill_00vuq417urf9drdwk1mk",
+  "veto-risk-gate": "skill_00vuq42ivu8zk1q006tb",
+  "veto-signal-engine": "skill_00vuq41r4zk00amo2gsc"
  },
  "templates": {
   "veto-analyst": "tmpl_a884aef298c140baf9a1c491",

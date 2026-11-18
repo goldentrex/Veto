@@ -35,7 +35,10 @@ FLOW_TOOLS = [_bare(t) for t in PERMS["flow_read"]]
 ORDER_TOOLS = [_bare(t) for t in PERMS["paper_write"]]
 DENY_TOOLS = [_bare(t) for t in PERMS["deny"]]
 BUILTIN = ["Bash", "Read", "Write", "Edit", "Glob", "Grep", "WebFetch", "WebSearch"]
-IDS = json.loads((ROOT / "agents" / "qca-ids.json").read_text())
+# agents/ is not in the released tarball: inside the cloud sandbox only phase_prompt is
+# needed (via scripts/autopilot.py), so a missing ids file falls back to a placeholder.
+_IDS_PATH = ROOT / "agents" / "qca-ids.json"
+IDS = json.loads(_IDS_PATH.read_text()) if _IDS_PATH.exists() else {}
 JEV_CONFIG = IDS.get("jev_mcp") or {}
 JEV_URL = JEV_CONFIG.get("url")
 JEV_VAULT_ID = JEV_CONFIG.get("static_bearer_vault_id")
@@ -77,7 +80,7 @@ AGENTS = {
 }
 ROSTER = ["veto-chart-analyst", "veto-flow-analyst", "veto-red-team", "veto-red-team-challenger", "veto-guard"]
 TIER_TEMPLATE = {"strong": "veto-desk-chief", "cheap": "veto-desk-chief-lite", "cheapest": "veto-desk-chief-lite"}
-SRC = IDS["source_file"]
+SRC = IDS.get("source_file") or {"id": None, "name": "<SOURCE_ARCHIVE>", "commit": None}
 BOOTSTRAP = (f"mkdir -p /data/workspace/veto && "
              f"([ -f /data/workspace/veto/.source-{SRC['name']} ] || "
              f"(base64 -d /data/workspace/{SRC['name']} | tar xz -C /data/workspace/veto && "
@@ -243,6 +246,27 @@ def phase_prompt(phase: str, entry: dict | None = None) -> str:
             f"accounts_preflight when present. Print compact JSON only.")
 
 
+AUTOPILOT_CRON = "*/5 9-16 * * 1-5"
+
+
+def autopilot_tick_prompt() -> str:
+    return (
+        "VETO autopilot tick (cloud autonomy). Execute in order without exploratory Read, grep, ls, "
+        f"source inspection, or commentary between steps. (1) Run only this bootstrap command: {BOOTSTRAP}. "
+        f"(2) Run `cd /data/workspace/veto && python3 scripts/autopilot.py --src-name {SRC['name']}`. "
+        'It prints compact JSON: either {"status": "NO_OP", ...} or {"due": [{"key", "phase", '
+        '"instructions"} ...]}. (3) If NO_OP, print it and stop immediately: no broker calls, no orders. '
+        "(4) Otherwise execute each due phase's instructions exactly as printed, in the given order; they "
+        "are the standard VETO phase prompts. After a phase completes successfully, run `cd "
+        "/data/workspace/veto && python3 scripts/autopilot.py --done <key>` with that phase's key. If a "
+        "phase reports HOLD or fails, do not mark it done; you may still run any remaining stops or "
+        "flatten phase (safety), then stop. Never originate a trade yourself: only the printed phase "
+        "instructions, the deterministic risk gate and veto-guard may lead to an order. If any broker "
+        "read or snapshot validation fails, report HOLD; never refresh a timestamp or invent data. "
+        "Print compact JSON only."
+    )
+
+
 def schedules(cal: dict) -> dict:
     sch = cal["schedule"]
     out = {}
@@ -265,6 +289,27 @@ def schedules(cal: dict) -> dict:
                          "live_cron": p["cron"], "delete_after": sch["delete_schedules_after"]},
         }
         out[key] = {"create": create, "go_live": {"trigger_policy": cron}, "template": tmpl}
+    # Stage-2 autopilot: ONE cron schedule drives the whole day in a single reuse_session
+    # (T3-proven persistence), so preclear ARMED intents survive into orb and postmortem
+    # sees the day's ledgers. The dispatcher (scripts/autopilot.py) decides each tick's phase.
+    auto_cron = {"type": "cron", "expression": AUTOPILOT_CRON, "timezone": sch["timezone"]}
+    out["autopilot"] = {
+        "create": {
+            "identity_id": IDS["identity_id"],
+            "template_id": _id("templates", "veto-desk-chief"),
+            "name": "veto-autopilot",
+            "description": "VETO autopilot tick (every 5 min 09:00-16:55 ET Mon-Fri); dispatcher decides the phase",
+            "initial_events": [{"type": "user.message", "content": autopilot_tick_prompt()}],
+            "trigger_policy": {"type": "manual"},
+            "execution": {"session_mode": "reuse_session", "max_concurrent_runs": 1,
+                          "max_attempts": 1, "timeout_ms": 600000},
+            "environment_id": IDS["environment_id"],
+            "metadata": {"project": "veto", "phase": "autopilot", "model_tier": "strong",
+                         "live_cron": AUTOPILOT_CRON, "delete_after": sch["delete_schedules_after"]},
+        },
+        "go_live": {"trigger_policy": auto_cron},
+        "template": "veto-desk-chief",
+    }
     return out
 
 

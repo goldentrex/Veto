@@ -96,21 +96,38 @@ def test_no_secrets_only_placeholders(built):
 def test_schedules_created_manual_then_cron(built):
     sch = built[1]
     assert set(sch) == {"premarket", "preclear", "orb", "monitor", "swing", "flatten",
-                        "flatten-halfday", "postmortem", "stops"}
+                        "flatten-halfday", "postmortem", "stops", "autopilot"}
     for key, s in sch.items():
         c = s["create"]
         assert c["trigger_policy"] == {"type": "manual"}, key
         assert c["execution"]["max_attempts"] in (1, 2)
         assert c["execution"]["max_concurrent_runs"] == 1
         assert c["initial_events"][0]["type"] == "user.message"
-        assert f"--phase {c['metadata']['phase']}" in c["initial_events"][0]["content"]
+        if key == "autopilot":
+            assert "scripts/autopilot.py" in c["initial_events"][0]["content"]
+            assert c["execution"]["session_mode"] == "reuse_session"
+        else:
+            assert f"--phase {c['metadata']['phase']}" in c["initial_events"][0]["content"]
         tp = s["go_live"]["trigger_policy"]
         assert tp["type"] == "cron" and tp["timezone"] == "America/New_York"
         assert len(tp["expression"].split()) == 5
         if key == "flatten-halfday":
             assert tp["expression"] == "45 12 27 11 *"
+        elif key == "autopilot":
+            assert tp["expression"] == "*/5 9-16 * * 1-5"
         else:
             assert tp["expression"].endswith("1-5")
+
+
+def test_autopilot_uses_strong_coordinator_and_one_session(built):
+    auto = built[1]["autopilot"]
+    assert auto["template"] == "veto-desk-chief"
+    assert auto["create"]["template_id"] == qp.IDS["templates"]["veto-desk-chief"]
+    msg = auto["create"]["initial_events"][0]["content"]
+    assert "--done <key>" in msg and "NO_OP" in msg
+    assert "Never originate a trade yourself" in msg
+    assert auto["create"]["execution"] == {"session_mode": "reuse_session", "max_concurrent_runs": 1,
+                                           "max_attempts": 1, "timeout_ms": 600000}
 
 
 def test_strong_phases_use_strong_template(built):

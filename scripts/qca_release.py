@@ -9,8 +9,9 @@ The released archive is identified by a CONTENT hash of SRC_PATHS (deterministic
 sha256), not by the git commit: a commit touching only docs/reports/payloads/ids does not
 make the cloud stale. The commit rides along as informational metadata only.
 
-Never sets cron (every schedule stays trigger_policy=manual; go-live bodies are never read).
-Trading stays disabled unless the user explicitly passes --activate-stage1 with a stage-1 policy.
+Never sets cron unless the user explicitly passes --activate-stage2 with a stage-2 policy;
+even then ONLY the veto-autopilot schedule goes cron (every other schedule stays manual).
+Trading stays disabled unless the user explicitly passes --activate-stage1/--activate-stage2.
 QODER_PAT is read from .env.local by qca_api and never printed.
 """
 from __future__ import annotations
@@ -50,14 +51,14 @@ def head_commit() -> str:
                           capture_output=True, text=True, check=True).stdout.strip()
 
 
-def assert_safe(body: dict, where: str, allow_stage1=False):
+def assert_safe(body: dict, where: str, allow_stage1=False, allow_cron=False):
     tp = body.get("trigger_policy")
-    if tp is not None and tp != {"type": "manual"}:
-        raise SystemExit(f"{where}: refusing non-manual trigger_policy {tp}; this script never sets cron")
+    if tp is not None and tp != {"type": "manual"} and not allow_cron:
+        raise SystemExit(f"{where}: refusing non-manual trigger_policy {tp}; cron only via --activate-stage2")
     env = body.get("environment_variables") or {}
     value = env.get("VETO_TRADING_ENABLED", "false")
     if value not in ("false", "true") or value == "true" and not allow_stage1:
-        raise SystemExit(f"{where}: refusing VETO_TRADING_ENABLED={value} without --activate-stage1")
+        raise SystemExit(f"{where}: refusing VETO_TRADING_ENABLED={value} without --activate-stage1/--activate-stage2")
 
 
 def released_files() -> list:
@@ -104,13 +105,19 @@ def _bootstrap(chash: str) -> str:
 
 
 def build_plan(ids: dict, commit: str, templates: dict, sch: dict, manifest: dict, chash: str,
-               allow_stage1=False) -> list:
+               allow_stage1=False, allow_stage2=False) -> list:
     """Pure: the exact ordered operations --apply would perform. No API calls, no writes."""
-    if qp.POLICY.get("trading_enabled") and not allow_stage1:
-        raise SystemExit("policy trading_enabled is true; pass --activate-stage1 explicitly")
+    if allow_stage1 and allow_stage2:
+        raise SystemExit("--activate-stage1 and --activate-stage2 are mutually exclusive")
+    if qp.POLICY.get("trading_enabled") and not (allow_stage1 or allow_stage2):
+        raise SystemExit("policy trading_enabled is true; pass --activate-stage1 or --activate-stage2 explicitly")
     if allow_stage1 and (not qp.POLICY.get("trading_enabled") or int(qp.POLICY.get("autonomy_stage", 0)) != 1
                          or not qp.POLICY.get("accounts", {}).get("competition_id")):
         raise SystemExit("--activate-stage1 requires trading_enabled true, autonomy_stage 1 and a pinned account")
+    if allow_stage2 and (not qp.POLICY.get("trading_enabled") or int(qp.POLICY.get("autonomy_stage", 0)) != 2
+                         or not qp.POLICY.get("accounts", {}).get("competition_id")):
+        raise SystemExit("--activate-stage2 requires trading_enabled true, autonomy_stage 2 and a pinned account")
+    allow_trading = allow_stage1 or allow_stage2
     ops = []
     for rec in manifest["custom"]:
         ops.append({"kind": "skill_upload", "name": rec["name"], "method": "POST",
@@ -129,7 +136,7 @@ def build_plan(ids: dict, commit: str, templates: dict, sch: dict, manifest: dic
             s["skill_id"] = NEW_SKILL.format(name=skill_name)
         body["metadata"]["source_commit"] = commit          # informational only
         body["metadata"]["source_content_hash"] = chash     # the release identity
-        assert_safe(body, f"template {name}", allow_stage1)
+        assert_safe(body, f"template {name}", allow_trading)
         ops.append({"kind": "template_create", "name": name, "method": "POST",
                     "path": "/api/v1/forward/templates", "id": None, "body": body})
     for name, body in templates.items():
@@ -142,7 +149,7 @@ def build_plan(ids: dict, commit: str, templates: dict, sch: dict, manifest: dic
             s["skill_id"] = NEW_SKILL.format(name=skill_name)
         body["metadata"]["source_commit"] = commit          # informational only
         body["metadata"]["source_content_hash"] = chash     # the release identity
-        assert_safe(body, f"template {name}", allow_stage1)
+        assert_safe(body, f"template {name}", allow_trading)
         ops.append({"kind": "template_update", "name": name, "method": "POST",
                     "path": f"/api/v1/forward/templates/{tid}", "id": tid, "body": body})
     for key, s in sch.items():
@@ -160,6 +167,15 @@ def build_plan(ids: dict, commit: str, templates: dict, sch: dict, manifest: dic
         else:
             ops.append({"kind": "schedule_create", "name": key, "method": "POST",
                         "path": "/api/v1/forward/schedules", "id": None, "body": create})
+    if allow_stage2:
+        # The ONLY cron this script may set: the autopilot tick. Every other schedule stays
+        # manual forever (the autopilot dispatcher replaces them; double-firing is forbidden).
+        go_live = json.loads(json.dumps(sch["autopilot"]["go_live"]))
+        assert_safe(go_live, "schedule autopilot go-live", allow_trading, allow_cron=True)
+        sid = ids.get("schedules", {}).get("autopilot")
+        ops.append({"kind": "schedule_cron", "name": "autopilot", "method": "POST",
+                    "path": f"/api/v1/forward/schedules/{sid}" if sid else "/api/v1/forward/schedules",
+                    "id": sid, "body": go_live})
     return ops
 
 
@@ -205,14 +221,19 @@ def compare(cloud: dict, ids: dict, commit: str, templates: dict, sch: dict, cha
             mismatches.append({"resource": f"template {name}", "field": "VETO_TRADING_ENABLED",
                                "cloud": (got.get("environment_variables") or {}).get("VETO_TRADING_ENABLED"),
                                "head": expected_trading})
+    stage2 = bool(qp.POLICY.get("trading_enabled")) and int(qp.POLICY.get("autonomy_stage", 1)) == 2
     for key, s in sch.items():
         got = cloud["schedules"].get(key)
         if not got:
             missing.append(f"schedule {key}")
             continue
-        if (got.get("trigger_policy") or {}).get("type") != "manual":
+        want_tp = s["go_live"]["trigger_policy"] if key == "autopilot" and stage2 else {"type": "manual"}
+        got_tp = got.get("trigger_policy") or {}
+        # The server adds read-only fields (last_run_at, upcoming_runs_at); compare intent only.
+        same_tp = all(got_tp.get(k) == v for k, v in want_tp.items()) and got_tp.get("type") == want_tp["type"]
+        if not same_tp:
             mismatches.append({"resource": f"schedule {key}", "field": "trigger_policy",
-                               "cloud": got.get("trigger_policy"), "head": {"type": "manual"}})
+                               "cloud": got_tp, "head": want_tp})
         want_msg = s["create"]["initial_events"][0]["content"].replace(qp.SRC["name"], src_name(chash))
         got_msg = ((got.get("initial_events") or [{}])[0]).get("content")
         if got_msg != want_msg:
@@ -238,7 +259,7 @@ def _idem(prefix: str, body: dict) -> str:
     return f"{prefix}-{digest}"
 
 
-def _apply_ops(ops: list, ids: dict, commit: str, chash: str, allow_stage1=False) -> dict:
+def _apply_ops(ops: list, ids: dict, commit: str, chash: str, allow_stage1=False, allow_stage2=False) -> dict:
     """Execute the plan in order; stop at the first blocked/failed op (no alternate route)."""
     skill_ids, src_id, log, created_templates = {}, None, [], {}
     for op in ops:
@@ -291,16 +312,33 @@ def _apply_ops(ops: list, ids: dict, commit: str, chash: str, allow_stage1=False
                     return {"stopped_at": op, "log": log, "response": r,
                             "error": "server reports non-manual trigger"}
                 ids.setdefault("schedules", {})[op["name"]] = r["id"]
+        elif op["kind"] == "schedule_cron":
+            sid = op["id"] or ids.get("schedules", {}).get("autopilot")
+            if not sid:
+                return {"stopped_at": op, "log": log, "response": {"error": "autopilot schedule has no id yet"}}
+            assert_safe(op["body"], op["name"], allow_stage1, allow_cron=True)
+            st, r = api.call("POST", f"/api/v1/forward/schedules/{sid}", body=op["body"],
+                             idem=_idem(f"veto-rel-sched-cron-{op['name']}", op["body"]))
+            log.append({"op": op["kind"], "name": op["name"], "http": st})
+            if st >= 300:
+                return {"stopped_at": op, "log": log, "response": r}
+            if (r.get("trigger_policy") or {}).get("type") != "cron":
+                return {"stopped_at": op, "log": log, "response": r,
+                        "error": "server did not activate the autopilot cron trigger"}
     ids["source_file"] = {"id": src_id, "name": src_name(chash), "commit": commit, "content_hash": chash}
     ids["deployed_source_file"] = {"id": src_id, "commit": commit, "content_hash": chash,
                                    "policy_version": qp.POLICY.get("version")}
-    ids["deployment_status"] = "RELEASED_MANUAL_STAGE1" if allow_stage1 else "RELEASED_MANUAL_TRADING_DISABLED"
+    ids["deployment_status"] = ("RELEASED_AUTO_STAGE2" if allow_stage2 else
+                                "RELEASED_MANUAL_STAGE1" if allow_stage1 else "RELEASED_MANUAL_TRADING_DISABLED")
     for nm, v in skill_ids.items():
         if v["id"]:
             ids["skills"][nm] = v["id"]
+    status_note = ("stage 2 active: autopilot cron live, gate-clean orders auto-submit" if allow_stage2 else
+                   "stage 1 active" if allow_stage1 else "trading disabled")
     ids["note"] = (f"Released content {chash[:16]} (commit {commit}, informational) via "
                    f"scripts/qca_release.py --apply on {datetime.now(timezone.utc).date()}; "
-                   f"all schedules manual; {'stage 1 active' if allow_stage1 else 'trading disabled'}.")
+                   f"{'only the autopilot schedule is cron; all others manual' if allow_stage2 else 'all schedules manual'}; "
+                   f"{status_note}.")
     IDS_PATH.write_text(json.dumps(ids, indent=1) + "\n")
     return {"log": log, "source_file_id": src_id, "skill_ids": skill_ids}
 
@@ -319,8 +357,15 @@ def _lesson_check(ids: dict, commit: str, cap: float, chash: str) -> dict:
     return rec
 
 
-def _test_runs(ids: dict, sch: dict, cap: float, chash: str) -> list:
+def _test_runs(ids: dict, sch: dict, cap: float, chash: str, stage2=False) -> list:
     records = []
+    if stage2:
+        # Live trading, no human in the loop: no live phase test runs and no synthetic
+        # fan-out probe near an always_allow guard. Only the order-free lesson check.
+        print(json.dumps({"note": "stage 2: skipping live schedule test runs and the fan-out probe; "
+                          "the autopilot cron is the live path"}), flush=True)
+        records.append(_lesson_check(ids, head_commit(), cap, chash))
+        return records
     for key, s in sch.items():
         sid = ids["schedules"][key]
         timeout = int(s["create"]["execution"]["timeout_ms"] / 1000) + 120
@@ -361,7 +406,9 @@ def _append_doc(records: list, commit: str, applied: dict, chash: str):
     for r in records:
         lines.append(f"| {r['label']} | {r.get('status')} | {r.get('duration_s')} s | "
                      f"{r.get('total_credits')} | {r.get('denied_confirmations', 0)} |")
-    lines += ["", f"- Cumulative measured test credits: {qs.spent():.2f}. All schedules manual; "
+    stage2 = bool(qp.POLICY.get("trading_enabled")) and int(qp.POLICY.get("autonomy_stage", 1)) == 2
+    lines += ["", f"- Cumulative measured test credits: {qs.spent():.2f}. "
+              f"{'Only the autopilot schedule is cron (stage 2); all others manual' if stage2 else 'All schedules manual'}; "
               f"trading_enabled {str(bool(qp.POLICY.get('trading_enabled'))).lower()}; release-test "
               "always_ask confirmations denied."]
     for r in records:
@@ -381,8 +428,12 @@ def main(argv=None):
     mode.add_argument("--apply", action="store_true", help="USER ONLY: perform the release and manual test runs")
     mode.add_argument("--verify", action="store_true", help="read-only comparison of cloud state vs HEAD")
     ap.add_argument("--cap", type=float, default=150.0, help="total credit cap for --apply test runs")
-    ap.add_argument("--activate-stage1", action="store_true",
-                    help="USER ONLY: release trading_enabled=true with autonomy_stage=1; schedules stay manual")
+    act = ap.add_mutually_exclusive_group()
+    act.add_argument("--activate-stage1", action="store_true",
+                     help="USER ONLY: release trading_enabled=true with autonomy_stage=1; schedules stay manual")
+    act.add_argument("--activate-stage2", action="store_true",
+                     help="USER ONLY: release trading_enabled=true with autonomy_stage=2; "
+                          "Guard orders always_allow and the veto-autopilot schedule goes cron (24/7 cloud)")
     a = ap.parse_args(argv)
     ids = json.loads(IDS_PATH.read_text())
     commit = head_commit()
@@ -391,7 +442,8 @@ def main(argv=None):
     if errs:
         raise SystemExit(f"payload validation failed: {errs}")
     manifest = package_skills.build(write=False)
-    ops = build_plan(ids, commit, templates, sch, manifest, chash, allow_stage1=a.activate_stage1)
+    ops = build_plan(ids, commit, templates, sch, manifest, chash,
+                     allow_stage1=a.activate_stage1, allow_stage2=a.activate_stage2)
 
     if a.verify:
         rep = verify(ids, commit, templates, sch, chash)
@@ -414,20 +466,23 @@ def main(argv=None):
                                "message_chars": len((op["body"].get("initial_events") or [{}])[0].get("content", ""))}}
              if "body" in op else {})
             for op in ops], "cloud_diff": diff,
-            "apply_command": "python3.11 scripts/qca_release.py --apply" + (" --activate-stage1" if a.activate_stage1 else ""),
-            "never": ["cron", "interval schedules", "implicit activation"]}, indent=1))
+            "apply_command": "python3.11 scripts/qca_release.py --apply" +
+                             (" --activate-stage1" if a.activate_stage1 else "") +
+                             (" --activate-stage2" if a.activate_stage2 else ""),
+            "never": (["cron on any schedule except veto-autopilot", "interval schedules", "implicit activation"]
+                      if a.activate_stage2 else ["cron", "interval schedules", "implicit activation"])}, indent=1))
         return 0
 
     dirty = subprocess.run(["git", "status", "--porcelain", "--", *SRC_PATHS], cwd=ROOT,
                            capture_output=True, text=True, check=True).stdout.strip()
     if dirty:
         raise SystemExit("released paths have uncommitted changes; commit them before --apply:\n" + dirty)
-    applied = _apply_ops(ops, ids, commit, chash, allow_stage1=a.activate_stage1)
+    applied = _apply_ops(ops, ids, commit, chash, allow_stage1=a.activate_stage1, allow_stage2=a.activate_stage2)
     if applied.get("stopped_at"):
         print(json.dumps({"mode": "APPLY", "result": "BLOCKED", **applied}, indent=1))
         _append_doc([], commit, applied, chash)
         return 1
-    records = _test_runs(ids, sch, a.cap, chash)
+    records = _test_runs(ids, sch, a.cap, chash, stage2=a.activate_stage2)
     _append_doc(records, commit, applied, chash)
     print(json.dumps({"mode": "APPLY", "result": "DONE", "content_hash": chash, "log": applied["log"],
                       "runs": [{k: r.get(k) for k in ("label", "status", "total_credits")} for r in records],

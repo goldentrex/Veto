@@ -257,3 +257,22 @@ Projection from measured analogues only (runs/cloud/ledger.jsonl):
 
 - Cumulative measured test credits: 76.91. All schedules manual; trading_enabled false; release-test always_ask confirmations denied.
 - Lesson visibility: PASS (sandbox sha256 vs released state/lessons.md, content 846675ca41ade3fa).
+
+## Release 40ef7faa861c3bdb (commit ea02000, informational; scripts/qca_release.py --apply, 2026-11-18T09:18:45+00:00)
+
+| label | status | duration | credits | denied asks |
+|---|---|---|---|---|
+| run-premarket | completed | 85.7 s | 1.89 | 0 |
+| run-preclear | completed | 116.8 s | 2.19 | 0 |
+| run-orb | completed | 91.3 s | 2 | 0 |
+| run-monitor | completed | 252.5 s | 4.37 | 0 |
+| run-swing | completed | 117.7 s | 3.1 | 0 |
+| run-flatten | completed | 92.0 s | 1.98 | 0 |
+| run-flatten-halfday | completed | 97.8 s | 1.69 | 0 |
+| run-postmortem | completed | 161.5 s | 2.33 | 0 |
+| run-stops | completed | 47.8 s | 0.75 | 0 |
+| release-lesson-visibility | idle | 17.5 s | 0.97 | 0 |
+| release-fanout-probe | idle | 285.6 s | 14.49 | 0 |
+
+- Cumulative measured test credits: 152.81. All schedules manual; trading_enabled true; release-test always_ask confirmations denied.
+- Lesson visibility: PASS (sandbox sha256 vs released state/lessons.md, content 40ef7faa861c3bdb).
