@@ -195,3 +195,11 @@ Create schedules **MANUAL** (no automatic execution); there is no create-paused 
 - Guard order tools become always_allow in stage 2 (payload code already supported it): the deterministic gate R1-R20, Jev veto/downsize, daily-loss halt/flatten and R5 order caps are the only brakes. No clean stage-1 session had run before the user requested stage 2 — recorded as a user decision.
 - Kill switch: python3.11 scripts/qca_schedules.py --stop-all --apply (pauses every schedule incl. autopilot, cancels active turns; never touches broker orders). Flat-now: scripts/panic_flatten.py.
 - Known limits: ticks skip while a phase runs (stops gap up to ~10 min during a long preclear); reuse_session context grows (platform compaction; disk markers prevent double-fire); no schedule-level credit cap exists — watch runs/cloud/ledger.jsonl.
+- INCIDENT 2026-11-18 (fixed): a release that changes the autopilot tick prompt bumps the schedule's
+  `initial_events_version`, but `reuse_session` keeps injecting it into the live session, which rejects
+  the new version ("send schedule initial events failed: cas error 400"). All 43 ticks from 13:25 ET to
+  close failed; the 15:30 sleeve-E swing never ran (account stayed flat, no orders, no loss). Fix: archive
+  the reused session (`POST /sessions/{id}/archive`) so the next run creates a fresh one — verified with a
+  manual tick (fresh session, flatten+postmortem, reconcile CLEAN). `qca_release.py --apply --activate-stage2`
+  now archives the prior autopilot session automatically after the schedule update. Apply releases outside
+  market hours when possible: archiving drops the sandbox's intraday state (preclear intents, day markers).

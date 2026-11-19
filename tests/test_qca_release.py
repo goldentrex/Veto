@@ -650,3 +650,79 @@ def test_stage2_apply_activates_cron_and_records_status(tmp_path, monkeypatch, b
     saved = json.loads((tmp_path / "ids.json").read_text())
     assert saved["deployment_status"] == "RELEASED_AUTO_STAGE2"
     assert saved["schedules"]["autopilot"] == "sched_auto"
+
+
+def _stage2_apply_fake(monkeypatch, tmp_path, session=None, archive_status=200):
+    """Full stage-2 apply with a controllable prior autopilot session; returns the call list."""
+    calls = []
+    def fake(method, path, body=None, file=None, idem=None, **kw):
+        calls.append((method, path))
+        if path == "/api/v1/forward/files":
+            return 201, {"id": "file_new"}
+        if path == "/api/v1/forward/skills":
+            return 201, {"id": "skill_x", "version": 1}
+        if "templates" in path:
+            return 200, {"id": path.split("/")[-1] if "templates/" in path else "tmpl_new"}
+        if path.startswith("/api/v1/forward/schedule_runs"):
+            return 200, {"data": [{"session_id": "sess_old"}] if session is not None else []}
+        if method == "GET" and path == "/api/v1/forward/sessions/sess_old":
+            return 200, session
+        if method == "POST" and path == "/api/v1/forward/sessions/sess_old/archive":
+            return archive_status, {"id": "sess_old", "archived_at": "2026-11-19T00:00:00Z"} \
+                if archive_status < 300 else {"error": "denied"}
+        return 200, {"id": "sched_auto", "trigger_policy": (body or {}).get("trigger_policy", {"type": "manual"})}
+    monkeypatch.setattr(rel.api, "call", fake)
+    monkeypatch.setattr(rel, "IDS_PATH", tmp_path / "ids.json")
+    return calls
+
+
+def _stage2_ops(built, monkeypatch):
+    templates, sch, ids, manifest = built
+    policy = copy.deepcopy(qp.POLICY)
+    monkeypatch.setattr(qp, "POLICY", {**policy, "trading_enabled": True, "autonomy_stage": 2})
+    ids = copy.deepcopy(ids)
+    ids["schedules"]["autopilot"] = "sched_auto"
+    return rel.build_plan(ids, COMMIT, _stage2_templates(templates), sch, manifest, CHASH,
+                          allow_stage2=True), ids
+
+
+def test_stage2_apply_archives_stale_autopilot_session(tmp_path, monkeypatch, built):
+    # 2026-11-18 incident: a changed tick prompt + reuse_session = CAS 400 on every later run.
+    ops, ids = _stage2_ops(built, monkeypatch)
+    calls = _stage2_apply_fake(monkeypatch, tmp_path, session={"status": "idle", "archived_at": None})
+    out = rel._apply_ops(ops, ids, COMMIT, CHASH, allow_stage2=True)
+    assert not out.get("stopped_at"), out
+    assert ("POST", "/api/v1/forward/sessions/sess_old/archive") in calls
+    assert any(e.get("op") == "autopilot_session_reset" and e.get("http") == 200 for e in out["log"])
+
+
+def test_stage2_apply_skips_reset_when_session_already_archived(tmp_path, monkeypatch, built):
+    ops, ids = _stage2_ops(built, monkeypatch)
+    calls = _stage2_apply_fake(monkeypatch, tmp_path,
+                               session={"status": "terminated", "archived_at": "2026-11-19T00:00:00Z"})
+    out = rel._apply_ops(ops, ids, COMMIT, CHASH, allow_stage2=True)
+    assert not out.get("stopped_at"), out
+    assert not any(p.endswith("/archive") for _, p in calls)
+
+
+def test_stage2_apply_reset_failure_is_surfaced_not_swallowed(tmp_path, monkeypatch, built):
+    ops, ids = _stage2_ops(built, monkeypatch)
+    _stage2_apply_fake(monkeypatch, tmp_path, session={"status": "idle", "archived_at": None},
+                       archive_status=400)
+    out = rel._apply_ops(ops, ids, COMMIT, CHASH, allow_stage2=True)
+    assert out.get("stopped_at", {}).get("kind") == "autopilot_session_reset"
+
+
+def test_stage1_apply_never_touches_the_autopilot_session(tmp_path, monkeypatch, built):
+    templates, sch, ids, manifest = built
+    policy = copy.deepcopy(qp.POLICY)
+    monkeypatch.setattr(qp, "POLICY", {**policy, "trading_enabled": True, "autonomy_stage": 1})
+    ids = copy.deepcopy(ids)
+    ts = copy.deepcopy(templates)
+    for t in ts.values():
+        t["environment_variables"]["VETO_TRADING_ENABLED"] = "true"
+    ops = rel.build_plan(ids, COMMIT, ts, sch, manifest, CHASH, allow_stage1=True)
+    calls = _stage2_apply_fake(monkeypatch, tmp_path, session={"status": "idle", "archived_at": None})
+    out = rel._apply_ops(ops, ids, COMMIT, CHASH, allow_stage1=True)
+    assert not out.get("stopped_at"), out
+    assert not any("sessions/" in p for _, p in calls)

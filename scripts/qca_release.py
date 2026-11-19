@@ -302,6 +302,36 @@ def _idem(prefix: str, body: dict) -> str:
     return f"{prefix}-{digest}"
 
 
+def _reset_autopilot_session(ids: dict, log: list) -> dict | None:
+    """reuse_session pins the live session to the schedule's initial_events version; a release
+    that changes the tick prompt makes every later run fail with a CAS 400 until the session is
+    archived (2026-11-18 incident: 43 dead ticks, the 15:30 swing never ran). Archive it so the
+    next cron run creates a fresh session on the released prompt."""
+    sid = ids.get("schedules", {}).get("autopilot")
+    if not sid:
+        return None
+    st, r = api.call("GET", f"/api/v1/forward/schedule_runs?schedule_id={sid}"
+                            f"&identity_id={ids['identity_id']}&order=desc&limit=1")
+    if st >= 300:
+        return {"op": "autopilot_session_reset", "http": st, "response": r}
+    runs = r.get("data") or []
+    sess = runs[0].get("session_id") if runs else None
+    if not sess:
+        log.append({"op": "autopilot_session_reset", "skipped": "no prior run session"})
+        return None
+    st, s = api.call("GET", f"/api/v1/forward/sessions/{sess}")
+    if st >= 300:
+        return {"op": "autopilot_session_reset", "http": st, "response": s}
+    if s.get("archived_at") or s.get("status") == "terminated":
+        log.append({"op": "autopilot_session_reset", "skipped": "already archived", "session_id": sess})
+        return None
+    st, r = api.call("POST", f"/api/v1/forward/sessions/{sess}/archive")
+    log.append({"op": "autopilot_session_reset", "http": st, "session_id": sess})
+    if st >= 300:
+        return {"op": "autopilot_session_reset", "http": st, "response": r}
+    return None
+
+
 def _apply_ops(ops: list, ids: dict, commit: str, chash: str, allow_stage1=False, allow_stage2=False) -> dict:
     """Execute the plan in order; stop at the first blocked/failed op (no alternate route)."""
     skill_ids, src_id, log, created_templates = {}, None, [], {}
@@ -369,6 +399,12 @@ def _apply_ops(ops: list, ids: dict, commit: str, chash: str, allow_stage1=False
             if (r.get("trigger_policy") or {}).get("type") != "cron":
                 return {"stopped_at": op, "log": log, "response": r,
                         "error": "server did not activate the autopilot cron trigger"}
+    if allow_stage2 and any(o["name"] == "autopilot" and o["kind"] in ("schedule_update", "schedule_cron")
+                            for o in ops):
+        err = _reset_autopilot_session(ids, log)
+        if err:
+            return {"stopped_at": {"kind": "autopilot_session_reset", "name": "autopilot"},
+                    "log": log, "response": err}
     ids["source_file"] = {"id": src_id, "name": src_name(chash), "commit": commit, "content_hash": chash}
     ids["deployed_source_file"] = {"id": src_id, "commit": commit, "content_hash": chash,
                                    "policy_version": qp.POLICY.get("version")}
