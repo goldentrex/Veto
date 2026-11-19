@@ -162,7 +162,11 @@ def market_caps(codes, max_age=24 * 3600):
         import yfinance as yf
         for c in missing:
             try:
-                cap = yf.Ticker(yahoo_symbol(c)).fast_info.get("marketCap")
+                t = yf.Ticker(yahoo_symbol(c))
+                cap = t.fast_info.get("marketCap")
+                if not cap:
+                    # ETFs report fund net assets, not an equity marketCap; R2 needs a real size figure.
+                    cap = (t.info or {}).get("totalAssets")
                 if cap:
                     cached[c] = float(cap)
             except Exception:
