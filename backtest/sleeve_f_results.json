@@ -1,0 +1,288 @@
+{
+ "protocol": "docs/protocol-addendum-K4-sleeve-F-vwap-mr.md",
+ "end_date": "2026-11-16",
+ "sessions": 60,
+ "missing": [],
+ "f_config": {
+  "enabled": true,
+  "weight": 1.0,
+  "entry_stretch_atr": 0.75,
+  "stop_atr_mult": 0.75,
+  "atr_days": 14,
+  "ema_fast": 10,
+  "ema_slow": 20,
+  "risk_per_trade_pct": 0.25,
+  "notional_cap_pct": 15.0,
+  "top_n": 4,
+  "max_concurrent": 4,
+  "min_session_bars": 12,
+  "check_times_et": [
+   "10:00",
+   "11:00",
+   "12:00",
+   "13:00",
+   "14:00"
+  ]
+ },
+ "results": {
+  "segments": {
+   "is": {
+    "sessions": 42,
+    "first": "2026-08-24",
+    "last": "2026-10-21",
+    "shadow": {
+     "n": 10,
+     "expectancy_R": -0.0715,
+     "t_stat": -0.438,
+     "sd_R": 0.5156,
+     "win_rate": 0.3,
+     "net_pnl": -71.29,
+     "sharpe": -1.253,
+     "max_dd_pct": -0.13,
+     "return_pct": -0.071,
+     "worst_day_pct": -0.086,
+     "trades_per_day": 0.238
+    },
+    "gated": {
+     "n": 0,
+     "expectancy_R": null,
+     "t_stat": null,
+     "win_rate": null,
+     "sd_R": null,
+     "net_pnl": 0.0,
+     "sharpe": 0.0,
+     "max_dd_pct": 0.0,
+     "return_pct": 0.0,
+     "worst_day_pct": 0.0
+    }
+   },
+   "oos": {
+    "sessions": 18,
+    "first": "2026-10-22",
+    "last": "2026-11-16",
+    "shadow": {
+     "n": 0,
+     "expectancy_R": null,
+     "t_stat": null,
+     "win_rate": null,
+     "sd_R": null,
+     "net_pnl": 0.0,
+     "sharpe": 0.0,
+     "max_dd_pct": 0.0,
+     "return_pct": 0.0,
+     "worst_day_pct": 0.0,
+     "trades_per_day": 0.0
+    },
+    "gated": {
+     "n": 0,
+     "expectancy_R": null,
+     "t_stat": null,
+     "win_rate": null,
+     "sd_R": null,
+     "net_pnl": 0.0,
+     "sharpe": 0.0,
+     "max_dd_pct": 0.0,
+     "return_pct": 0.0,
+     "worst_day_pct": 0.0
+    }
+   }
+  },
+  "day_clustered": {
+   "is": {
+    "n_days": 7,
+    "mean_day_R": -0.1021,
+    "t_stat": -0.422
+   },
+   "oos": {
+    "n_days": 0,
+    "mean_day_R": null,
+    "t_stat": null
+   }
+  },
+  "side_split_oos": {
+   "long": {
+    "n": 0,
+    "expectancy_R": null,
+    "t_stat": null,
+    "win_rate": null,
+    "sd_R": null,
+    "net_pnl": 0.0
+   },
+   "short": {
+    "n": 0,
+    "expectancy_R": null,
+    "t_stat": null,
+    "win_rate": null,
+    "sd_R": null,
+    "net_pnl": 0.0
+   }
+  },
+  "excluded_symbol_days": {
+   "mktcap_floor": 60
+  },
+  "symbols_traded": [
+   "BAC",
+   "BNY",
+   "CMCSA",
+   "DHR",
+   "GOOGL",
+   "MDT",
+   "QCOM",
+   "TMO",
+   "TSM",
+   "UNP"
+  ],
+  "exit_reasons": {
+   "stop": 1,
+   "target": 1,
+   "time": 8
+  },
+  "weight_day_clustered_oos": 0.0
+ },
+ "trades": [
+  {
+   "sleeve": "F",
+   "date": "2026-09-01",
+   "symbol": "MDT",
+   "side": "BUY",
+   "qty": 42,
+   "entry": 91.12,
+   "exit": 92.629,
+   "stop": 89.6589,
+   "pnl": 59.85,
+   "risk_usd": 61.36529582595338,
+   "gate": "VETO",
+   "exit_reason": "target"
+  },
+  {
+   "sleeve": "F",
+   "date": "2026-09-01",
+   "symbol": "UNP",
+   "side": "BUY",
+   "qty": 14,
+   "entry": 290.165,
+   "exit": 290.345,
+   "stop": 285.8702,
+   "pnl": -1.09,
+   "risk_usd": 60.12779694710491,
+   "gate": "VETO",
+   "exit_reason": "time"
+  },
+  {
+   "sleeve": "F",
+   "date": "2026-09-09",
+   "symbol": "CMCSA",
+   "side": "BUY",
+   "qty": 132,
+   "entry": 24.86,
+   "exit": 24.3871,
+   "stop": 24.3871,
+   "pnl": -65.73,
+   "risk_usd": 62.427166134106784,
+   "gate": "VETO",
+   "exit_reason": "stop"
+  },
+  {
+   "sleeve": "F",
+   "date": "2026-09-14",
+   "symbol": "BAC",
+   "side": "BUY",
+   "qty": 75,
+   "entry": 59.35,
+   "exit": 59.36,
+   "stop": 58.5247,
+   "pnl": -3.02,
+   "risk_usd": 61.89608871164172,
+   "gate": "VETO",
+   "exit_reason": "time"
+  },
+  {
+   "sleeve": "F",
+   "date": "2026-09-14",
+   "symbol": "BNY",
+   "side": "BUY",
+   "qty": 29,
+   "entry": 157.16,
+   "exit": 157.765,
+   "stop": 155.0743,
+   "pnl": 13.73,
+   "risk_usd": 60.48590644692271,
+   "gate": "VETO",
+   "exit_reason": "time"
+  },
+  {
+   "sleeve": "F",
+   "date": "2026-09-18",
+   "symbol": "QCOM",
+   "side": "BUY",
+   "qty": 10,
+   "entry": 177.895,
+   "exit": 177.575,
+   "stop": 172.1591,
+   "pnl": -5.89,
+   "risk_usd": 57.359285115595924,
+   "gate": "VETO",
+   "exit_reason": "time"
+  },
+  {
+   "sleeve": "F",
+   "date": "2026-09-22",
+   "symbol": "GOOGL",
+   "side": "BUY",
+   "qty": 39,
+   "entry": 350.875,
+   "exit": 352.365,
+   "stop": 344.5705,
+   "pnl": 50.64,
+   "risk_usd": 245.87473962988378,
+   "gate": "VETO",
+   "exit_reason": "time"
+  },
+  {
+   "sleeve": "F",
+   "date": "2026-10-06",
+   "symbol": "TMO",
+   "side": "BUY",
+   "qty": 5,
+   "entry": 660.22,
+   "exit": 657.11,
+   "stop": 647.8376,
+   "pnl": -18.85,
+   "risk_usd": 61.91173277169639,
+   "gate": "VETO",
+   "exit_reason": "time"
+  },
+  {
+   "sleeve": "F",
+   "date": "2026-10-06",
+   "symbol": "DHR",
+   "side": "BUY",
+   "qty": 13,
+   "entry": 216.28,
+   "exit": 215.4,
+   "stop": 211.6657,
+   "pnl": -14.54,
+   "risk_usd": 59.98572872645346,
+   "gate": "VETO",
+   "exit_reason": "time"
+  },
+  {
+   "sleeve": "F",
+   "date": "2026-10-08",
+   "symbol": "TSM",
+   "side": "BUY",
+   "qty": 31,
+   "entry": 458.17,
+   "exit": 455.63,
+   "stop": 450.2931,
+   "pnl": -86.39,
+   "risk_usd": 244.18464167582732,
+   "gate": "VETO",
+   "exit_reason": "time"
+  }
+ ],
+ "decision": {
+  "arm_f": false,
+  "f_weight_v16": 0.0
+ }
+}
