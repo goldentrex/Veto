@@ -136,6 +136,14 @@ def install(directory: Path, pin: str, observed_at: float, triple: dict) -> bool
     tmp = directory / "snapshot.json.tmp"
     tmp.write_text(json.dumps(meta))
     tmp.replace(meta_path)
+    equity = float(triple["sim_trade_cash_info"]["data"]["total_asset"])
+    hist = directory / "history.jsonl"
+    point = json.dumps({"ts": datetime.fromtimestamp(observed_at, timezone.utc).isoformat(timespec="seconds"),
+                        "equity": equity}, separators=(",", ":"))
+    existing = hist.read_text().splitlines() if hist.exists() else []
+    if not existing or json.loads(existing[-1]).get("ts") != json.loads(point)["ts"]:
+        with hist.open("a") as fh:
+            fh.write(point + "\n")
     return True
 
 
