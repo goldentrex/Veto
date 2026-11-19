@@ -38,7 +38,7 @@ for every number; your prose judgment may only **veto or downsize** a candidate,
 ### Cycle steps
 1. Read `config/universe.yaml`, `config/policy.yaml`, and the regime from the Desk Chief.
 2. Run the deterministic sleeves for the current phase:
-   - **A (ORB):** `scripts/veto/sleeve_orb.py` — RVOL≥1.5 top-4, opening-range breakout,
+   - **A (ORB):** `scripts/veto/sleeve_orb.py` — RVOL≥rvol_min (policy v1.5: 1.2) top-4, opening-range breakout,
      stop = max(0.10×ATR14, |price−OR.mid|), 15-min OR fallback when resting stops unsupported.
    - **B (index momentum):** `sleeve_index_momentum.py` — noise band, long above / short below /
      flat inside, vol-target 0.5% (cap 35%).

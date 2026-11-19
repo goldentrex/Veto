@@ -54,6 +54,9 @@ groups:
   spdr_sectors: ["XLK", "XLF", "XLE", "XLV", "XLY", "XLI", "XLC"]  # sector RS ranking (subset of 11)
   # K2 (v1.3): sleeve A preclear arms from this list; S&P 100 (Wikipedia 2026-09-21, GOOG dropped,
   # BRK.B kept as BRK-B for Yahoo) + TSM. Price >= $10 and mktcap >= $5B floors still apply per name.
+  # K3 (v1.5, user-authorized 2026-11-19): +71 liquid $5B+ large-caps (101->172) to widen the
+  # candidate pool; every name validated on live yfinance (price>=$10, mktcap>=$5B). top_n=4 and
+  # R1-R20 unchanged, so entries stay bounded to the 4 highest-RVOL gate-clean breakouts.
   orb_wide: ["AAPL", "ABBV", "ABT", "ACN", "ADBE", "AMAT", "AMD", "AMGN", "AMT", "AMZN",
              "ANET", "AVGO", "AXP", "BA", "BAC", "BKNG", "BLK", "BMY", "BNY", "BRK.B",
              "C", "CAT", "CMCSA", "COF", "COP", "COST", "CRM", "CSCO", "CVS", "CVX",
@@ -63,7 +66,14 @@ groups:
              "MDT", "META", "MMM", "MO", "MRK", "MS", "MSFT", "MU", "NEE", "NFLX",
              "NOW", "NVDA", "ORCL", "PANW", "PEP", "PFE", "PG", "PLTR", "PM", "QCOM",
              "RTX", "SBUX", "SCHW", "SNDK", "SO", "T", "TMO", "TMUS", "TSLA", "TXN",
-             "UBER", "UNH", "UNP", "UPS", "USB", "V", "VZ", "WFC", "WMT", "XOM", "TSM"]
+             "UBER", "UNH", "UNP", "UPS", "USB", "V", "VZ", "WFC", "WMT", "XOM", "TSM",
+             "CRWD", "ZS", "DDOG", "NET", "SNOW", "MDB", "TEAM", "WDAY", "FTNT", "SHOP",
+             "APP", "RBLX", "COIN", "HOOD", "PYPL", "KLAC", "ASML", "SNPS", "CDNS", "MRVL",
+             "NXPI", "ON", "MCHP", "MPWR", "ARM", "SMCI", "KKR", "BX", "APO", "IBKR",
+             "PGR", "TRV", "CB", "MET", "PRU", "AIG", "VRTX", "REGN", "BIIB", "ELV",
+             "CI", "HCA", "DXCM", "ALGN", "BSX", "EW", "NKE", "LULU", "TGT", "TJX",
+             "ROST", "DG", "MAR", "HLT", "RCL", "CCL", "DAL", "UAL", "HON", "ETN",
+             "ITW", "EOG", "DVN", "FANG", "OXY", "VLO", "MPC", "PSX", "SLB", "FCX", "NEM"]
   etf_rs: ["SPY", "QQQ", "IWM", "XLK", "XLF", "XLE", "XLV", "XLY", "XLP", "XLI",
            "XLU", "XLB", "XLC", "XLRE", "TLT", "GLD"]   # sleeve E (K1)
 

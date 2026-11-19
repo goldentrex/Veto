@@ -93,10 +93,20 @@ def test_candidates_are_conditional_at_provisional_or_high(policy):
 
 
 def test_low_rvol_or_lockdown_gives_no_candidate(policy):
-    m = market({"NVDA": frame([(100, 101, 99.9, 100.9, 1200.0)])}, et("2026-11-17T09:36"))
+    m = market({"NVDA": frame([(100, 101, 99.9, 100.9, 1100.0)])}, et("2026-11-17T09:36"))
     assert vp.candidates(m, policy) == []
     m = market({"NVDA": frame([BULL_FIRST])}, et("2026-11-17T09:36"), regime="LOCKDOWN")
     assert vp.candidates(m, policy) == []
+
+
+def test_rvol_threshold_is_policy_floor(policy):
+    # v1.5: rvol_min 1.2. Baseline first-bar volume is 1000, so 1199 -> RVOL 1.199 (below),
+    # 1200 -> RVOL 1.2 (at the floor, arms). Pins the lowered threshold without touching gates.
+    below = market({"NVDA": frame([(100, 101, 99.9, 100.9, 1199.0)])}, et("2026-11-17T09:36"))
+    assert vp.candidates(below, policy) == []
+    at = market({"NVDA": frame([(100, 101, 99.9, 100.9, 1200.0)])}, et("2026-11-17T09:36"))
+    cands = vp.candidates(at, policy)
+    assert len(cands) == 1 and cands[0]["meta"]["rvol"] == 1.2
 
 
 def test_gate_veto_arms_as_vetoed(policy):

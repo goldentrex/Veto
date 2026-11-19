@@ -102,7 +102,7 @@ def candidates(market, policy):
             continue
         first = t.iloc[0]
         rv = indicators.rvol(float(first["volume"]), U.avg_first5_volume(df, cfg.get("rvol_baseline_days", 14)))
-        if rv is None or rv < cfg.get("rvol_min", 1.5):
+        if rv is None or rv < cfg.get("rvol_min", 1.2):
             continue
         ddf = (market.get("daily") or {}).get(code)
         atr14 = indicators.atr(ddf, cfg.get("atr_period", 14)) if ddf is not None and len(ddf) >= 2 else None

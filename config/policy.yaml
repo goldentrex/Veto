@@ -1,10 +1,14 @@
-# VETO policy — version v1.4
+# VETO policy — version v1.5
 # Every threshold from WINNING_PLAN.md sections 3.2-3.4. Deterministic gate reads this file.
 # Code computes; LLMs judge. Judgment may only veto/downsize, never upsize.
 # Ships with trading_enabled=false and stop_orders_supported=false (CONFIRMED: market+limit only).
 
-version: "v1.4"
+version: "v1.5"
 changelog:
+  - version: "v1.5"
+    date: "2026-11-19"
+    change: "Sleeve A frequency dial (user-authorized): rvol_min 1.5->1.2 and orb_wide universe widened 101->172 liquid $5B+ names (config/universe.yaml). Risk gates R1-R20, top_n=4, max_concurrent=4, direction/regime posture, committee review, sizing and all notional/risk caps UNCHANGED. Pre-registered addendum docs/protocol-addendum-K3-rvol-universe.md."
+    reason: "Two live sessions produced zero A entries: the audit found RVOL>=1.5 dropped 851/1010 name-days. Real-candle replay (last 10 sessions, current universe): direction-allowed name-days passing >=1.5 = 58 vs >=1.2 = 99 (+71%); the 4 marginal-band (1.2<=RVOL<1.5) breakouts that triggered were ALL gate-APPROVE (JPM/BKNG/AMAT/CRM shorts). Lower threshold + wider candidate pool raises the chance the top-4-by-RVOL are genuine breakouts; the gate and top_n still bound risk to <=4 concurrent good trades. No parameter tuned on a test window; this is a frequency/eligibility change, not a re-weight."
   - version: "v1.4"
     date: "2026-11-17"
     change: "Desk v2 (prompt 05): analyst split into veto-chart-analyst / veto-flow-analyst with disjoint tool sets; code combination rule in scripts/veto/committee.py (thresholds below); risk_tier switch (default conservative = v1.3 numbers) with earn-the-size stepping; red-team challenger (logging only); scorecards and lessons. Sleeve weights, R1-R20 structure and all v1.3 limits unchanged at the conservative tier."
@@ -251,7 +255,7 @@ sleeves:
     enabled: true
     weight: 0.5                 # v1.3 K2: wide-universe OOS day-clustered t 0.854 (8 days), trade t 1.376 n=15
     intraday: true
-    rvol_min: 1.5
+    rvol_min: 1.2               # v1.5: 1.5->1.2 (user-authorized frequency dial; gates/top_n unchanged)
     rvol_baseline_days: 14
     top_n: 4
     opening_range_minutes: 5    # 15 when stop_orders_supported=false (see fallback)

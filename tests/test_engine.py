@@ -138,7 +138,7 @@ def test_orb_breakout_long():
     assert pr["side"] == "BUY" and pr["sleeve"] == "A"
     assert pr["stop_price"] < pr["price"]
     assert pr["qty"] > 0
-    assert pr["meta"]["rvol"] >= 1.5
+    assert pr["meta"]["rvol"] >= 1.2
     assert pr["symbol"] == "US.NVDA"
 
 
@@ -193,10 +193,11 @@ def test_weight_half_halves_qty():
     assert U.weighted_qty(7, {"weight": 1.0}) == 7
 
 
-def test_policy_v14_weights():
+def test_policy_v15_weights():
     s = POLICY["sleeves"]
-    assert POLICY["version"] == "v1.4"
+    assert POLICY["version"] == "v1.5"
     assert (s["A"]["weight"], s["B"]["weight"], s["C"]["weight"], s["D"]["weight"], s["E"]["weight"]) == (0.5, 0.0, 0.5, 1.0, 1.0)
+    assert s["A"]["rvol_min"] == 1.2 and s["A"]["top_n"] == 4 and s["A"]["max_concurrent"] == 4
 
 
 def test_swing_phase_loads_vix(tmp_path, monkeypatch):

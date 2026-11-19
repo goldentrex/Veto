@@ -858,7 +858,7 @@
  },
  "metadata": {
   "project": "veto",
-  "policy_version": "v1.4",
+  "policy_version": "v1.5",
   "source_commit": "6cd529d",
   "autonomy_stage": "2",
   "deployment_status": "MANUAL_STAGE1"
