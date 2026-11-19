@@ -361,7 +361,7 @@ def test_all_20_rules_listed(policy):
 
 def test_print_config(policy):
     cfg = rg.print_config(policy)
-    assert cfg["policy_version"] == "v1.5"
+    assert cfg["policy_version"] == "v1.6"
     assert cfg["competition_id"] == "COMP123"
     assert cfg["stop_orders_supported"] is False
     assert len(cfg["rules"]) == 20
@@ -390,4 +390,4 @@ def test_main_exit_nonzero_when_veto(policy, tmp_path, capsys):
 def test_main_print_config(capsys):
     code = rg.main(["--print-config"])
     out = json.loads(capsys.readouterr().out)
-    assert code == 0 and out["policy_version"] == "v1.5"
+    assert code == 0 and out["policy_version"] == "v1.6"

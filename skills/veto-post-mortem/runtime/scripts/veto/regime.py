@@ -32,6 +32,9 @@ def determine_posture(inp: dict, policy: dict) -> str:
 
     if qqq is None or e20 is None:
         return "LOCKDOWN"   # missing evidence -> most defensive (fail-closed)
+    force = cfg.get("force_posture")
+    if force in ("FULL", "CAUTIOUS", "DEFENSE"):
+        return force        # competition-window overlay; the circuit breakers above still apply
     if qqq < e20:
         return "DEFENSE"
 

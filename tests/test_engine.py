@@ -193,11 +193,34 @@ def test_weight_half_halves_qty():
     assert U.weighted_qty(7, {"weight": 1.0}) == 7
 
 
-def test_policy_v15_weights():
+def test_policy_v16_weights():
     s = POLICY["sleeves"]
-    assert POLICY["version"] == "v1.5"
+    assert POLICY["version"] == "v1.6"
     assert (s["A"]["weight"], s["B"]["weight"], s["C"]["weight"], s["D"]["weight"], s["E"]["weight"]) == (0.5, 0.0, 0.5, 1.0, 1.0)
     assert s["A"]["rvol_min"] == 1.2 and s["A"]["top_n"] == 4 and s["A"]["max_concurrent"] == 4
+    assert POLICY["regime"]["force_posture"] == "FULL"
+
+
+def test_force_posture_overrides_gating_but_not_circuit_breakers():
+    from veto import regime
+    pol = {"regime": {"force_posture": "FULL",
+                      "postures": {"LOCKDOWN": {"conditions": {"any_of": {"vix_above": 30.0, "vix_day_change_pct_min": 25.0}}},
+                                   "FULL": {"conditions": {"breadth_min_pct": 55.0, "vix_max": 20.0}}}}}
+    weak = {"qqq_close": 98.0, "qqq_ema10": 99.0, "qqq_ema20": 100.0, "breadth_pct": 30.0, "vix": 22.0}
+    assert regime.determine_posture(weak, pol) == "FULL"          # would be DEFENSE/CAUTIOUS without overlay
+    assert regime.determine_posture({**weak, "daily_loss_stop_hit": True}, pol) == "LOCKDOWN"   # R10 still fires
+    assert regime.determine_posture({**weak, "vix": 35.0}, pol) == "LOCKDOWN"                   # VIX>30 still fires
+    assert regime.determine_posture({**weak, "vix_day_change_pct": 30.0}, pol) == "LOCKDOWN"    # VIX spike still fires
+    assert regime.determine_posture({"breadth_pct": 30.0}, pol) == "LOCKDOWN"                   # missing-data fail-closed
+    no_force = {"regime": {"postures": pol["regime"]["postures"]}}
+    assert regime.determine_posture(weak, no_force) == "DEFENSE"  # overlay off -> normal gating
+
+
+def test_backtest_policy_strips_force_posture():
+    import sys
+    sys.path.insert(0, str(ROOT / "backtest"))
+    import run as bt
+    assert "force_posture" not in bt.backtest_policy().get("regime", {})
 
 
 def test_swing_phase_loads_vix(tmp_path, monkeypatch):

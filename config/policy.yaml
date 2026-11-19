@@ -1,10 +1,14 @@
-# VETO policy — version v1.5
+# VETO policy — version v1.6
 # Every threshold from WINNING_PLAN.md sections 3.2-3.4. Deterministic gate reads this file.
 # Code computes; LLMs judge. Judgment may only veto/downsize, never upsize.
 # Ships with trading_enabled=false and stop_orders_supported=false (CONFIRMED: market+limit only).
 
-version: "v1.5"
+version: "v1.6"
 changelog:
+  - version: "v1.6"
+    date: "2026-11-19"
+    change: "Competition-window risk-on overlay (user-authorized): regime.force_posture=FULL. Bypasses the breadth/trend/VIX-normal gating that held the desk in CAUTIOUS (which blocks sleeve C, the main engine), so all sleeves run at full posture for the Nov 17-27 trading window. The four circuit breakers are UNCHANGED and still force LOCKDOWN: R10 daily-loss stop, VIX>30, VIX day-change>=25%, and missing-data fail-closed. All per-order gates R1-R20, sizing, notional/risk caps, top_n=4, max_concurrent=4 and sleeve weights (A 0.5, B 0, C 0.5, D 1, E 1) UNCHANGED. Frozen backtests strip force_posture (backtest/run.py) so baselines are unaffected."
+    reason: "User goal: maximize the defensible competition number before the Nov 30 23:59 SGT submission. CAUTIOUS suppressed sleeve C and halved A; with only six sessions left (Nov 19,20,23,24,25,27 half) the desk should participate fully in normal markets. This is a deliberate, documented posture choice for the paper competition, not a gate loosening: catastrophic guards and per-trade risk gates remain. Swing sleeves still force-flat by Nov 25 15:45 ET and the half-day Nov 27 12:45 ET per calendar."
   - version: "v1.5"
     date: "2026-11-19"
     change: "Sleeve A frequency dial (user-authorized): rvol_min 1.5->1.2 and orb_wide universe widened 101->172 liquid $5B+ names (config/universe.yaml). Risk gates R1-R20, top_n=4, max_concurrent=4, direction/regime posture, committee review, sizing and all notional/risk caps UNCHANGED. Pre-registered addendum docs/protocol-addendum-K3-rvol-universe.md."
@@ -208,6 +212,10 @@ regime:
   ema_slow: 20
   breadth_ema: 20
   vix_symbol: "VIX"          # via yfinance ^VIX or Moomoo index; UNCONFIRMED live source
+  # v1.6 competition-window overlay: force this posture unless a circuit breaker fires
+  # (R10 daily-loss stop, VIX>30, VIX day-change>=25%, missing-data fail-closed still LOCKDOWN).
+  # Set to null to restore normal breadth/trend gating. Stripped from frozen backtests.
+  force_posture: "FULL"
   postures:
     FULL:
       risk_multiplier: 1.0

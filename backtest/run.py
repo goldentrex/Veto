@@ -47,6 +47,7 @@ def backtest_policy():
     p["accounts"]["practice_id"] = "PRAC_BT"
     p["trading_enabled"] = True
     p["stop_orders_supported"] = POLICY.get("stop_orders_supported", False)   # test what live will trade
+    p.get("regime", {}).pop("force_posture", None)   # live competition overlay must not shift frozen baselines
     for k in ("A", "B", "C"):
         p["sleeves"][k]["weight"] = 1.0   # evaluate every sleeve; live weights are an output of this run
     return p
