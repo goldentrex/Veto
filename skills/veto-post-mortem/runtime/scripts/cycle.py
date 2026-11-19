@@ -550,22 +550,23 @@ def run_phase(args):
     elif phase == "preclear":
         leaders = U.stock_codes(universe)
         wide = universe.get("groups", {}).get("orb_wide") or leaders
+        probation = [str(r["symbol"]).upper() for r in universe.get("ipo_probation") or []]
         regime_syms = list(dict.fromkeys(leaders + ["SPY", "QQQ", "VIX"]))
-        syms = list(dict.fromkeys(wide + regime_syms))
+        syms = list(dict.fromkeys(wide + probation + regime_syms))
         market = load_market(syms, policy, want_intraday=True, want_daily=True, moomoo_dir=args.moomoo_dir, now=dt, quotes_file=getattr(args, "quotes", None))
         market.update({"universe": universe, "universe_meta": umeta, "state": state})
         # regime stays on the pre-adoption symbol set so adding ORB candidates cannot move breadth
         state["regime"] = compute_regime({s: market["daily"][s] for s in regime_syms if s in market["daily"]},
                                          umeta, policy, state)
         market["state"] = state
-        market["orb_candidates"] = wide
+        market["orb_candidates"] = list(dict.fromkeys(wide + probation))
         proposals += vpre.candidates(market, policy)
         reporting = reporting_symbols(cal, policy, et_date, getattr(args, "reporting", None))
         if reporting:
             market["event_candidates"] = event_candidates(market, policy, reporting)
             proposals += sleeve_event.generate(market, policy)
     elif phase in ("orb", "monitor"):
-        syms = U.stock_codes(universe) + policy["sleeves"]["B"]["symbols"] + ["QQQ", "VIX"]
+        syms = U.stock_codes(universe) + policy["sleeves"]["B"]["symbols"] + ["QQQ", "VIX"] + pc_watch
         syms = list(dict.fromkeys(syms))
         market = load_market(syms, policy, want_intraday=True, want_daily=True, moomoo_dir=args.moomoo_dir, now=dt, quotes_file=getattr(args, "quotes", None))
         market.update({"universe": universe, "universe_meta": umeta, "state": state})

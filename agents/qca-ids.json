@@ -1,10 +1,10 @@
 {
- "note": "Released content d8ba4e7e549a5b1f (commit 8c9f684, informational) via scripts/qca_release.py --apply on 2026-11-18; only the autopilot schedule is cron; all others manual; stage 2 active: autopilot cron live, gate-clean orders auto-submit.",
+ "note": "Released content 6f4e80507e281046 (commit 6cd529d, informational) via scripts/qca_release.py --apply on 2026-11-19; only the autopilot schedule is cron; all others manual; stage 2 active: autopilot cron live, gate-clean orders auto-submit.",
  "deployment_status": "RELEASED_AUTO_STAGE2",
  "deployed_source_file": {
-  "id": "file_00vw4olfz4kjkyrd2fds",
-  "commit": "8c9f684",
-  "content_hash": "d8ba4e7e549a5b1ffd39b112e2cebc4449d7dc24b094d3fa354f615878071436",
+  "id": "file_00vxha53bsxkwkouenkz",
+  "commit": "6cd529d",
+  "content_hash": "6f4e80507e281046558189fd6e23c1184008eff6d014b00c3327826408e28b06",
   "policy_version": "v1.4"
  },
  "identity_id": "idn_64deb1b25f2db2d259417839",
@@ -15,18 +15,18 @@
   "static_bearer_vault_id": "vault_00vuhawvp3b41vgl2kvh"
  },
  "source_file": {
-  "id": "file_00vw4olfz4kjkyrd2fds",
-  "name": "veto-src-d8ba4e7e549a5b1f.b64.txt",
-  "commit": "8c9f684",
-  "content_hash": "d8ba4e7e549a5b1ffd39b112e2cebc4449d7dc24b094d3fa354f615878071436"
+  "id": "file_00vxha53bsxkwkouenkz",
+  "name": "veto-src-6f4e80507e281046.b64.txt",
+  "commit": "6cd529d",
+  "content_hash": "6f4e80507e281046558189fd6e23c1184008eff6d014b00c3327826408e28b06"
  },
  "skills": {
-  "veto-order-guard": "skill_00vw4okh337k084xzln3",
-  "veto-post-mortem": "skill_00vw4oktzkbuofjtijj5",
+  "veto-order-guard": "skill_00vxha48bjcao54va9si",
+  "veto-post-mortem": "skill_00vxha4m1y3nkmr1n0gl",
   "veto-red-team-checklist": "skill_00vuyliw2ifb4pbpvfyq",
-  "veto-regime-radar": "skill_00vw4oio367swjlkmufa",
+  "veto-regime-radar": "skill_00vxha2oyr11c7exit13",
   "veto-risk-gate": "skill_00vuylj673fgg0333hyi",
-  "veto-signal-engine": "skill_00vw4oj2q4jy89p0tukk"
+  "veto-signal-engine": "skill_00vxha3e7rqww0dlaefs"
  },
  "templates": {
   "veto-analyst": "tmpl_a884aef298c140baf9a1c491",

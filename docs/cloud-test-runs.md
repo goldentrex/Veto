@@ -294,3 +294,12 @@ Projection from measured analogues only (runs/cloud/ledger.jsonl):
 
 - Cumulative measured test credits: 155.72. Only the autopilot schedule is cron (stage 2); all others manual; trading_enabled true; release-test always_ask confirmations denied.
 - Lesson visibility: PASS (sandbox sha256 vs released state/lessons.md, content 5d3c36fd01355655).
+
+## Release 6f4e80507e281046 (commit 6cd529d, informational; scripts/qca_release.py --apply, 2026-11-19T03:28:04+00:00)
+
+| label | status | duration | credits | denied asks |
+|---|---|---|---|---|
+| release-lesson-visibility | idle | 22.8 s | 0.99 | 0 |
+
+- Cumulative measured test credits: 156.71. Only the autopilot schedule is cron (stage 2); all others manual; trading_enabled true; release-test always_ask confirmations denied.
+- Lesson visibility: PASS (sandbox sha256 vs released state/lessons.md, content 6f4e80507e281046).

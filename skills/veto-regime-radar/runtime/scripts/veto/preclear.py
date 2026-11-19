@@ -94,6 +94,8 @@ def candidates(market, policy):
     beyond = float(cfg.get("entry_limit_beyond_pct", 0.1)) / 100.0
     scored = []
     for code in market.get("orb_candidates") or U.stock_codes(market.get("universe", {})):
+        if not U.probation_eligible(code, market, cfg.get("rvol_baseline_days", 14)):
+            continue
         df = (market.get("intraday") or {}).get(code)
         t = U.today_session(df)
         if len(t) < 1:

@@ -39,6 +39,8 @@ def generate(market: dict, policy: dict) -> list:
 
     scored = []
     for code in candidates:
+        if not U.probation_eligible(code, market, cfg.get("rvol_baseline_days", 14)):
+            continue
         df = intraday.get(code)
         t = U.today_session(df)
         if len(t) < 2:

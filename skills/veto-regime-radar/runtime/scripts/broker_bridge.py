@@ -151,6 +151,8 @@ def quote_symbols(phase, positions, now=None, root=None):
         if phase == "preclear":
             for code in universe.get("groups", {}).get("orb_wide", []):
                 add(code)
+            for item in universe.get("ipo_probation", []) or []:
+                add(item["symbol"])
         for sleeve in policy.get("sleeves", {}).values():
             for code in sleeve.get("symbols", []):
                 add(code)

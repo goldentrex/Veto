@@ -67,6 +67,14 @@ groups:
   etf_rs: ["SPY", "QQQ", "IWM", "XLK", "XLF", "XLE", "XLV", "XLY", "XLP", "XLI",
            "XLU", "XLB", "XLC", "XLRE", "TLT", "GLD"]   # sleeve E (K1)
 
+# IPO probation: fetched/reviewed like orb_wide, but armable only after min_history_days
+# COMPLETED daily sessions exist and the RVOL baseline has rvol_baseline_days prior first-bar
+# volumes (sleeve_util.probation_eligible, fail-closed on missing data). No manual promotion:
+# eligibility turns on by itself once the history is there. Keep names out of leaders/etfs so
+# regime breadth is never moved by a probation name.
+ipo_probation:
+  - {symbol: "ANT", sector: "technology", asset_class: "stock", min_history_days: 15}  # ~3 weeks; first armable on trading day 16
+
 # Symbols explicitly forbidden (belt-and-braces; gate R1 also enforces US-only / no crypto/futures)
 forbidden_prefixes: ["CC.", "HK.", "SH.", "SZ.", "JP."]
 forbidden_asset_classes: ["crypto", "future", "option"]

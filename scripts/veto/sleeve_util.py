@@ -51,6 +51,21 @@ def avg_first5_volume(df: pd.DataFrame, days: int = 14, exclude_today=True):
     return float(sum(vals) / len(vals)) if vals else None
 
 
+def probation_eligible(code: str, market: dict, baseline_days: int = 14) -> bool:
+    """IPO probation names need min_history_days completed daily sessions plus a full
+    prior-session RVOL baseline; avg_first5_volume alone would average a 1-2 day history."""
+    rows = (market.get("universe") or {}).get("ipo_probation") or []
+    row = next((r for r in rows if str(r.get("symbol", "")).upper() == str(code).upper()), None)
+    if row is None:
+        return True
+    ddf = (market.get("daily") or {}).get(code)
+    if ddf is None or len(ddf) < int(row.get("min_history_days", 15)):
+        return False
+    vols = first_bar_volume_by_day((market.get("intraday") or {}).get(code))
+    prior = [v for _, v in vols[:-1] if v and v > 0]
+    return len(prior) >= int(baseline_days)
+
+
 def price_at_time(df: pd.DataFrame, hhmm: str):
     """Last close at or before hhmm on the latest session (for sleeve B noise band)."""
     t = today_session(df)
