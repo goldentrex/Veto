@@ -171,9 +171,9 @@ npx remotion still src/index.ts SubmissionDemo out/stills/s4-cockpit.png --frame
 - [ ] "What worked / failed / why" included (F rejection).
 - [ ] One-command render; version-controlled; deck stills exported.
 
-## 13. Open decisions (confirm before building)
-- Duration: 120 s vs 90 s vs 60 s?
-- Voiceover: text-only, TTS, or human VO?
-- Music: yes/no, style?
-- 4K master + 9:16 vertical cutdown needed?
-- Language: English only, or bilingual EN/中文 captions?
+## 13. Locked decisions (confirmed by user)
+- **Duration:** ~120 s main video (full arc). Optional 60 s cutdown later if needed.
+- **Audio:** text-driven (burned-in English captions + kinetic type) with subtle ducked music; **no voiceover** for v1. A VO track slot may be added later if desired.
+- **Captions:** English only.
+- **Resolution:** 1920×1080 30 fps H.264 primary; 4K master and 9:16 vertical are optional extras (not required for submission).
+- Build approach: code-first Remotion, implemented in a later pass per the §11 milestones.
