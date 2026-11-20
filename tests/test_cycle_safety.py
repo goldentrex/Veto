@@ -113,7 +113,95 @@ def test_snapshot_is_rechecked_after_slow_market_load(tmp_path, monkeypatch):
     result = cycle.run_phase(args)
     assert checks == [start.timestamp(), start.timestamp() + 61]
     assert result["broker_snapshot"]["status"] == "HOLD" and result["n_may_send"] == 0
+    assert result["action"] == "HOLD"
     assert any(row["kind"] == "SNAPSHOT" for row in ledger.read(path=ledger.runs_dir("2026-11-18") / "notifications.jsonl"))
+
+
+def test_market_preparation_is_order_free_and_reused_without_network(tmp_path, monkeypatch):
+    import shutil
+    start = datetime.fromisoformat("2026-11-18T10:00:00-05:00")
+    shutil.copytree(cycle.ROOT / "config", tmp_path / "config")
+    monkeypatch.setattr(cycle, "ROOT", tmp_path)
+    monkeypatch.setattr(ledger, "ROOT", tmp_path)
+    monkeypatch.setattr(cycle, "_now", lambda args: start)
+    monkeypatch.setattr(cycle, "compute_regime", lambda *a: "FULL")
+    monkeypatch.setattr(cycle.sleeve_index_momentum, "generate", lambda *a: [])
+    monkeypatch.setattr(cycle, "mark_books", lambda *a, **kw: {})
+    frame = pd.DataFrame({"open": [100.], "high": [101.], "low": [99.], "close": [100.], "volume": [1000.]},
+                         index=pd.DatetimeIndex([start - pd.Timedelta(minutes=5)]).tz_convert(cycle.vcal.ET))
+    def load(symbols, policy, **kwargs):
+        return {"daily": {s: frame.iloc[:0] for s in symbols}, "intraday": {s: frame for s in symbols},
+                "quotes": {s: {"price": 100., "quote_ts": start.timestamp() - 61} for s in symbols},
+                "sources": {"real": len(symbols), "synthetic": 0}}
+    monkeypatch.setattr(cycle, "load_market", load)
+    args = args_for("monitor", None)
+    args.offline = False
+    args.prepare_market = str(tmp_path / "market.json")
+    args.orders = str(tmp_path / "orders.json")
+    result = cycle.run_phase(args)
+    assert result["action"] == "MARKET_PREPARED"
+    assert not (tmp_path / "runs").exists()
+    assert not (tmp_path / "orders.json").exists()
+    assert not (tmp_path / "state" / "reconcile.json").exists()
+    prepared = json.loads((tmp_path / "market.json").read_text())
+    loaded = cycle.load_prepared_market(prepared, ["SPY"], active_policy(), now=start)
+    pd.testing.assert_frame_equal(loaded["intraday"]["SPY"], frame, check_dtype=False)
+    assert loaded["quotes"]["SPY"]["quote_ts"] == start.timestamp() - 61
+    prepared["quotes"]["SPY"]["market_cap"] = 3e12
+    quotes_file = tmp_path / "quotes.json"
+    quotes_file.write_text(json.dumps({"ret_code": 0, "data": {"quote_list": [
+        {"code": "US.SPY", "last_price": 101., "data_time": (start.timestamp() - 1) * 1000}]}}))
+    refreshed = cycle.load_prepared_market(prepared, ["SPY"], active_policy(), now=start,
+                                            quotes_file=str(quotes_file))
+    assert refreshed["quotes"]["SPY"] == {"price": 101., "quote_ts": start.timestamp() - 1,
+                                          "quote_source": "moomoo_quote", "market_cap": 3e12}
+    monkeypatch.setattr(cycle, "load_market", lambda *a, **k: pytest.fail("prepared phase performed network loading"))
+    args.prepare_market = None
+    args.prepared_market = str(tmp_path / "market.json")
+    assert cycle.run_phase(args)["action"] == "NO_ACTION"
+    for field, value in (("prepared_at", start.timestamp() - 121), ("prepared_at", start.timestamp() + 1),
+                         ("phase", "swing"), ("et_date", "2026-11-17"), ("policy_sha256", "wrong")):
+        broken = {**prepared, field: value}
+        (tmp_path / "market.json").write_text(json.dumps(broken))
+        with pytest.raises(ValueError, match="stale, future-dated or incompatible"):
+            cycle.run_phase(args)
+
+
+@pytest.mark.parametrize("reason,deferred", [("quote future-dated or stale", True), ("missing required stop", False)])
+def test_preclear_defers_only_freshness_failures_without_poisoning_state(tmp_path, monkeypatch, reason, deferred):
+    monkeypatch.setattr(ledger, "ROOT", tmp_path)
+    policy_file = tmp_path / "policy.yaml"
+    policy_file.write_text(yaml.safe_dump(active_policy()))
+    account = tmp_path / "account.json"
+    account.write_text(json.dumps(base_state()))
+    monkeypatch.setattr(cycle, "compute_regime", lambda *a: "FULL")
+    monkeypatch.setattr(cycle, "load_market", lambda *a, **k: {
+        "daily": {}, "intraday": {}, "quotes": {}, "sources": {"real": 1, "synthetic": 0}})
+    proposal = {**base_proposal(), "meta": {"conditional": True}}
+    monkeypatch.setattr(cycle.vpre, "candidates", lambda *a: [proposal])
+    monkeypatch.setattr(cycle.shadow, "shadow_append", lambda *a, **k: None)
+    monkeypatch.setattr(risk_gate, "evaluate", lambda p, s, pol: {
+        "proposal_id": p["proposal_id"], "symbol": p["symbol"], "side": p["side"],
+        "verdict": "VETO", "dominant_action": "HOLD", "original_qty": p["qty"], "adjusted_qty": 0,
+        "may_send": False, "no_send_reason": "verdict=VETO (HOLD)", "is_entry": True,
+        "rules": [{"rule": "R15", "passed": False, "reason": reason}]})
+    args = args_for("preclear", "2026-11-18T09:40:00-05:00", account, policy_file)
+    result = cycle.run_phase(args)
+    path = cycle.vpre.path_for(tmp_path, "2026-11-18")
+    if deferred:
+        assert result["action"] == "HOLD" and result["preclear_deferred"]
+        assert not path.exists()
+        monkeypatch.setattr(risk_gate, "evaluate", lambda p, s, pol: {
+            "proposal_id": p["proposal_id"], "symbol": p["symbol"], "side": p["side"],
+            "verdict": "APPROVE", "dominant_action": "PASS", "original_qty": p["qty"],
+            "adjusted_qty": p["qty"], "may_send": True, "no_send_reason": None, "is_entry": True, "rules": []})
+        cycle.run_phase(args)
+        assert cycle.vpre.load(path)["intents"][0]["status"] == cycle.vpre.ARMED
+    else:
+        assert cycle.vpre.load(path)["intents"][0]["status"] == cycle.vpre.VETOED
+        original = path.read_bytes()
+        cycle.run_phase(args)
+        assert path.read_bytes() == original
 
 
 def test_market_inputs_exclude_future_and_uncompleted_bars(monkeypatch):

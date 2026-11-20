@@ -64,7 +64,10 @@ def due_phases(now_et, cal, done):
             entry = {"flatten_scope": "all"} if slots["half_day"] else None
             due.append(("flatten", "flatten", entry))
     else:
+        orb_expiry = _min((qp.POLICY.get("preclear") or {}).get("expiry_et", "10:15"))
         for key in ("premarket", "preclear", "orb", "swing"):
+            if key in ("preclear", "orb") and now >= orb_expiry:
+                continue
             if now >= slots["once"][key] and key not in done:
                 due.append((key, key, None))
         elapsed = [m for m in slots["monitor"] if m <= now]

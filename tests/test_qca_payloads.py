@@ -177,6 +177,10 @@ def test_orb_and_stops_use_bounded_no_exploration_fast_path(built):
         assert msg.index("quote_stock_quote exactly once") < msg.index("record fetch_start")
         assert msg.index("--observed-at <fetch_start>") < msg.index("scripts/cycle.py --phase")
         assert "never ad-hoc universe parsing" in msg
+        phase = schedule["create"]["metadata"]["phase"]
+        preparation = f"scripts/cycle.py --prepare-market /tmp/{phase}-market.json --phase {phase}"
+        assert msg.index(preparation) < msg.index("quote_stock_quote exactly once")
+        assert f"--prepared-market /tmp/{phase}-market.json" in msg
 
 
 def test_jev_absent_until_url_and_vault_are_configured(monkeypatch):

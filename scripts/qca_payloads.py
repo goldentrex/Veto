@@ -167,7 +167,7 @@ def template(name: str) -> dict:
 
 def phase_prompt(phase: str, entry: dict | None = None) -> str:
     entry = entry or {}
-    pre, acct, extra = "", "", " --broker state/broker --quotes /tmp/quotes.json"
+    pre, acct, extra = "", "", f" --broker state/broker --quotes /tmp/quotes.json --prepared-market /tmp/{phase}-market.json"
     pin = str(POLICY.get("accounts", {}).get("competition_id"))
     broker = (
         f"Target only paper account {pin}; do not discover or substitute another account. "
@@ -175,6 +175,10 @@ def phase_prompt(phase: str, entry: dict | None = None) -> str:
         "to /tmp/quote-positions.json. This preliminary read is only for symbol discovery, not the snapshot. "
         f"Run `cd /data/workspace/veto && python3 scripts/broker_bridge.py symbols {phase} "
         "@/tmp/quote-positions.json`; use only its symbols field, never ad-hoc universe parsing. "
+        f"Before fetching live quotes or the broker snapshot, run `cd /data/workspace/veto && python3 "
+        f"scripts/cycle.py --prepare-market /tmp/{phase}-market.json --phase {phase} "
+        "--account-state state/account.json`. If preparation fails, report HOLD and stop; if it prints "
+        "NO_ACTION, stop. Historical loading must finish before live evidence is fetched. "
         "Call quote_stock_quote exactly once for those symbols and write the untouched raw response "
         "to /tmp/quotes.json. Immediately after that write, record fetch_start as the current Unix time "
         "and, in one tool round, call sim_trade_position_list, sim_trade_history_order_list (all pages), "

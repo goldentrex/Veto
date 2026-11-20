@@ -45,10 +45,13 @@ def test_regular_day_timeline(cal):
     assert keys(ap.due_phases(et(d, "16:15"), cal, done + ["swing", "flatten", "postmortem"])) == []
 
 
-def test_overdue_once_phases_stay_due_until_marked(cal):
+def test_overdue_once_phases_do_not_restart_expired_orb(cal):
     d = "2026-11-18"
+    assert keys(ap.due_phases(et(d, "10:14"), cal, [])) == \
+        ["stops", "premarket", "preclear", "orb", "monitor@10:00"]
+    assert keys(ap.due_phases(et(d, "10:15"), cal, [])) == ["stops", "premarket", "monitor@10:00"]
     due = ap.due_phases(et(d, "10:20"), cal, [])
-    assert keys(due) == ["stops", "premarket", "preclear", "orb", "monitor@10:00"]
+    assert keys(due) == ["stops", "premarket", "monitor@10:00"]
     due = ap.due_phases(et(d, "10:20"), cal, ["premarket", "preclear", "orb", "monitor@10:00"])
     assert keys(due) == ["stops"]
 
