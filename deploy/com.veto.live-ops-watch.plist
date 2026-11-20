@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.veto.live-ops-watch</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/opt/homebrew/bin/python3.11</string>
+    <string>/Users/victorgaya/Documents/Software_projects/Veto/scripts/live_ops_watch.py</string>
+    <string>--interval</string>
+    <string>120</string>
+  </array>
+  <key>WorkingDirectory</key>
+  <string>/Users/victorgaya/Documents/Software_projects/Veto</string>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <true/>
+  <key>ThrottleInterval</key>
+  <integer>30</integer>
+  <key>StandardOutPath</key>
+  <string>/Users/victorgaya/Documents/Software_projects/Veto/runs/live_ops_watch.stdout.log</string>
+  <key>StandardErrorPath</key>
+  <string>/Users/victorgaya/Documents/Software_projects/Veto/runs/live_ops_watch.stdout.log</string>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PATH</key>
+    <string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</string>
+  </dict>
+</dict>
+</plist>

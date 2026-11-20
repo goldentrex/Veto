@@ -818,12 +818,12 @@
  "skills": [
   {
    "type": "custom",
-   "skill_id": "skill_00w0sqw2wxxj57vw1e07",
+   "skill_id": "skill_00w2utyot5q0wm57nq12",
    "enabled": true
   },
   {
    "type": "custom",
-   "skill_id": "skill_00w0sqvp1hywwnl0kam6",
+   "skill_id": "skill_00w2uty85tam8dw1x6xh",
    "enabled": true
   }
  ],
@@ -833,7 +833,7 @@
   }
  },
  "files": {
-  "file_00w0sqy86sum8b9epxca": {
+  "file_00w2uu0wnfxtu0odafuz": {
    "enabled": true
   }
  },
@@ -843,7 +843,7 @@
  "metadata": {
   "project": "veto",
   "policy_version": "v1.6",
-  "source_commit": "8f7f59a",
+  "source_commit": "a5a5122",
   "autonomy_stage": "2",
   "deployment_status": "MANUAL_STAGE1"
  }

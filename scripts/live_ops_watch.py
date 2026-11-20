@@ -32,6 +32,7 @@ ET = ZoneInfo("America/New_York")
 MAX_SEEN_RUNS = 300
 EQUITY_ALERT_DELTA = 1.0
 POLLER_STALE_S = 900
+AUTOPILOT_SILENT_MIN = 15
 
 
 def load_relay_env():
@@ -78,6 +79,26 @@ def market_open_now() -> bool:
     return now.weekday() < 5 and (9, 30) <= (now.hour, now.minute) < (16, 0)
 
 
+def autopilot_silence(now: datetime, last_run_at: str | None) -> str | None:
+    """The 2026-11-20 incident: a cron trigger fired but the run died without a record,
+    and the scheduler never advanced again. Failed/skipped-run alerts cannot see a run
+    that was never created, so watch the trigger timestamp itself during the cron window."""
+    if now.astimezone(ET).weekday() >= 5 or not (9, 0) <= (now.astimezone(ET).hour, now.astimezone(ET).minute) < (16, 55):
+        return None
+    if not last_run_at:
+        return "no autopilot trigger timestamp during the cron window"
+    try:
+        last = datetime.fromisoformat(str(last_run_at).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    minutes = (now - last).total_seconds() / 60
+    if minutes > AUTOPILOT_SILENT_MIN:
+        return (f"autopilot scheduler silent: last trigger {int(minutes)} min ago during the cron "
+                "window — runs may be dying unrecorded; check Qoder credits, then pause/unpause "
+                "the autopilot schedule or trigger one manual run")
+    return None
+
+
 def order_key(o: dict) -> str:
     return str(o.get("order_id") or o.get("id") or json.dumps(o, sort_keys=True, default=str))
 
@@ -115,6 +136,18 @@ def sweep(state: dict) -> dict:
         state["api_fail_streak"] = streak
         if streak == 3:
             alert(state, "WATCH_API", f"schedule_runs read failing (http {st}) for 3 sweeps")
+
+    st, sch = api.call("GET", f"/api/v1/forward/schedules/{ids['schedules']['autopilot']}")
+    if st == 200:
+        d = sch.get("data", sch)
+        trig = d.get("trigger_policy") or {}
+        if d.get("status") == "active" and trig.get("type") == "cron":
+            reason = autopilot_silence(datetime.now(timezone.utc), trig.get("last_run_at"))
+            if reason and not state.get("autopilot_silent_alerted"):
+                if alert(state, "AUTOPILOT_SILENT", reason):
+                    state["autopilot_silent_alerted"] = True
+            elif not reason:
+                state["autopilot_silent_alerted"] = False
 
     try:
         orders = json.loads((BUNDLE / "orders.json").read_text())["data"]["orders"]
