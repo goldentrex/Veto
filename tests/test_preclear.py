@@ -453,3 +453,18 @@ def test_preclear_compatibility_rejects_synthetic_wrong_account_and_mode():
     shadow = {**doc, "account_id": "SHADOW_PLACEHOLDER", "synthetic_data": True, "label": "SHADOW",
               "mode": "competition"}
     assert vp.compatible(shadow, "2026-11-18", "SHADOW_PLACEHOLDER", label="SHADOW")
+
+
+def test_preclear_incompatibility_reasons_separate_identity_from_data_quality():
+    doc = {"et_date": "2026-11-18", "account_id": "5830147", "mode": "competition",
+           "synthetic_data": False, "label": None}
+    assert vp.incompatibility(doc, "2026-11-18", "5830147") is None
+    assert vp.incompatibility(None, "2026-11-18", "5830147") == "missing"
+    assert vp.incompatibility(doc, "2026-11-19", "5830147") == "date"
+    assert vp.incompatibility(doc, "2026-11-18", "5297175") == "account"
+    assert vp.incompatibility({**doc, "synthetic_data": True}, "2026-11-18", "5830147") == "synthetic"
+    assert vp.incompatibility(doc, "2026-11-18", "5830147", rehearsal=True) == "mode"
+    assert vp.incompatibility(doc, "2026-11-18", "5830147", label="REPLAY") == "label"
+    for bad in ({**doc, "synthetic_data": True}, {**doc, "account_id": "5297175"},
+                {**doc, "mode": "rehearsal"}, {**doc, "et_date": "2026-11-19"}):
+        assert vp.compatible(bad, "2026-11-18", "5830147") == (vp.incompatibility(bad, "2026-11-18", "5830147") is None)

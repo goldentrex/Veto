@@ -526,12 +526,16 @@ def run_phase(args):
     phase = args.phase
     pc_path = Path(getattr(args, "preclear_file", None) or vpre.path_for(ledger.ROOT, et_date))
     pc_doc = vpre.load(pc_path) if phase not in ("premarket", "preclear") else None
-    if pc_doc and not vpre.compatible(pc_doc, et_date, acct, rehearsal, getattr(args, "label", None)):
+    pc_reason = vpre.incompatibility(pc_doc, et_date, acct, rehearsal, getattr(args, "label", None)) if pc_doc else None
+    if pc_reason:
         pc_doc = None
-        state["reconcile_hold"] = True
+        if pc_reason in ("account", "mode"):
+            state["reconcile_hold"] = True
     pc_watch = [i["symbol"] for i in (pc_doc or {}).get("intents", []) if i["status"] in (vpre.ARMED, vpre.VETOED)
                 and i.get("would_trigger") is None]
     proposals, extra = [], {}
+    if pc_reason:
+        extra["preclear_rejected"] = pc_reason
     preflight = accounts_preflight(getattr(args, "accounts", None), policy, date) if phase == "premarket" else None
 
     skip_reason = ("holiday" if cs["is_holiday"] else "outside competition window" if cs["outside_window"]

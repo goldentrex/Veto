@@ -314,6 +314,54 @@ def test_agent_veto_audit_requires_live_evidence_not_dry_run_flag(tmp_path, monk
         assert not path.exists()
 
 
+@pytest.mark.parametrize("doc_account,doc_synthetic,expect_send,expect_reason", [
+    ("COMP123", True, 1, "synthetic"),   # synthetic preclear doc must NOT block independent sleeve entries
+    ("OTHER", False, 0, "account"),      # identity mismatch still fail-closes all entries
+    ("COMP123", False, 1, None),         # compatible doc: no rejection
+])
+def test_preclear_rejection_scopes_hold_to_identity_not_data_quality(tmp_path, monkeypatch,
+                                                                    doc_account, doc_synthetic,
+                                                                    expect_send, expect_reason):
+    import shutil
+    from veto import preclear as vpre
+    start = datetime.fromisoformat("2026-11-18T10:00:00-05:00")
+    monkeypatch.setattr(cycle, "_now", lambda args: start)
+    shutil.copytree(cycle.ROOT / "config", tmp_path / "config")
+    monkeypatch.setattr(cycle, "ROOT", tmp_path)
+    monkeypatch.setattr(ledger, "ROOT", tmp_path)
+    policy_file = tmp_path / "policy.yaml"
+    policy_file.write_text(yaml.safe_dump(active_policy()))
+    account = tmp_path / "account.json"
+    account.write_text(json.dumps(base_state()))
+    vpre.save(vpre.path_for(tmp_path, "2026-11-18"),
+              {"et_date": "2026-11-18", "account_id": doc_account, "mode": "competition",
+               "synthetic_data": doc_synthetic, "label": None, "intents": []})
+    monkeypatch.setattr(cycle, "compute_regime", lambda *a: "FULL")
+    monkeypatch.setattr(cycle, "load_market", lambda *a, **kw: {
+        "daily": {}, "intraday": {}, "quotes": {}, "sources": {"real": 1, "synthetic": 0}})
+    monkeypatch.setattr(cycle.sleeve_index_momentum, "generate", lambda *a, **kw: [base_proposal()])
+    monkeypatch.setattr(cycle.vcommittee, "applies", lambda *a, **kw: False)
+    monkeypatch.setattr(cycle.sentinel, "active_flags", lambda *a, **kw: [])
+    monkeypatch.setattr(cycle, "mark_books", lambda *a, **kw: {})
+    monkeypatch.setattr(cycle.broker_bridge, "load_snapshot",
+                        lambda d, a, t: ([], [], {"status": "FRESH", "observed_at": t, "total_equity": 100000}))
+    monkeypatch.setattr(risk_gate, "evaluate", lambda p, s, pol: {
+        "proposal_id": p["proposal_id"], "symbol": p["symbol"], "side": p["side"], "verdict": "APPROVE",
+        "dominant_action": "PASS", "original_qty": p["qty"], "adjusted_qty": p["qty"], "may_send": True,
+        "no_send_reason": None, "rules": [], "is_entry": p.get("is_entry", True)})
+    args = args_for("monitor", None, account=account, policy=policy_file)
+    args.offline = False
+    args.broker = str(tmp_path / "broker")
+    args.orders = str(tmp_path / "orders.json")
+    result = cycle.run_phase(args)
+    assert result["n_may_send"] == expect_send
+    assert result.get("preclear_rejected") == expect_reason
+    if expect_send:
+        assert result["verdicts"][0]["may_send"] is True
+    else:
+        assert result["verdicts"][0]["no_send_reason"] == "reconcile mismatch -> HOLD new entries"
+
+
 def test_fanout_cap_holds_entries_beyond_daily_limit(tmp_path, monkeypatch):
     monkeypatch.setattr(ledger, "ROOT", tmp_path)
     monkeypatch.setattr(cycle.shadow, "shadow_append", lambda *a, **k: None)

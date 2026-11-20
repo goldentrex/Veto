@@ -33,15 +33,26 @@ def path_for(root, et_date):
     return Path(root) / "state" / "preclear" / f"{et_date}.json"
 
 
-def compatible(doc, et_date, account_id, rehearsal=False, label=None):
-    if not doc or doc.get("et_date") != et_date or str(doc.get("account_id")) != str(account_id):
-        return False
+def incompatibility(doc, et_date, account_id, rehearsal=False, label=None):
+    # account/mode = identity fail-closed; date/synthetic/label = stored ORB intents unusable only
+    if not doc:
+        return "missing"
+    if doc.get("et_date") != et_date:
+        return "date"
+    if str(doc.get("account_id")) != str(account_id):
+        return "account"
     shadow = str(label or "").startswith("SHADOW") and str(doc.get("label") or "").startswith("SHADOW")
     if bool(doc.get("synthetic_data")) and not shadow:
-        return False
+        return "synthetic"
     if doc.get("mode") != ("rehearsal" if rehearsal else "competition"):
-        return False
-    return doc.get("label") == label
+        return "mode"
+    if doc.get("label") != label:
+        return "label"
+    return None
+
+
+def compatible(doc, et_date, account_id, rehearsal=False, label=None):
+    return incompatibility(doc, et_date, account_id, rehearsal, label) is None
 
 
 def load(path):
