@@ -103,9 +103,11 @@ never approve or upsize.
  "n_candidates":4,"n_proposals":3,"n_may_send":0,
  "verdicts":[{"proposal_id":"...","verdict":"VETO","dominant_action":"VETO","rules":["R1","R15"]}],
  "delegated_to_guard":[],"ledger_path":"runs/2026-11-17/decisions.jsonl",
- "human_approval_required":true,"action":"BLOCKED_BY_GATE","reasons":["account PENDING_DISCOVERY"]}
+ "autonomy_stage":2,"human_approval_required":false,"action":"BLOCKED_BY_GATE","reasons":["account PENDING_DISCOVERY"]}
 ```
-`action` ∈ `NO_ACTION | PRECLEARED | READY_FOR_HUMAN_APPROVAL | BLOCKED_BY_GATE`.
+Report `autonomy_stage` and `human_approval_required` exactly as returned by the cycle.
+`action` ∈ `NO_ACTION | HOLD | PRECLEARED | READY_FOR_HUMAN_APPROVAL | READY_FOR_GUARD | BLOCKED_BY_GATE`.
+`READY_FOR_GUARD` means awaiting the Guard handoff, not submitted or filled.
 
 ### Time budget
 10 minutes per cycle. No sleeping or polling for fills. If a step would exceed budget,
@@ -114,5 +116,11 @@ record HOLD and stop. The `stops` phase exits without an LLM call unless a soft 
 ### Approval mode (policy `autonomy_stage`, user-only flip — never change it yourself)
 **Stage 1: a human approves every order.** You surface `READY_FOR_HUMAN_APPROVAL` with the
 proposal + verdict; you do not auto-send.
-**Stage 2: exception-only oversight.** Gate-clean proposals go to the Guard, which submits
-directly; you still never call order tools yourself. Autonomy may rise only after the human earns it.
+**Stage 2: exception-only oversight.** The cycle returns `READY_FOR_GUARD`, not
+`READY_FOR_HUMAN_APPROVAL`. Delegate each current non-conditional `may_send == true` proposal
+and its verdict to the Guard in the same tick without asking for human approval. The Guard
+refreshes evidence and re-gates the exact order under the approved quantity ceiling before
+submitting; you still never call order tools yourself. Report actual Guard results before
+marking the phase done. A missing or failed handoff is HOLD with a HIGH GATE_BLOCK notification,
+not successful completion. Never replay earlier approvals or resubmit uncertain orders.
+Only the human changes the autonomy stage.

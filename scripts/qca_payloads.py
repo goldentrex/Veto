@@ -220,7 +220,17 @@ def phase_prompt(phase: str, entry: dict | None = None) -> str:
             f"`cd /data/workspace/veto && python3 scripts/cycle.py --phase {phase} "
             f"--account-state state/account.json{acct}{extra}`. {followup}The script refuses on holidays and outside the "
             f"competition window; if it prints NO_ACTION, stop there, but always report "
-            f"accounts_preflight when present. Print compact JSON only.")
+            "accounts_preflight when present. Follow the cycle's autonomy_stage and human_approval_required, "
+            "never infer stage 1 from an old action or conversation. For READY_FOR_GUARD (stage 2), "
+            "delegate every non-conditional verdict with may_send == true to veto-guard in this tick: "
+            "match its proposal_id to the exact proposal in proposals_file and pass both proposal and verdict "
+            "with adjusted_qty as the quantity ceiling. Do not request human approval in stage 2. "
+            "The Guard must refresh evidence and re-gate the exact order before submitting; only the Guard "
+            "may call order tools. Never delegate conditional, blocked or stale proposals, or replay a "
+            "prior tick's approvals. Stage 1 READY_FOR_HUMAN_APPROVAL still requires explicit human consent. "
+            "Report actual guard results; an acknowledgement is not a fill. If a required delegation fails, "
+            "is missing, or returns HOLD, report HOLD and notify HIGH with kind GATE_BLOCK; do not mark "
+            "the phase done and do not resubmit an uncertain order. Print compact JSON only.")
 
 
 AUTOPILOT_CRON = "*/5 9-16 * * 1-5"
@@ -234,7 +244,9 @@ def autopilot_tick_prompt() -> str:
         'It prints compact JSON: either {"status": "NO_OP", ...} or {"due": [{"key", "phase", '
         '"instructions"} ...]}. (3) If NO_OP, print it and stop immediately: no broker calls, no orders. '
         "(4) Otherwise execute each due phase's instructions exactly as printed, in the given order; they "
-        "are the standard VETO phase prompts. After a phase completes successfully, run `cd "
+        "are the standard VETO phase prompts. READY_FOR_GUARD is not phase completion: finish the "
+        "required veto-guard handoffs and report their actual results before marking the phase done. "
+        "A missing or failed handoff is HOLD, not success. After a phase completes successfully, run `cd "
         "/data/workspace/veto && python3 scripts/autopilot.py --done <key>` with that phase's key. If a "
         "phase reports HOLD or fails, do not mark it done; you may still run any remaining stops or "
         "flatten phase (safety), then stop. Never originate a trade yourself: only the printed phase "

@@ -266,6 +266,26 @@ def test_stage2_guard_auto_allow_and_validates(monkeypatch):
             assert not cfg[tool]["enabled"] and cfg[tool]["permission_policy"]["type"] == "always_deny"
 
 
+def test_phase_prompts_require_current_stage_guard_handoff_before_completion():
+    for phase in ("premarket", "preclear", "orb", "monitor", "swing", "stops", "flatten", "postmortem"):
+        text = qp.phase_prompt(phase)
+        assert "Follow the cycle's autonomy_stage and human_approval_required" in text
+        assert "For READY_FOR_GUARD (stage 2)" in text
+        assert "non-conditional verdict with may_send == true to veto-guard in this tick" in text
+        assert "exact proposal in proposals_file" in text
+        assert "adjusted_qty as the quantity ceiling" in text
+        assert "Do not request human approval in stage 2" in text
+        assert "Stage 1 READY_FOR_HUMAN_APPROVAL still requires explicit human consent" in text
+        assert "do not mark the phase done" in text
+        assert "do not resubmit an uncertain order" in text
+    tick = qp.autopilot_tick_prompt()
+    assert tick.index("required veto-guard handoffs") < tick.index("--done <key>")
+    assert "A missing or failed handoff is HOLD, not success" in tick
+    system = qp.system_prompt("veto-desk-chief")
+    assert "READY_FOR_GUARD" in system and "Report `autonomy_stage`" in system
+    assert '"human_approval_required":true' not in system
+
+
 def test_stage2_rejects_always_ask_guard(monkeypatch):
     monkeypatch.setitem(qp.POLICY, "autonomy_stage", 2)
     templates, _, _ = qp.build(write=False)

@@ -450,6 +450,48 @@ def test_preclear_rejection_scopes_hold_to_identity_not_data_quality(tmp_path, m
         assert result["verdicts"][0]["no_send_reason"] == "reconcile mismatch -> HOLD new entries"
 
 
+@pytest.mark.parametrize("stage", [1, 2])
+@pytest.mark.parametrize("evidence", ["valid", "stale", "wrong_account", "disabled", "synthetic"])
+def test_sendable_cycle_action_follows_stage_without_bypassing_gate(tmp_path, monkeypatch, stage, evidence):
+    import shutil
+    start = datetime.fromisoformat("2026-11-18T10:00:00-05:00")
+    shutil.copytree(cycle.ROOT / "config", tmp_path / "config")
+    monkeypatch.setattr(cycle, "ROOT", tmp_path)
+    monkeypatch.setattr(ledger, "ROOT", tmp_path)
+    policy = active_policy()
+    policy["autonomy_stage"] = stage
+    policy["trading_enabled"] = evidence != "disabled"
+    policy_file = tmp_path / "policy.yaml"
+    policy_file.write_text(yaml.safe_dump(policy))
+    account = tmp_path / "account.json"
+    account.write_text(json.dumps(base_state()))
+    proposal = {**base_proposal(), "quote_ts": start.timestamp() - (61 if evidence == "stale" else 10)}
+    if evidence == "wrong_account":
+        proposal["account_id"] = "OTHER_ACCOUNT"
+    monkeypatch.setattr(cycle, "compute_regime", lambda *a: "FULL")
+    monkeypatch.setattr(cycle, "load_market", lambda *a, **kw: {
+        "daily": {}, "intraday": {}, "quotes": {},
+        "sources": {"real": int(evidence != "synthetic"), "synthetic": int(evidence == "synthetic")}})
+    monkeypatch.setattr(cycle.sleeve_index_momentum, "generate", lambda *a: [proposal])
+    monkeypatch.setattr(cycle.vcommittee, "applies", lambda *a: False)
+    monkeypatch.setattr(cycle.sentinel, "active_flags", lambda *a: [])
+    monkeypatch.setattr(cycle, "mark_books", lambda *a, **kw: {})
+    monkeypatch.setattr(cycle.notify, "exception", lambda *a, **kw: None)
+    args = args_for("monitor", start.isoformat(), account, policy_file)
+    args.orders = str(tmp_path / "orders.json")
+    result = cycle.run_phase(args)
+    assert result["autonomy_stage"] == stage
+    assert result["human_approval_required"] is (stage == 1)
+    if evidence == "valid":
+        assert result["n_may_send"] == 1
+        assert result["action"] == ("READY_FOR_GUARD" if stage == 2 else "READY_FOR_HUMAN_APPROVAL")
+    else:
+        assert result["n_may_send"] == 0
+        assert result["action"] == "BLOCKED_BY_GATE"
+    assert "outbox" not in result
+    assert not (tmp_path / "orders.json").exists()
+
+
 def test_fanout_cap_holds_entries_beyond_daily_limit(tmp_path, monkeypatch):
     monkeypatch.setattr(ledger, "ROOT", tmp_path)
     monkeypatch.setattr(cycle.shadow, "shadow_append", lambda *a, **k: None)

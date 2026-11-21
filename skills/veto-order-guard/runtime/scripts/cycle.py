@@ -885,7 +885,7 @@ def run_phase(args):
     elif rehearsal and book.outbox():
         action = "OUTBOX_READY"               # rehearsal: practice account (one-share or competition size)
     elif n_may_send:
-        action = "READY_FOR_HUMAN_APPROVAL"   # stage 1: never auto-sends
+        action = "READY_FOR_GUARD" if int(policy.get("autonomy_stage", 1)) == 2 else "READY_FOR_HUMAN_APPROVAL"
     else:
         action = "BLOCKED_BY_GATE"
     if rehearsal:
@@ -925,6 +925,8 @@ def run_phase(args):
            "synthetic_data": market.get("sources", {}).get("synthetic", 0) > 0,
            "n_proposals": len(proposals), "n_may_send": n_may_send, "verdicts": verdicts,
            "trading_enabled": policy.get("trading_enabled"), "account_pinned": risk_gate.pinned_account(policy) is not None,
+           "autonomy_stage": int(policy.get("autonomy_stage", 1)),
+           "human_approval_required": int(policy.get("autonomy_stage", 1)) == 1,
            "ledger": str(ledger.runs_dir(date) / "decisions.jsonl"), "proposals_file": str(proposals_path), **extra}
     if preflight is not None:
         out["accounts_preflight"] = preflight
