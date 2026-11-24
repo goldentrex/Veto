@@ -166,21 +166,37 @@ def test_orb_and_stops_use_bounded_no_exploration_fast_path(built):
     orb = schedules["orb"]["create"]["initial_events"][0]["content"]
     assert "broker_bridge.py symbols orb @/tmp/quote-positions.json" in orb
     assert orb.count("sim_trade_position_list") == 2
-    assert orb.index("quote_stock_quote exactly once") < orb.index("record fetch_start")
-    assert orb.index("--observed-at <fetch_start>") < orb.index("scripts/cycle.py --phase orb")
+    assert orb.index("quote_stock_quote exactly once") < orb.index("snapshot-start")
+    assert orb.index("snapshot --capture <capture> && python3 scripts/cycle.py") < orb.index("scripts/cycle.py --phase orb")
     stops = schedules["stops"]["create"]["initial_events"][0]["content"]
     assert "broker_bridge.py symbols stops @/tmp/quote-positions.json" in stops
     for phase, schedule in schedules.items():
         if phase == "autopilot":
             continue
         msg = schedule["create"]["initial_events"][0]["content"]
-        assert msg.index("quote_stock_quote exactly once") < msg.index("record fetch_start")
-        assert msg.index("--observed-at <fetch_start>") < msg.index("scripts/cycle.py --phase")
+        assert msg.index("quote_stock_quote exactly once") < msg.index("snapshot-start")
+        assert msg.index("--capture <capture>") < msg.index("scripts/cycle.py --phase")
+        assert "--observed-at" not in msg and "record fetch_start" not in msg
+        assert "stop this phase for this tick" in msg
+        assert "Never reuse response files or edit a receipt" in msg
         assert "never ad-hoc universe parsing" in msg
         phase = schedule["create"]["metadata"]["phase"]
         preparation = f"scripts/cycle.py --prepare-market /tmp/{phase}-market.json --phase {phase}"
         assert msg.index(preparation) < msg.index("quote_stock_quote exactly once")
         assert f"--prepared-market /tmp/{phase}-market.json" in msg
+
+
+def test_guard_system_requires_canonical_workspace_and_fresh_capture():
+    text = qp.system_prompt("veto-guard")
+    assert "canonical `/data/workspace/veto` scripts" in text
+    assert "never sanitized" in text
+    assert "snapshot-start" in text and "snapshot --capture <capture>" in text
+    assert "never edit its receipt, reuse old responses" in text
+    assert "--observed-at" not in text
+    assert "the policy's approval mode" in text
+    assert "stage-1 human approval" not in text
+    assert "exact release bootstrap command supplied by the Desk Chief" in text
+    assert "missing or failed bootstrap means HOLD" in text
 
 
 def test_jev_absent_until_url_and_vault_are_configured(monkeypatch):
@@ -274,6 +290,8 @@ def test_phase_prompts_require_current_stage_guard_handoff_before_completion():
         assert "non-conditional verdict with may_send == true to veto-guard in this tick" in text
         assert "exact proposal in proposals_file" in text
         assert "adjusted_qty as the quantity ceiling" in text
+        assert "this phase's exact release bootstrap command" in text
+        assert "run that bootstrap before reading canonical policy" in text
         assert "Do not request human approval in stage 2" in text
         assert "Stage 1 READY_FOR_HUMAN_APPROVAL still requires explicit human consent" in text
         assert "do not mark the phase done" in text
@@ -284,6 +302,29 @@ def test_phase_prompts_require_current_stage_guard_handoff_before_completion():
     system = qp.system_prompt("veto-desk-chief")
     assert "READY_FOR_GUARD" in system and "Report `autonomy_stage`" in system
     assert '"human_approval_required":true' not in system
+    assert "current phase's release bootstrap command, unchanged" in system
+
+
+def test_preclear_prompt_requires_native_authenticated_reviewer_outputs():
+    text = qp.phase_prompt("preclear")
+    assert "score/direction/three dated evidence items/invalidation/reviewer confidence" in text
+    assert "decision/reasons/downsize_factor" in text
+    assert "each native batch row includes its supplied intent id" in text
+    assert "Never normalize, rewrite evidence, invent confidence or derive confidence from score" in text
+    assert "--session-id <current QCA session id> --event-id <original reviewer response event id>" in text
+    assert "never supply --response/--output/--verdict/--qty" in text
+    assert "Missing event access means HOLD" in text
+    assert "never copy local credentials into the cloud workspace" in text
+    assert "A malformed first response locks the intent to HOLD" in text
+
+
+def test_entry_handoff_preserves_current_signal_and_original_receipts():
+    for phase in ("orb", "stops", "monitor", "swing"):
+        text = qp.phase_prompt(phase)
+        assert "Preserve entry_signal, review_receipts and preclear_id" in text
+        assert "risk_gate.py --quotes <fresh raw quote file>" in text
+        assert "current quote, signal deadline and canonical raw reviewer receipts" in text
+        assert "Never delegate conditional, blocked or stale proposals" in text
 
 
 def test_stage2_rejects_always_ask_guard(monkeypatch):

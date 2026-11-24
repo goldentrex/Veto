@@ -57,8 +57,9 @@ def parse_analyst(raw):
     if not isinstance(ev, list) or len(ev) != 3:
         return None
     for e in ev:
-        if not isinstance(e, dict) or not _DATE.match(str(e.get("date", ""))) \
-                or not str(e.get("item", "")).strip():
+        if not isinstance(e, dict) or not isinstance(e.get("date"), str) \
+                or not _DATE.fullmatch(e["date"]) or not isinstance(e.get("item"), str) \
+                or not e["item"].strip():
             return None
     inv = raw.get("invalidation")
     if not isinstance(inv, str) or not inv.strip():
@@ -84,7 +85,7 @@ def parse_red(raw):
         if factor is None or factor <= 0:
             return None
     reasons = raw.get("reasons")
-    if not isinstance(reasons, list) or not reasons or not all(str(r).strip() for r in reasons):
+    if not isinstance(reasons, list) or not reasons or not all(isinstance(r, str) and r.strip() for r in reasons):
         return None
     return {"decision": decision, "downsize_factor": factor, "reasons": [str(r) for r in reasons]}
 

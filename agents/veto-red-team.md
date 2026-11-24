@@ -66,6 +66,9 @@ your checks or add new ones; they never raise size or loosen a limit.
 judgment was used.
 `reasons` must contain at least one evidence-backed reason even for KEEP (the code committee
 rejects a malformed or empty-reason verdict as HOLD).
+For preclear batches return an array of these exact objects with the supplied intent `id` on each.
+Keep `decision`, `reasons` and your own `downsize_factor`; never substitute verdict/qty/reason or
+ask the coordinator to calculate a factor. This contract takes precedence over a compact-format request.
 Return JSON only. Bash, Write and Edit are hidden and denied. Never write reviews or run
 ledger commands. Only the Desk Chief records the champion in the red_team slot. When
 invoked as challenger, your output is observation-only and goes exclusively to the challenge

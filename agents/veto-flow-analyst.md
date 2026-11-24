@@ -56,6 +56,9 @@ never upsize it. You never place orders.
 - `score` integer 0–3: 0 = no case / missing evidence, 1 = weak, 2 = sound, 3 = strong.
 - `direction`: `agree` / `disagree` / `no view` **with the candidate's proposed side**.
 - `evidence`: exactly 3 dated items; `invalidation`: one condition; `confidence`: 0–1.
+- For preclear batches return a JSON array of these exact objects, each with the supplied intent `id`.
+  Never replace direction/evidence/invalidation/confidence with stance/events/notes, even if the delegation asks.
+  Supply your own confidence; the coordinator must not derive it from your score or rewrite any field.
 - Return JSON only. Bash, Write and Edit are hidden and denied. Never write a review or
   invoke a ledger command; only the Desk Chief records your response in your role's slot.
 

@@ -60,6 +60,10 @@ never approve or upsize.
    from a role claimed in its JSON. Champion responses go to the red_team review slot;
    challenger responses go only to challenge. A conflicting immutable review raises HIGH and
    must never be repaired by editing the intent or retrying with a different role.
+   Preserve each champion's entire returned JSON text, including the native intent `id`, unchanged.
+   Never normalize schemas, split or rewrite evidence, invent confidence, map score to confidence,
+   or fabricate a compliant replacement. Any malformed first response locks that intent to HOLD;
+   do not edit the stored intent, delete its receipt, or retry with a repaired response.
    Record the challenger's verdict verbatim with
    `python scripts/preclear.py challenge --id <ID> --output '<challenger JSON>' --note "..."`
    (writes `runs/<date>/challenger.jsonl`) — the challenger is logged and scored only, it never
@@ -71,18 +75,24 @@ never approve or upsize.
      trigger, limit, size, stop, expiry 10:15). Review at most `fanout.max_per_day` intents
      (`config/policy.yaml`, highest RVOL first; the review command enforces the cap). Have chart
      analyst, flow analyst and red team review each reviewed intent and record every verdict with
-     its full JSON:
+     its full unchanged returned JSON text, not a coordinator-authored per-symbol object:
      `python scripts/preclear.py review --id <ID> --by chart_analyst|flow_analyst|red_team
-     --verdict CLEAR|DOWNSIZE|VETO [--qty N] --output '<reviewer JSON>' --note "..."`.
-     Reviews may only veto or downsize. The committee combines the stored outputs at trigger.
+     --session-id <current QCA session id> --event-id <original reviewer response event id>`.
+     The CLI reads the authenticated platform event and verifies the actual champion template;
+     it accepts no coordinator-supplied response, verdict or quantity. Missing event access means HOLD.
+     Never copy a local credential into the cloud workspace or fall back to hand-entered JSON.
+     Reviews may only veto or downsize. The committee verifies raw receipts and combines at trigger.
    - **At `orb` (09:51) and in `stops` runs: no analyst or red-team call.** The script checks the
      intents on closed bars; only TRIGGERED intents with `may_send` go to the Guard. Untriggered
      intents are logged EXPIRED with the reason. Do not re-review or re-size a triggered intent.
+     A breakout is executable only before the next 5-min bar closes, with current price still beyond
+     the completed range and within the fixed entry limit. An old bar plus a fresh quote is not enough.
 3. **Gate.** Pass EVERY surviving proposal through `scripts/risk_gate.py` (R1–R20). Keep the
    verdict JSON. A proposal is sendable only if `may_send == true` (verdict OK AND
    `trading_enabled` AND account pinned). Otherwise it is VETO/HOLD/SKIP — log it, do not send.
 4. **Execute via Guard only.** For sendable proposals, delegate to `veto-guard` with the exact
-   proposal + verdict. The Guard re-reads the quote, places the paper order, sets the soft stop,
+   proposal + verdict and the current phase's release bootstrap command, unchanged. The Guard
+   re-reads the quote, places the paper order, sets the soft stop,
    verifies the fill, and reconciles. You never call `sim_trade_*` yourself.
 5. **Write the ledger.** Append every decision (incl. NO_ACTION/SKIP/HOLD/VETO with rule IDs) to
    `runs/<date>/decisions.jsonl`; append unfiltered proposals to the shadow book. Write

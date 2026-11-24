@@ -7,14 +7,13 @@ bars against those levels: no LLM call. The code committee (veto/committee.py) c
 stored review outputs at trigger time; missing/malformed output or a HOLD means no hand-off.
 Untriggered intents expire with a reason.
 
-Trigger rule (backtest-faithful, docs/backtest-protocol.md): with soft stops the opening range is 15 min,
-so the breakout bar is the first 5-min bar after the range (09:45-09:50). Its close is first known at
-09:50; the trigger level is the completed 15-min range high/low, which can only move away from the
-09:36 provisional level. Size and stop are re-derived then and may only shrink the pre-cleared qty;
-the marketable limit is the breakout close +/- entry_limit_beyond_pct (the backtest has no chase filter).
+With soft stops the first breakout bar is 09:45-09:50 after the completed 15-min opening range.
+Live entries must still be beyond that range, within the fixed limit, and before the next bar closes.
+Size may only shrink and the stop may only tighten. The historical backtest has no live-delay filter.
 """
 from __future__ import annotations
 import copy
+import hashlib
 import json
 import math
 from datetime import datetime, time
@@ -186,12 +185,16 @@ def review(doc, intent_id, by, verdict, qty=None, note="", output=None):
     verdict = verdict.upper()
     if verdict not in ("CLEAR", "DOWNSIZE", "VETO"):
         raise ValueError("verdict must be CLEAR, DOWNSIZE or VETO")
+    it = next(i for i in doc["intents"] if i["id"] == intent_id)
+    if it.get("review_errors"):
+        raise ValueError("malformed reviewer response already recorded; intent remains HOLD")
     parsed = None
     if output is not None:
         parsed = committee.parse_red(output) if by == "red_team" else committee.parse_analyst(output)
         if parsed is None:
-            raise ValueError(f"{by} output is malformed against the fixed JSON contract")
-    it = next(i for i in doc["intents"] if i["id"] == intent_id)
+            reason = f"{by} output is malformed against the fixed JSON contract"
+            it.setdefault("review_errors", {})[by] = {"reason": reason, "output": copy.deepcopy(output)}
+            raise ValueError(reason)
     if doc.get("review_cap") is not None and not any(it["review"].values()):
         reviewed = sum(1 for i in doc["intents"] if any(i["review"].values()))
         if reviewed >= int(doc["review_cap"]):
@@ -200,7 +203,7 @@ def review(doc, intent_id, by, verdict, qty=None, note="", output=None):
         raise ValueError("DOWNSIZE needs --qty")
     existing = it["review"].get(by)
     if existing is not None:
-        same = (existing["verdict"] == verdict and existing.get("output") == parsed
+        same = (existing["verdict"] == verdict and existing.get("output") == output
                 and existing.get("note") == str(note)[:300]
                 and (verdict != "DOWNSIZE" or int(qty) == existing.get("requested_qty", existing["qty"])))
         if same:
@@ -208,7 +211,7 @@ def review(doc, intent_id, by, verdict, qty=None, note="", output=None):
         raise ValueError(f"{by} review is immutable; conflicting replacement rejected")
     if verdict == "DOWNSIZE":
         it["qty"] = min(it["qty"], int(qty))
-    it["review"][by] = {"verdict": verdict, "qty": it["qty"], "note": str(note)[:300], "output": parsed}
+    it["review"][by] = {"verdict": verdict, "qty": it["qty"], "note": str(note)[:300], "output": copy.deepcopy(output)}
     if verdict == "DOWNSIZE":
         it["review"][by]["requested_qty"] = int(qty)
     if by == "red_team" and isinstance(output, dict) and "red_flags" in output:
@@ -218,12 +221,77 @@ def review(doc, intent_id, by, verdict, qty=None, note="", output=None):
     return it
 
 
+def _response_output(response, intent_id):
+    raw = json.loads(response)
+    rows = raw if isinstance(raw, list) else [raw]
+    matches = [row for row in rows if isinstance(row, dict) and row.get("id") == intent_id]
+    if len(matches) != 1:
+        raise ValueError("reviewer response needs exactly one native JSON row for this intent id")
+    return matches[0]
+
+
+def record_response(doc, intent_id, by, source_template, response, note="", source_event=None):
+    it = next(i for i in doc["intents"] if i["id"] == intent_id)
+    if by not in REVIEWERS:
+        raise ValueError("unknown reviewer")
+    if it.get("review_errors"):
+        raise ValueError("malformed reviewer response already recorded; intent remains HOLD")
+    receipt = {"source_template": source_template, "response": response,
+               "sha256": hashlib.sha256(response.encode()).hexdigest(), "source_event": copy.deepcopy(source_event)}
+    existing = it["review"].get(by)
+    if existing is not None and existing.get("receipt") != receipt:
+        raise ValueError(f"{by} raw response is immutable; conflicting replacement rejected")
+    try:
+        if source_template != "veto-" + by.replace("_", "-"):
+            raise ValueError("response source does not match the delegated champion template")
+        output = _response_output(response, intent_id)
+        parsed = committee.parse_red(output) if by == "red_team" else committee.parse_analyst(output)
+        if parsed is None:
+            raise ValueError(f"{by} output is malformed against the fixed JSON contract")
+    except ValueError as error:
+        it.setdefault("review_errors", {})[by] = {"reason": str(error), **receipt}
+        raise
+    qty = None
+    if by == "red_team":
+        verdict = {"KEEP": "CLEAR", "DOWNSIZE": "DOWNSIZE", "VETO": "VETO"}[parsed["decision"]]
+        if verdict == "DOWNSIZE":
+            qty = math.floor(it["preclear_qty"] * parsed["downsize_factor"])
+    else:
+        verdict = "VETO" if parsed["direction"] == "disagree" else "CLEAR"
+    review(doc, intent_id, by, verdict, qty, note, output)
+    it["review"][by]["receipt"] = receipt
+    return it
+
+
 def _review_ok(it, cfg):
     if not cfg["require_review"]:
         return True, None
+    if it.get("review_errors"):
+        return False, "malformed reviewer response recorded: intent HOLD; no coordinator repair"
     missing = [r for r in REVIEWERS if not it["review"].get(r)]
     if missing:
         return False, f"review missing: {','.join(missing)}"
+    for role in REVIEWERS:
+        stored = it["review"][role]
+        receipt = stored.get("receipt") or {}
+        response = receipt.get("response")
+        if not isinstance(response, str) or receipt.get("source_template") != "veto-" + role.replace("_", "-"):
+            return False, f"{role} original reviewer response missing"
+        if hashlib.sha256(response.encode()).hexdigest() != receipt.get("sha256"):
+            return False, f"{role} raw reviewer response changed"
+        try:
+            output = _response_output(response, it["id"])
+        except ValueError:
+            return False, f"{role} original reviewer response malformed"
+        if output != stored.get("output"):
+            return False, f"{role} output differs from original reviewer response"
+        parsed = committee.parse_red(output) if role == "red_team" else committee.parse_analyst(output)
+        if parsed is None:
+            return False, f"{role} original reviewer response malformed"
+        expected = ({"KEEP": "CLEAR", "DOWNSIZE": "DOWNSIZE", "VETO": "VETO"}[parsed["decision"]]
+                    if role == "red_team" else "VETO" if parsed["direction"] == "disagree" else "CLEAR")
+        if stored.get("verdict") != expected:
+            return False, f"{role} verdict differs from original reviewer response"
     return True, None
 
 
@@ -251,10 +319,47 @@ def _evaluate(it, df, now):
     level = max(it["trigger"], hi) if long_ else min(it["trigger"], lo)
     bar = after.iloc[0]
     close = float(bar["close"])
-    info = {"bar_et": after.index[0].strftime("%H:%M"), "bar_close": close, "level": round(level, 4),
+    info = {"bar_et": after.index[0].strftime("%H:%M"), "bar_close": close, "level": level,
+            "bar_closed_ts": (after.index[0] + pd.Timedelta(minutes=5)).timestamp(),
             "or_high": hi, "or_low": lo, "or_mid": (hi + lo) / 2.0}
     broke = close > level if long_ else close < level
     return ("triggered" if broke else "no_break"), info
+
+
+def proposal_review_hold(proposal, policy):
+    if not _cfg(policy)["require_review"]:
+        return None
+    meta = proposal.get("meta") or {}
+    reviews = meta.get("review_receipts")
+    if not isinstance(reviews, dict):
+        return "original reviewer responses missing from entry proposal"
+    ok, why = _review_ok({"id": meta.get("preclear_id"), "review": reviews}, _cfg(policy))
+    if not ok:
+        return why
+    outputs = [reviews[role]["output"] for role in REVIEWERS]
+    result = committee.combine(*outputs, policy)
+    if result["action"] == committee.HOLD:
+        return "committee_hold: " + "; ".join(result["reasons"])
+    return None
+
+
+def current_signal_hold(proposal, now_ts, quote_price):
+    signal = (proposal.get("meta") or {}).get("entry_signal") or {}
+    values = [now_ts, quote_price, signal.get("level"), signal.get("bar_closed_ts"),
+              signal.get("expires_at"), signal.get("limit")]
+    if any(isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) for v in values):
+        return "ORB current signal evidence missing or malformed"
+    now, price, level, closed, expiry, limit = values
+    if price <= 0 or level <= 0 or limit <= 0 or closed <= 0:
+        return "ORB current signal evidence invalid"
+    if now < closed or now >= closed + 300 or now >= expiry:
+        return "ORB breakout signal expired or future-dated"
+    long_ = proposal.get("side") == "BUY"
+    if not (price > level if long_ else price < level):
+        return "ORB current price no longer beyond the breakout level"
+    if not (price <= limit if long_ else price >= limit):
+        return "ORB current price beyond the approved limit: no chase"
+    return None
 
 
 def step(doc, market, policy, now, state):
@@ -301,6 +406,14 @@ def step(doc, market, policy, now, state):
                     qty = int(math.floor(qty * comm["size_factor"]))
             beyond = float(a_cfg.get("entry_limit_beyond_pct", 0.1)) / 100.0
             limit = round(price * (1 + beyond) if long_ else price * (1 - beyond), 2)
+            signal = {"level": info["level"], "bar_closed_ts": info["bar_closed_ts"],
+                      "expires_at": expiry.timestamp(), "limit": limit}
+            quote = (market.get("quotes") or {}).get(it["symbol"]) or {}
+            signal_hold = current_signal_hold({"side": it["side"], "meta": {"entry_signal": signal}},
+                                              now.timestamp(), quote.get("price"))
+            if signal_hold:
+                ok, why = False, signal_hold
+            it["entry_signal"] = signal
             it.update(status=TRIGGERED, entry_price=price, entry_stop=stop, entry_qty=qty, entry_limit=limit,
                       triggered_et=now_et.strftime("%H:%M"), handed=ok and qty >= 1,
                       reason=None if ok and qty >= 1 else (why or "resized qty < 1"))
@@ -316,7 +429,9 @@ def step(doc, market, policy, now, state):
                     account_id=state.get("account_id"), leveraged_inverse=q["leveraged_inverse"],
                     session=state.get("session", "regular"),
                     meta={"setup": "orb_breakout", "preclear_id": it["id"], "precleared": True,
-                          "limit": limit, "rvol": it.get("rvol")}))
+                          "limit": limit, "rvol": it.get("rvol"), "entry_signal": signal,
+                          "review_receipts": copy.deepcopy(it["review"])}))
+                proposals[-1]["quote_price"] = quote["price"]
                 proposals[-1]["precleared"] = True
                 it["_proposal"] = proposals[-1]
         elif res == "no_break" and cfg["trigger_mode"] == "first_bar":

@@ -367,12 +367,19 @@ def test_print_config(policy):
     assert len(cfg["rules"]) == 20
 
 
-def test_main_exit_zero_when_may_send(policy, tmp_path, capsys):
+def test_main_exit_zero_when_may_send(policy, tmp_path, capsys, monkeypatch):
+    from datetime import datetime
+    now = datetime.fromisoformat("2026-11-17T10:00:00-05:00").timestamp()
+    monkeypatch.setattr(rg.time, "time", lambda: now)
     pf = tmp_path / "policy.yaml"
     pf.write_text(__import__("yaml").safe_dump(policy))
-    prop = tmp_path / "p.json"; prop.write_text(json.dumps(base_proposal()))
+    prop = tmp_path / "p.json"; prop.write_text(json.dumps({**base_proposal(), "sleeve": "B"}))
     st = tmp_path / "s.json"; st.write_text(json.dumps(base_state()))
-    code = rg.main(["--proposal", str(prop), "--account-state", str(st), "--policy", str(pf)])
+    quotes = tmp_path / "quotes.json"
+    quotes.write_text(json.dumps({"ret_code": 0, "data": {"quote_list": [
+        {"code": "US.SPY", "last_price": 500, "data_time": (now - 10) * 1000}]}}))
+    code = rg.main(["--proposal", str(prop), "--account-state", str(st), "--policy", str(pf),
+                    "--quotes", str(quotes)])
     out = json.loads(capsys.readouterr().out)
     assert code == 0 and out["may_send"] is True
 

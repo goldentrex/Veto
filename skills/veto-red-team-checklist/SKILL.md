@@ -11,6 +11,8 @@ Use scripts/fastjudge.py with JSON state/questions; retain abstentions rather th
 For thesis_intact below 0.35, recommend tightening or exit, never additional exposure.
 Return compact JSON: proposal_id, decision KEEP/DOWNSIZE/VETO, downsize_factor <=1, reasons,
 red_flags, confidence and backend. KEEP means no additional veto, not authority to execute.
+For preclear batches include the supplied intent id in each native JSON row. Never replace decision,
+reasons or downsize_factor with verdict/qty/reason, and never ask the coordinator to calculate missing fields.
 Missing evidence means HOLD/VETO. Never approve, originate or upsize a trade.
 
 Run `python3 runtime/scripts/fastjudge.py --self-check --policy runtime/config/policy.yaml` for the

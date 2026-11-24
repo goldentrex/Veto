@@ -13,6 +13,7 @@ import argparse
 import json
 import math
 import sys
+import time
 from pathlib import Path
 
 import yaml
@@ -497,6 +498,15 @@ def r15_freshness(proposal, state, policy, c):
         return _res("R15", False, "stop_price", "finite stop", HOLD, "missing required stop")
     if c["equity"] is None:
         return _res("R15", False, "equity", "present", HOLD, "missing equity")
+    meta = proposal.get("meta") or {}
+    if c["is_entry"] and not meta.get("conditional") and (proposal.get("precleared") or
+            meta.get("precleared") or meta.get("setup") == "orb_breakout"):
+        from veto import preclear
+        reason = (state.get("preclear_validation_hold") or
+                  preclear.current_signal_hold(proposal, now, proposal.get("quote_price")) or
+                  preclear.proposal_review_hold(proposal, policy))
+        if reason:
+            return _res("R15", False, "ORB entry", "current signal and unchanged reviewer responses", HOLD, reason)
     return _res("R15", True, round(age, 1), cfg["quote_max_age_seconds"], PASS, "quote fresh")
 
 
@@ -713,6 +723,7 @@ def evaluate(proposal, state, policy):
         "verdict": verdict,
         "dominant_action": dominant,
         "original_qty": c["qty"],
+        "order_price": c["price"],
         "adjusted_qty": adjusted_qty,
         "may_send": may_send,
         "no_send_reason": no_send_reason,
@@ -758,10 +769,93 @@ def load_account_list(path):
     return raw if isinstance(raw, list) else []
 
 
+def moomoo_quotes(path, session):
+    payload = json.loads(Path(path).read_text())
+    if not isinstance(payload, dict):
+        raise ValueError("quote file must be the raw quote_stock_quote response object")
+    if payload.get("ret_code", 0) != 0:
+        raise ValueError(f"quote_stock_quote failed: ret_code={payload.get('ret_code')}")
+    data = payload.get("data", payload)
+    rows = data.get("quote_list", payload.get("quote_list")) if isinstance(data, dict) else payload.get("quote_list")
+    if not isinstance(rows, list):
+        raise ValueError("quote_list must be a list")
+    fetched = payload.get("observed_at")
+    sub = {"afterhours": "after_market", "premarket": "pre_market"}.get(session)
+    out, seen = {}, set()
+    for q in rows:
+        if not isinstance(q, dict):
+            raise ValueError("quote record must be an object")
+        code = str(q.get("code", "")).upper()
+        code = code[3:] if code.startswith("US.") else code
+        if not code:
+            raise ValueError("quote record missing code")
+        if code in seen:
+            raise ValueError(f"duplicate quote record for {code}")
+        seen.add(code)
+        ext = (q.get(sub) or {}) if sub else {}
+        if ext.get("price") and fetched:
+            price, ts, src = float(ext["price"]), float(fetched), f"moomoo_{sub}_fetch_time"
+        elif q.get("last_price") and q.get("data_time"):
+            price, ts, src = float(q["last_price"]), float(q["data_time"]) / 1000.0, "moomoo_quote"
+        else:
+            continue
+        if not (math.isfinite(price) and price > 0 and math.isfinite(ts) and ts > 0):
+            raise ValueError(f"invalid quote values for {code}")
+        out[code] = {"price": price, "quote_ts": ts, "quote_source": src}
+        if q.get("total_market_val"):
+            cap = float(q["total_market_val"])
+            if math.isfinite(cap) and cap > 0:
+                out[code]["market_cap"] = cap
+    return out
+
+
+def refresh_entry_evidence(proposal, state, policy, quotes_path):
+    from datetime import datetime
+    from veto import calendar as vcal, preclear
+    state["now_ts"] = time.time()
+    now = datetime.fromtimestamp(state["now_ts"], vcal.ET)
+    state["now_et"] = now.strftime("%H:%M")
+    quote = moomoo_quotes(quotes_path, state.get("session", "regular")).get(split_symbol(proposal["symbol"])[1])
+    if quote is None:
+        raise ValueError("entry quote missing for proposal symbol")
+    proposal["quote_price"], proposal["quote_ts"] = quote["price"], quote["quote_ts"]
+    meta = proposal.setdefault("meta", {})
+    if not (proposal.get("sleeve") == "A" or proposal.get("precleared") or meta.get("precleared") or
+            meta.get("preclear_id") or meta.get("setup") == "orb_breakout"):
+        return
+    proposal["precleared"] = True
+    doc = preclear.load(preclear.path_for(DEFAULT_POLICY_PATH.parent.parent, now.date().isoformat()))
+    if not doc or not preclear.compatible(doc, now.date().isoformat(), proposal.get("account_id")):
+        state["preclear_validation_hold"] = "canonical preclear evidence missing or incompatible"
+        return
+    intent = next((it for it in doc["intents"] if it["id"] == meta.get("preclear_id")), None)
+    if not intent or not intent.get("handed") or intent["status"] != preclear.TRIGGERED:
+        state["preclear_validation_hold"] = "canonical intent was not handed to Guard"
+        return
+    if (split_symbol(proposal["symbol"])[1] != intent["symbol"] or proposal["side"] != intent["side"] or
+            proposal.get("sleeve") != intent["sleeve"] or proposal.get("stop_price") != intent["entry_stop"] or
+            not 0 < _f(proposal.get("qty"), 0) <= intent["entry_qty"] or
+            meta.get("entry_signal") != intent.get("entry_signal") or
+            meta.get("review_receipts") != intent["review"] or meta.get("limit") != intent["entry_limit"]):
+        state["preclear_validation_hold"] = "proposal differs from canonical reviewed intent or quantity ceiling"
+        return
+    ok, why = preclear._review_ok(intent, preclear._cfg(policy))
+    if not ok:
+        state["preclear_validation_hold"] = why
+        return
+    if preclear._cfg(policy)["require_review"]:
+        from preclear import verify_review_events
+        verify_review_events(intent, doc["et_date"])
+    state["now_ts"] = time.time()
+    state["now_et"] = datetime.fromtimestamp(state["now_ts"], vcal.ET).strftime("%H:%M")
+    proposal["price"] = intent["entry_limit"]
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="VETO deterministic risk gate (R1-R20)")
     ap.add_argument("--proposal", help="path to proposal JSON")
     ap.add_argument("--account-state", help="path to account_state JSON")
+    ap.add_argument("--quotes", help="untouched fresh quote_stock_quote response for the entry re-gate")
     ap.add_argument("--policy", default=str(DEFAULT_POLICY_PATH))
     ap.add_argument("--print-config", action="store_true")
     ap.add_argument("--discover-accounts", help="sim_trade_account_list JSON; report the competition match")
@@ -779,6 +873,18 @@ def main(argv=None):
         return 2
     proposal = json.loads(Path(args.proposal).read_text())
     state = json.loads(Path(args.account_state).read_text())
+    if proposal.get("is_entry", proposal.get("side") == "BUY"):
+        if (proposal.get("meta") or {}).get("conditional"):
+            print(json.dumps({"action": HOLD, "may_send": False, "reason": "conditional intent is not executable"}))
+            return 1
+        if not args.quotes:
+            print(json.dumps({"action": HOLD, "may_send": False, "reason": "entry re-gate requires --quotes"}))
+            return 1
+        try:
+            refresh_entry_evidence(proposal, state, policy, args.quotes)
+        except (ValueError, OSError) as error:
+            print(json.dumps({"action": HOLD, "may_send": False, "reason": str(error)}))
+            return 1
     verdict = evaluate(proposal, state, policy)
     print(json.dumps(verdict, separators=(",", ":")))
     return 0 if verdict["may_send"] else 1

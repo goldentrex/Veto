@@ -135,6 +135,7 @@ def build_plan(ids: dict, commit: str, templates: dict, sch: dict, manifest: dic
         raise SystemExit("--activate-stage2 requires trading_enabled true, autonomy_stage 2 and a pinned account")
     allow_trading = allow_stage1 or allow_stage2
     relay = relay_env()
+    reader = api.reviewer_env()
     ops = []
     for rec in manifest["custom"]:
         ops.append({"kind": "skill_upload", "name": rec["name"], "method": "POST",
@@ -149,6 +150,8 @@ def build_plan(ids: dict, commit: str, templates: dict, sch: dict, manifest: dic
             continue
         body = json.loads(json.dumps(body))
         body["environment_variables"].update(relay)
+        if name in ("veto-desk-chief", "veto-guard"):
+            body["environment_variables"].update(reader)
         body["files"] = {NEW_SRC: {"enabled": True}}
         for s, skill_name in zip(body["skills"], qp.AGENTS[name]["skills"]):
             s["skill_id"] = NEW_SKILL.format(name=skill_name)
@@ -163,6 +166,8 @@ def build_plan(ids: dict, commit: str, templates: dict, sch: dict, manifest: dic
             continue
         body = json.loads(json.dumps(body))
         body["environment_variables"].update(relay)
+        if name in ("veto-desk-chief", "veto-guard"):
+            body["environment_variables"].update(reader)
         body["files"] = {NEW_SRC: {"enabled": True}}
         for s, skill_name in zip(body["skills"], qp.AGENTS[name]["skills"]):
             s["skill_id"] = NEW_SKILL.format(name=skill_name)
@@ -211,7 +216,7 @@ def _cloud_state(ids: dict) -> dict:
     """Read-only GETs of the deployed templates and schedules."""
     out = {"templates": {}, "schedules": {}, "errors": []}
     for name, tid in ids["templates"].items():
-        st, r = api.call("GET", f"/api/v1/forward/templates/{tid}")
+        st, r = api.call("GET", f"/api/v1/forward/templates/{tid}", redact_response=False)
         if st == 200:
             out["templates"][name] = r
         else:
@@ -229,6 +234,7 @@ def compare(cloud: dict, ids: dict, commit: str, templates: dict, sch: dict, cha
     """Pure field-level comparison of cloud state vs the released CONTENT (commit is informational)."""
     mismatches, missing = [], []
     relay = relay_env()
+    reader = api.reviewer_env()
     for name, want in templates.items():
         got = cloud["templates"].get(name)
         if not got:
@@ -264,6 +270,17 @@ def compare(cloud: dict, ids: dict, commit: str, templates: dict, sch: dict, cha
                 mismatches.append({"resource": f"template {name}", "field": "VETO_TELEGRAM_RELAY_KEY",
                                    "cloud": "present" if got_env.get("VETO_TELEGRAM_RELAY_KEY") else "missing",
                                    "head": "configured"})
+        got_env = got.get("environment_variables") or {}
+        if name in ("veto-desk-chief", "veto-guard"):
+            if reader:
+                for key, value in reader.items():
+                    if got_env.get(key) != value:
+                        mismatches.append({"resource": f"template {name}", "field": key,
+                                           "cloud": "present but differs" if got_env.get(key) else "missing",
+                                           "head": "configured read-only gateway"})
+        elif any(got_env.get(key) for key in api.REVIEWER_ENV_KEYS):
+            mismatches.append({"resource": f"template {name}", "field": "reviewer_event_access",
+                               "cloud": "unexpected credential", "head": "Chief/Guard only"})
     stage2 = bool(qp.POLICY.get("trading_enabled")) and int(qp.POLICY.get("autonomy_stage", 1)) == 2
     for key, s in sch.items():
         got = cloud["schedules"].get(key)
@@ -554,13 +571,15 @@ def main(argv=None):
                       if a.activate_stage2 else ["cron", "interval schedules", "implicit activation"])}, indent=1))
         return 0
 
-    dirty = subprocess.run(["git", "status", "--porcelain", "--", *SRC_PATHS], cwd=ROOT,
+    dirty = subprocess.run(["git", "status", "--porcelain", "--untracked-files=no", "--", *SRC_PATHS], cwd=ROOT,
                            capture_output=True, text=True, check=True).stdout.strip()
     if dirty:
         raise SystemExit("released paths have uncommitted changes; commit them before --apply:\n" + dirty)
+    if (a.activate_stage1 or a.activate_stage2) and not api.reviewer_env():
+        raise SystemExit("restricted reviewer-event reader must be configured before live release")
     applied = _apply_ops(ops, ids, commit, chash, allow_stage1=a.activate_stage1, allow_stage2=a.activate_stage2)
     if applied.get("stopped_at"):
-        print(json.dumps({"mode": "APPLY", "result": "BLOCKED", **applied}, indent=1))
+        print(json.dumps(api.redact({"mode": "APPLY", "result": "BLOCKED", **applied}), indent=1))
         _append_doc([], commit, applied, chash)
         return 1
     records = _test_runs(ids, sch, a.cap, chash, stage2=a.activate_stage2)

@@ -163,8 +163,10 @@ def test_market_preparation_is_order_free_and_reused_without_network(tmp_path, m
                          ("phase", "swing"), ("et_date", "2026-11-17"), ("policy_sha256", "wrong")):
         broken = {**prepared, field: value}
         (tmp_path / "market.json").write_text(json.dumps(broken))
-        with pytest.raises(ValueError, match="stale, future-dated or incompatible"):
-            cycle.run_phase(args)
+        held = cycle.run_phase(args)
+        assert held["action"] == "HOLD" and held["n_may_send"] == 0
+        assert "stale, future-dated or incompatible" in held["reason"]
+        assert "new preparation, quotes and broker capture" in held["retry"]
 
 
 @pytest.mark.parametrize("reason,deferred", [("quote future-dated or stale", True), ("missing required stop", False)])
@@ -202,6 +204,20 @@ def test_preclear_defers_only_freshness_failures_without_poisoning_state(tmp_pat
         original = path.read_bytes()
         cycle.run_phase(args)
         assert path.read_bytes() == original
+
+
+@pytest.mark.parametrize("missing_qqq,vix,loss", [(True, 15., 0.), (False, 40., 0.), (False, 15., -2.)])
+def test_regime_exposes_actual_lockdown_inputs_without_loosening_rules(missing_qqq, vix, loss):
+    policy = active_policy()
+    policy["regime"]["force_posture"] = "FULL"
+    daily = {"VIX": pd.DataFrame({"close": [vix, vix]})}
+    if not missing_qqq:
+        daily["QQQ"] = pd.DataFrame({"close": [500.] * 25})
+    state = {"daily_pnl_pct": loss}
+    assert cycle.compute_regime(daily, {}, policy, state) == "LOCKDOWN"
+    assert state["regime_inputs"]["vix"] == vix
+    assert state["regime_inputs"]["daily_loss_stop_hit"] == (loss <= -1.5)
+    assert ("qqq_close" not in state["regime_inputs"]) == missing_qqq
 
 
 def test_market_inputs_exclude_future_and_uncompleted_bars(monkeypatch):

@@ -55,6 +55,27 @@ def test_extracted_package_runs_without_repo(name, tmp_path):
         assert output["synthetic_data"] is True
 
 
+def test_guard_skill_follows_live_policy_stage_and_capture_provenance():
+    text = packages.contents("veto-order-guard")["SKILL.md"].decode()
+    assert "Stage 1 requires explicit human approval" in text
+    assert "Stage 2 submits gate-clean orders without asking" in text
+    assert "/data/workspace/veto scripts" in text
+    assert "never sanitized bundled examples" in text
+    assert "snapshot-start before broker reads" in text
+    assert "Never edit capture receipts or re-timestamp responses" in text
+    assert "Require explicit human approval" not in text
+    assert "read-only until a human authorizes stage 1" not in text
+
+
+def test_gate_package_contains_current_signal_and_authenticated_review_dependencies():
+    entries = packages.contents("veto-risk-gate")
+    assert {"runtime/scripts/preclear.py", "runtime/scripts/qca_api.py", "runtime/scripts/notify.py",
+            "runtime/scripts/veto/preclear.py", "runtime/scripts/veto/committee.py"} <= set(entries)
+    assert b"verify_review_events(intent" in entries["runtime/scripts/risk_gate.py"]
+    assert b"earlier original reviewer response exists; replacement HOLD" in entries["runtime/scripts/preclear.py"]
+    assert "--quotes <untouched fresh quote file>" in entries["SKILL.md"].decode()
+
+
 def test_manifest_matches_and_official_block_is_explicit():
     manifest = packages.build(write=False)
     assert len(manifest["custom"]) == 6

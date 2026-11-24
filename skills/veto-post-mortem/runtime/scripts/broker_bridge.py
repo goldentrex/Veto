@@ -15,6 +15,7 @@ import hashlib
 import json
 import math
 import sys
+import tempfile
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -117,6 +118,42 @@ def write_snapshot(directory, account_id, observed_at, positions, orders, funds)
     return meta
 
 
+def start_snapshot(directory, account_id):
+    captures = Path(directory) / "captures"
+    captures.mkdir(parents=True, exist_ok=True)
+    capture = Path(tempfile.mkdtemp(prefix="fetch-", dir=captures))
+    receipt = {"account_id": str(account_id), "observed_at": time.time()}
+    with (capture / "receipt.json").open("x") as fh:
+        json.dump(receipt, fh)
+    return {"capture": str(capture), **receipt,
+            "files": {name: str(capture / f"{name}.json") for name in ("positions", "orders", "funds")}}
+
+
+def seal_snapshot(directory, account_id, capture):
+    directory, capture = Path(directory), Path(capture).resolve()
+    if capture.parent != (directory / "captures").resolve():
+        raise ValueError("capture must belong to the target broker directory")
+    receipt = json.loads((capture / "receipt.json").read_text())
+    if str(receipt["account_id"]) != str(account_id):
+        raise ValueError("capture account does not match target")
+    observed_at = float(receipt["observed_at"])
+    age = time.time() - observed_at
+    if not math.isfinite(age) or not 0 <= age <= 60:
+        raise ValueError("capture expired: start a new capture and repeat the broker reads")
+    payloads = []
+    for name in ("positions", "orders", "funds"):
+        path = capture / f"{name}.json"
+        if path.is_symlink() or path.stat().st_mtime < observed_at:
+            raise ValueError(f"{name}: response must be written after this capture started")
+        payloads.append(json.loads(path.read_text()))
+    try:
+        with (capture / "sealed").open("x") as fh:
+            fh.write(str(observed_at))
+    except FileExistsError:
+        raise ValueError("capture already consumed: repeat the broker reads in a new capture") from None
+    return write_snapshot(directory, account_id, observed_at, *payloads)
+
+
 def quote_symbols(phase, positions, now=None, root=None):
     if phase not in PHASES:
         raise ValueError("unknown quote phase")
@@ -194,11 +231,10 @@ def main(argv=None):
     ap.add_argument("--market-id", type=int, default=100)
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("outbox")
+    begin = sub.add_parser("snapshot-start")
+    begin.add_argument("--directory", default=str(ROOT / "state" / "broker"))
     snap = sub.add_parser("snapshot")
-    snap.add_argument("positions")
-    snap.add_argument("history")
-    snap.add_argument("funds")
-    snap.add_argument("--observed-at", type=float, required=True)
+    snap.add_argument("--capture", required=True)
     snap.add_argument("--directory", default=str(ROOT / "state" / "broker"))
     sub.add_parser("check")
     symbols = sub.add_parser("symbols")
@@ -210,11 +246,12 @@ def main(argv=None):
     lg = sub.add_parser("log"); lg.add_argument("event")
     a = ap.parse_args(argv)
     book = execution.Ledger(a.orders)
-    if a.cmd in ("snapshot", "check", "outbox") and not a.account:
+    if a.cmd in ("snapshot-start", "snapshot", "check", "outbox") and not a.account:
         ap.error("explicit --account is required")
-    if a.cmd == "snapshot":
-        out = write_snapshot(a.directory, a.account, a.observed_at,
-                             _load(a.positions), _load(a.history), _load(a.funds))
+    if a.cmd == "snapshot-start":
+        out = start_snapshot(a.directory, a.account)
+    elif a.cmd == "snapshot":
+        out = seal_snapshot(a.directory, a.account, a.capture)
     elif a.cmd == "check":
         _, _, out = load_snapshot(ROOT / "state" / "broker", a.account)
     elif a.cmd == "symbols":

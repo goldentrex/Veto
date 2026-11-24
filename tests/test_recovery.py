@@ -1,7 +1,9 @@
 """H2: stateless recovery from broker positions + order history remarks."""
 import json
+import os
 import shutil
 from datetime import datetime
+from pathlib import Path
 
 import pytest
 import yaml
@@ -209,6 +211,87 @@ def test_broker_snapshot_rejects_failed_or_paginated_reads(tmp_path, monkeypatch
         for payload in ({**funds, field: "OTHER"}, {**funds, "data": {**funds["data"], field: "OTHER"}}):
             with pytest.raises(ValueError, match="account mismatch"):
                 broker_bridge.write_snapshot(tmp_path, ACC, 999.0, positions, orders, payload)
+
+
+def _fill_capture(capture):
+    for name, payload in zip(("positions", "orders", "funds"), _snapshot_payloads()):
+        path = Path(capture["files"][name])
+        path.write_text(json.dumps(payload))
+        os.utime(path, (capture["observed_at"] + 1, capture["observed_at"] + 1))
+
+
+def test_capture_cli_records_original_fetch_and_rejects_reuse(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(broker_bridge.time, "time", lambda: 1000.0)
+    assert broker_bridge.main(["--account", ACC, "snapshot-start", "--directory", str(tmp_path)]) == 0
+    capture = json.loads(capsys.readouterr().out)
+    _fill_capture(capture)
+    monkeypatch.setattr(broker_bridge.time, "time", lambda: 1010.0)
+    command = ["--account", ACC, "snapshot", "--capture", capture["capture"], "--directory", str(tmp_path)]
+    assert broker_bridge.main(command) == 0
+    assert json.loads(capsys.readouterr().out)["observed_at"] == 1000.0
+    before = (tmp_path / "snapshot.json").read_bytes()
+    with pytest.raises(ValueError, match="already consumed"):
+        broker_bridge.main(command)
+    assert (tmp_path / "snapshot.json").read_bytes() == before
+    assert broker_bridge.load_snapshot(tmp_path, ACC, now_ts=1061)[2]["status"] == "HOLD"
+    with pytest.raises(SystemExit):
+        broker_bridge.main(command + ["--observed-at", "1061"])
+    assert (tmp_path / "snapshot.json").read_bytes() == before
+
+
+def test_capture_refetch_accepts_identical_flat_broker_reads(tmp_path, monkeypatch):
+    monkeypatch.setattr(broker_bridge.time, "time", lambda: 1000.0)
+    first = broker_bridge.start_snapshot(tmp_path, ACC)
+    _fill_capture(first)
+    broker_bridge.seal_snapshot(tmp_path, ACC, first["capture"])
+    monkeypatch.setattr(broker_bridge.time, "time", lambda: 1065.0)
+    second = broker_bridge.start_snapshot(tmp_path, ACC)
+    assert second["capture"] != first["capture"]
+    assert not any(Path(p).exists() for p in second["files"].values())
+    _fill_capture(second)
+    broker_bridge.seal_snapshot(tmp_path, ACC, second["capture"])
+    assert broker_bridge.load_snapshot(tmp_path, ACC, now_ts=1070)[2]["observed_at"] == 1065.0
+
+
+@pytest.mark.parametrize("elapsed", [61.0, -1.0, float("nan"), float("inf")])
+def test_capture_expiry_cannot_be_refreshed(tmp_path, monkeypatch, elapsed):
+    monkeypatch.setattr(broker_bridge.time, "time", lambda: 1000.0)
+    capture = broker_bridge.start_snapshot(tmp_path, ACC)
+    _fill_capture(capture)
+    monkeypatch.setattr(broker_bridge.time, "time", lambda: 1000.0 + elapsed)
+    with pytest.raises(ValueError, match="capture expired"):
+        broker_bridge.seal_snapshot(tmp_path, ACC, capture["capture"])
+    assert not (tmp_path / "snapshot.json").exists()
+
+
+def test_capture_rejects_old_response_files_and_wrong_account(tmp_path, monkeypatch):
+    monkeypatch.setattr(broker_bridge.time, "time", lambda: 1000.0)
+    capture = broker_bridge.start_snapshot(tmp_path, ACC)
+    _fill_capture(capture)
+    with pytest.raises(ValueError, match="account does not match"):
+        broker_bridge.seal_snapshot(tmp_path, "OTHER", capture["capture"])
+    with pytest.raises(ValueError, match="target broker directory"):
+        broker_bridge.seal_snapshot(tmp_path / "other", ACC, capture["capture"])
+    path = Path(capture["files"]["positions"])
+    os.utime(path, (999.0, 999.0))
+    with pytest.raises(ValueError, match="after this capture started"):
+        broker_bridge.seal_snapshot(tmp_path, ACC, capture["capture"])
+    assert not (tmp_path / "snapshot.json").exists()
+
+
+def test_capture_missing_failed_or_paginated_reads_never_install(tmp_path, monkeypatch):
+    monkeypatch.setattr(broker_bridge.time, "time", lambda: 1000.0)
+    capture = broker_bridge.start_snapshot(tmp_path, ACC)
+    with pytest.raises(FileNotFoundError):
+        broker_bridge.seal_snapshot(tmp_path, ACC, capture["capture"])
+    for bad in ({"ret_code": -1}, {"ret_code": 0, "data": {"orders": []},
+                                      "pagination": {"has_more": True}}):
+        capture = broker_bridge.start_snapshot(tmp_path, ACC)
+        _fill_capture(capture)
+        Path(capture["files"]["orders"]).write_text(json.dumps(bad))
+        with pytest.raises(ValueError):
+            broker_bridge.seal_snapshot(tmp_path, ACC, capture["capture"])
+        assert not (tmp_path / "snapshot.json").exists()
 
 
 def test_cloud_phase_quote_symbols_are_deterministic(tmp_path):

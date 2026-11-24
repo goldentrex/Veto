@@ -29,6 +29,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import risk_gate                                   # noqa: E402
+from risk_gate import moomoo_quotes                # noqa: E402
 import sentinel                                    # noqa: E402
 import cloud_sync                                  # noqa: E402
 import broker_bridge                               # noqa: E402
@@ -98,6 +99,7 @@ def compute_regime(daily, universe_meta, policy, state):
         inp["vix"] = float(vix["close"].iloc[-1])
         prev = float(vix["close"].iloc[-2])
         inp["vix_day_change_pct"] = (inp["vix"] / prev - 1.0) * 100.0 if prev else 0.0
+    state["regime_inputs"] = inp
     return regime.determine_posture(inp, policy)
 
 
@@ -244,45 +246,6 @@ def _unwrap(payload, key):
         if key in payload:
             return payload[key]
     return payload or []
-
-
-def moomoo_quotes(path, session):
-    payload = json.loads(Path(path).read_text())
-    if not isinstance(payload, dict):
-        raise ValueError("quote file must be the raw quote_stock_quote response object")
-    if payload.get("ret_code", 0) != 0:
-        raise ValueError(f"quote_stock_quote failed: ret_code={payload.get('ret_code')}")
-    rows = _unwrap(payload, "quote_list")
-    if not isinstance(rows, list):
-        raise ValueError("quote_list must be a list")
-    fetched = payload.get("observed_at")
-    sub = {"afterhours": "after_market", "premarket": "pre_market"}.get(session)
-    out, seen = {}, set()
-    for q in rows:
-        if not isinstance(q, dict):
-            raise ValueError("quote record must be an object")
-        code = str(q.get("code", "")).upper()
-        code = code[3:] if code.startswith("US.") else code
-        if not code:
-            raise ValueError("quote record missing code")
-        if code in seen:
-            raise ValueError(f"duplicate quote record for {code}")
-        seen.add(code)
-        ext = (q.get(sub) or {}) if sub else {}
-        if ext.get("price") and fetched:
-            price, ts, src = float(ext["price"]), float(fetched), f"moomoo_{sub}_fetch_time"
-        elif q.get("last_price") and q.get("data_time"):
-            price, ts, src = float(q["last_price"]), float(q["data_time"]) / 1000.0, "moomoo_quote"
-        else:
-            continue
-        if not (math.isfinite(price) and price > 0 and math.isfinite(ts) and ts > 0):
-            raise ValueError(f"invalid quote values for {code}")
-        out[code] = {"price": price, "quote_ts": ts, "quote_source": src}
-        if q.get("total_market_val"):
-            cap = float(q["total_market_val"])
-            if math.isfinite(cap) and cap > 0:
-                out[code]["market_cap"] = cap
-    return out
 
 
 def rehearsal_overlay(policy, practice_size="one-share"):
@@ -522,7 +485,17 @@ def run_phase(args):
         if not math.isfinite(age) or not 0 <= age <= 120 or prepared["phase"] != args.phase \
                 or prepared["et_date"] != et_date \
                 or prepared["policy_sha256"] != hashlib.sha256(Path(args.policy).read_bytes()).hexdigest():
-            raise ValueError("prepared market is stale, future-dated or incompatible")
+            reason = "prepared market is stale, future-dated or incompatible"
+            ledger.append(ledger.decision(args.phase, "HOLD", reason=reason,
+                                          extra={"now_ts": dt.timestamp()}), date=et_date)
+            if policy.get("trading_enabled"):
+                notify.exception("SNAPSHOT", phase=args.phase, severity="high", date=et_date, reason=reason)
+            return {"phase": args.phase, "date": et_date, "action": "HOLD", "reason": reason,
+                    "retry": "next tick with new preparation, quotes and broker capture",
+                    "n_proposals": 0, "n_may_send": 0, "verdicts": [],
+                    "trading_enabled": policy.get("trading_enabled"),
+                    "autonomy_stage": int(policy.get("autonomy_stage", 1)),
+                    "human_approval_required": int(policy.get("autonomy_stage", 1)) == 1}
         market_loader = partial(load_prepared_market, prepared)
     book = execution.Ledger(getattr(args, "orders", None) or execution.ORDERS_PATH)
     if rehearsal:
@@ -809,7 +782,9 @@ def run_phase(args):
         proposal["synthetic_data"] = synthetic_data
     verdicts, decisions = gate_all(proposals, state, policy, phase, date, args.dry_run)
     for candidate in agent_opportunities:
-        check = risk_gate.evaluate(candidate, state, policy)
+        # Counterfactual risk eligibility excludes the committee veto being measured.
+        observation_policy = {**policy, "preclear": {**(policy.get("preclear") or {}), "require_review": False}}
+        check = risk_gate.evaluate(candidate, state, observation_policy)
         sentinel_block = policy.get("sentinel", {}).get("enabled", False) and any(
             sentinel.affects(f, candidate["symbol"], umeta) for f in flags)
         eligible = bool(check["may_send"] and not state.get("reconcile_hold") and not sentinel_block)
@@ -928,6 +903,8 @@ def run_phase(args):
            "autonomy_stage": int(policy.get("autonomy_stage", 1)),
            "human_approval_required": int(policy.get("autonomy_stage", 1)) == 1,
            "ledger": str(ledger.runs_dir(date) / "decisions.jsonl"), "proposals_file": str(proposals_path), **extra}
+    if "regime_inputs" in state:
+        out["regime_inputs"] = state["regime_inputs"]
     if preflight is not None:
         out["accounts_preflight"] = preflight
     if broker_snapshot is not None:

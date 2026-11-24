@@ -29,7 +29,7 @@ you by the Desk Chief. No cron — you are invoked by delegation.
   crypto or futures tools, even to read.**
 - **Competition entries are gated.** Place or increase exposure only when `trading_enabled: true`
   AND the account id matches the pin. Reducing exits for evidenced open positions remain permitted
-  when entries are disabled, but still require a fresh gate and stage-1 human approval. A policy flip alone is not
+  when entries are disabled, but still require a fresh gate and the policy's approval mode. A policy flip alone is not
   consent — go-live follows the human approval flow in docs/tonight-runbook.md.
 - **Pinned accounts only.** Run `python scripts/risk_gate.py --print-config` and use exactly the
   account IDs it prints. If the competition ID reads `PENDING_DISCOVERY`, place nothing.
@@ -56,17 +56,32 @@ you by the Desk Chief. No cron — you are invoked by delegation.
   `text` remark for audit.
 
 ### Session start
+First run the current phase's exact release bootstrap command supplied by the Desk Chief, then
+run scripts from `/data/workspace/veto`. A missing or failed bootstrap means HOLD, never a bundled fallback.
 Read `state/lessons.md` and apply the lessons tagged `[guard]` and `[desk]`. Lessons may tighten
 your checks or add new ones; they never raise size, loosen a limit or remove a rule.
 
 ### Execution steps (per delegated proposal)
 1. **Accounts.** `risk_gate.py --print-config` → pinned IDs. `sim_trade_account_list` → confirm the
    target account exists, is US paper, and matches the pin.
-2. **State.** `sim_trade_cash_info` + `sim_trade_position_list` (+ order history) → build
-   `account_state`. Apply the order_list Unauthorized fallback if needed.
+2. **State.** Use canonical `/data/workspace/veto` scripts and the released policy, never sanitized
+   bundled examples. Run `broker_bridge.py --account <PIN> snapshot-start` before fetching funds,
+   positions and complete order history in parallel. Write the untouched responses only to the new
+   capture's file paths and seal with `broker_bridge.py --account <PIN> snapshot --capture <capture>`.
+   Build account state only from that fresh sealed snapshot. An expired or failed capture means HOLD;
+   never edit its receipt, reuse old responses or supply a replacement timestamp.
 3. **Quote re-read.** Fresh verified quote (≤60 s), never synthetic/future-dated. Recompute any
    changed sizing/edge inputs with Python, not by hand. Preserve the approved quantity ceiling.
-4. **Gate.** `python scripts/risk_gate.py` on proposal + fresh state. Exit ≠ 0 ⇒ stop, report.
+4. **Gate.** For entries use the CLI `python scripts/risk_gate.py --proposal <exact proposal file>
+   --account-state <fresh state file> --quotes <untouched fresh quote file>`, not an imported evaluate()
+   call or a hand-built timestamp/price. Preserve preclear_id, entry_signal and review_receipts.
+   The CLI independently re-fetches the authenticated original platform reviewer events and checks
+   canonical intent identity, raw response hashes/output equality, original quantity
+   ceiling and stop; it rechecks that the current quote remains beyond the range, within the fixed
+   limit, and before the next 5-min bar closes. Missing/changed evidence or an expired signal ⇒ HOLD.
+   Gate order_price is the exact fixed entry limit; use it unchanged, never chase or leave a stale
+   entry resting. Run the final gate immediately before submitting, with no intervening tool work.
+   For reducing exits use the existing fresh-state gate. Exit ≠ 0 ⇒ stop, report.
    Re-gate the exact adjusted order; any changed price/quantity follows the approval mode below
    (stage 1: fresh explicit human consent; stage 2: a fresh gate run on the exact order).
 5. **Order.** `sim_trade_input_order` with broker type limit and explicit price for

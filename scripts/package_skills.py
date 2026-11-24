@@ -28,8 +28,8 @@ def sources(kind):
     paths = [ROOT / "config" / "policy.yaml", ROOT / "requirements.txt"]
     if kind == "gate":
         paths.append(ROOT / "scripts" / "risk_gate.py")
-        paths += [ROOT / "scripts" / "veto" / "__init__.py", ROOT / "scripts" / "veto" / "step.py",
-                  ROOT / "scripts" / "veto" / "calendar.py"]
+        paths += sorted((ROOT / "scripts" / "veto").glob("*.py"))
+        paths += [ROOT / "scripts" / "preclear.py", ROOT / "scripts" / "qca_api.py", ROOT / "scripts" / "notify.py"]
     elif kind == "judge":
         paths += [ROOT / "scripts" / "fastjudge.py", ROOT / "scripts" / "veto" / "__init__.py",
                   ROOT / "scripts" / "veto" / "ledger.py"]
@@ -37,7 +37,8 @@ def sources(kind):
         paths += [ROOT / "scripts" / "cycle.py", ROOT / "scripts" / "risk_gate.py",
                   ROOT / "scripts" / "broker_bridge.py", ROOT / "scripts" / "panic_flatten.py",
                   ROOT / "scripts" / "sentinel.py", ROOT / "scripts" / "fastjudge.py",
-                  ROOT / "scripts" / "cloud_sync.py", ROOT / "scripts" / "notify.py"]
+                  ROOT / "scripts" / "cloud_sync.py", ROOT / "scripts" / "notify.py",
+                  ROOT / "scripts" / "preclear.py", ROOT / "scripts" / "qca_api.py"]
         paths += sorted((ROOT / "scripts" / "veto").glob("*.py"))
         paths += [ROOT / "config" / "calendar.yaml", ROOT / "config" / "universe.yaml",
                   ROOT / "state" / "account.json", ROOT / "state" / "stops.json"]

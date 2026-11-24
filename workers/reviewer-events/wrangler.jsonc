@@ -1,0 +1,26 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "veto-reviewer-events",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-24",
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
+  "upload_source_maps": true,
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 1
+  },
+  "secrets": {
+    "required": [
+      "READER_AUTH_TOKEN",
+      "QODER_PAT"
+    ]
+  },
+  "vars": {
+    "VETO_IDENTITY_ID": "idn_64deb1b25f2db2d259417839",
+    "VETO_TEMPLATE_ID": "tmpl_7651aa44c7f2615704129be3",
+    "VETO_SCHEDULE_ID": "sched_45e6cb19607e1ee8702163a9",
+    "READER_EXPIRES_AT": "2026-11-28T00:00:00Z"
+  }
+}

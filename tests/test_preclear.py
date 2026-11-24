@@ -54,10 +54,17 @@ def analyst_out(score=2, direction="agree"):
 RED_KEEP = {"decision": "KEEP", "reasons": ["no dated counter-evidence at decision time"]}
 
 
+def record_review(doc, intent_id, by, verdict, qty=None, note="", output=None):
+    if output is None or (by != "red_team" and verdict == "DOWNSIZE") or by not in vp.REVIEWERS:
+        return vp.review(doc, intent_id, by, verdict, qty, note, output)
+    response = json.dumps({"id": intent_id, **output})
+    return vp.record_response(doc, intent_id, by, "veto-" + by.replace("_", "-"), response, note)
+
+
 def clear_all(doc, intent_id):
-    vp.review(doc, intent_id, "chart_analyst", "CLEAR", output=analyst_out())
-    vp.review(doc, intent_id, "flow_analyst", "CLEAR", output=analyst_out(score=1))
-    vp.review(doc, intent_id, "red_team", "CLEAR", output=RED_KEEP)
+    record_review(doc, intent_id, "chart_analyst", "CLEAR", output=analyst_out())
+    record_review(doc, intent_id, "flow_analyst", "CLEAR", output=analyst_out(score=1))
+    record_review(doc, intent_id, "red_team", "CLEAR", output=RED_KEEP)
 
 
 def market(df_by_code, now, regime="FULL"):
@@ -192,7 +199,7 @@ def test_missing_review_blocks_hand_off(policy):
     bars = [BULL_FIRST, (100.9, 101.2, 100.5, 101.1, 900), (101.1, 101.3, 100.8, 101.2, 800),
             (101.2, 102.0, 101.1, 101.9, 900)]
     doc, _ = armed_doc(policy, bars=bars[:1], clear=False)
-    vp.review(doc, "1117-orb-NVDA", "chart_analyst", "CLEAR", output=analyst_out())
+    record_review(doc, "1117-orb-NVDA", "chart_analyst", "CLEAR", output=analyst_out())
     m = market({"NVDA": frame(bars)}, et("2026-11-17T09:51"))
     props, _ = vp.step(doc, m, policy, et("2026-11-17T09:51"), m["state"])
     assert props == [] and doc["intents"][0]["reason"] == "review missing: flow_analyst,red_team"
@@ -201,9 +208,9 @@ def test_missing_review_blocks_hand_off(policy):
 def test_review_output_validated_on_write(policy):
     doc, _ = armed_doc(policy, clear=False)
     with pytest.raises(ValueError):
-        vp.review(doc, "1117-orb-NVDA", "chart_analyst", "CLEAR", output={"score": 9})
+        record_review(doc, "1117-orb-NVDA", "chart_analyst", "CLEAR", output={"score": 9})
     with pytest.raises(ValueError):
-        vp.review(doc, "1117-orb-NVDA", "red_team", "CLEAR", output={"decision": "KEEP"})  # no reasons
+        record_review(doc, "1117-orb-NVDA", "red_team", "CLEAR", output={"decision": "KEEP"})  # no reasons
     assert doc["intents"][0]["review"]["chart_analyst"] is None
 
 
@@ -211,19 +218,19 @@ def test_review_fanout_cap_enforced_in_code(policy):
     doc, _ = armed_doc(policy, clear=False)
     doc["review_cap"] = 0
     with pytest.raises(ValueError, match="fan-out cap"):
-        vp.review(doc, "1117-orb-NVDA", "chart_analyst", "CLEAR", output=analyst_out())
+        record_review(doc, "1117-orb-NVDA", "chart_analyst", "CLEAR", output=analyst_out())
     doc["review_cap"] = 1
-    vp.review(doc, "1117-orb-NVDA", "chart_analyst", "CLEAR", output=analyst_out())
-    vp.review(doc, "1117-orb-NVDA", "red_team", "CLEAR", output=RED_KEEP)   # same intent: no new fan-out
+    record_review(doc, "1117-orb-NVDA", "chart_analyst", "CLEAR", output=analyst_out())
+    record_review(doc, "1117-orb-NVDA", "red_team", "CLEAR", output=RED_KEEP)   # same intent: no new fan-out
 
 
 def test_committee_hold_blocks_hand_off_with_reason(policy):
     bars = [BULL_FIRST, (100.9, 101.2, 100.5, 101.1, 900), (101.1, 101.3, 100.8, 101.2, 800),
             (101.2, 102.0, 101.1, 101.9, 900)]
     doc, _ = armed_doc(policy, bars=bars[:1], clear=False)
-    vp.review(doc, "1117-orb-NVDA", "chart_analyst", "CLEAR", output=analyst_out(score=1))
-    vp.review(doc, "1117-orb-NVDA", "flow_analyst", "CLEAR", output=analyst_out(score=2))
-    vp.review(doc, "1117-orb-NVDA", "red_team", "CLEAR", output=RED_KEEP)
+    record_review(doc, "1117-orb-NVDA", "chart_analyst", "CLEAR", output=analyst_out(score=1))
+    record_review(doc, "1117-orb-NVDA", "flow_analyst", "CLEAR", output=analyst_out(score=2))
+    record_review(doc, "1117-orb-NVDA", "red_team", "CLEAR", output=RED_KEEP)
     m = market({"NVDA": frame(bars)}, et("2026-11-17T09:51"))
     props, ev = vp.step(doc, m, policy, et("2026-11-17T09:51"), m["state"])
     it = doc["intents"][0]
@@ -236,9 +243,9 @@ def test_committee_no_view_half_size_at_trigger(policy):
     bars = [BULL_FIRST, (100.9, 101.2, 100.5, 101.1, 900), (101.1, 101.3, 100.8, 101.2, 800),
             (101.2, 102.0, 101.1, 101.9, 900)]
     doc, _ = armed_doc(policy, bars=bars[:1], clear=False)
-    vp.review(doc, "1117-orb-NVDA", "chart_analyst", "CLEAR", output=analyst_out(score=2))
-    vp.review(doc, "1117-orb-NVDA", "flow_analyst", "CLEAR", output=analyst_out(score=0, direction="no view"))
-    vp.review(doc, "1117-orb-NVDA", "red_team", "CLEAR", output=RED_KEEP)
+    record_review(doc, "1117-orb-NVDA", "chart_analyst", "CLEAR", output=analyst_out(score=2))
+    record_review(doc, "1117-orb-NVDA", "flow_analyst", "CLEAR", output=analyst_out(score=0, direction="no view"))
+    record_review(doc, "1117-orb-NVDA", "red_team", "CLEAR", output=RED_KEEP)
     m = market({"NVDA": frame(bars)}, et("2026-11-17T09:51"))
     props, _ = vp.step(doc, m, policy, et("2026-11-17T09:51"), m["state"])
     it = doc["intents"][0]
@@ -253,36 +260,36 @@ def test_committee_no_view_half_size_at_trigger(policy):
 def test_reviews_only_veto_or_downsize(policy):
     doc, _ = armed_doc(policy, clear=False)
     q0 = doc["intents"][0]["qty"]
-    vp.review(doc, "1117-orb-NVDA", "chart_analyst", "DOWNSIZE", qty=q0 + 50)
+    record_review(doc, "1117-orb-NVDA", "chart_analyst", "DOWNSIZE", qty=q0 + 50)
     assert doc["intents"][0]["qty"] == q0
     with pytest.raises(ValueError, match="immutable"):
-        vp.review(doc, "1117-orb-NVDA", "chart_analyst", "DOWNSIZE", qty=1)
+        record_review(doc, "1117-orb-NVDA", "chart_analyst", "DOWNSIZE", qty=1)
     assert doc["intents"][0]["qty"] == q0
-    vp.review(doc, "1117-orb-NVDA", "flow_analyst", "DOWNSIZE", qty=1)
+    record_review(doc, "1117-orb-NVDA", "flow_analyst", "DOWNSIZE", qty=1)
     assert doc["intents"][0]["qty"] == 1
-    vp.review(doc, "1117-orb-NVDA", "red_team", "VETO", note="earnings tonight")
+    record_review(doc, "1117-orb-NVDA", "red_team", "VETO", note="earnings tonight")
     assert doc["intents"][0]["status"] == vp.VETOED and "red_team VETO" in doc["intents"][0]["reason"]
     with pytest.raises(ValueError):
-        vp.review(doc, "1117-orb-NVDA", "guard", "CLEAR")
+        record_review(doc, "1117-orb-NVDA", "guard", "CLEAR")
 
 
 def test_conflicting_challenger_cannot_mutate_champion_or_quantity(policy):
     doc, _ = armed_doc(policy, clear=False)
-    vp.review(doc, "1117-orb-NVDA", "red_team", "VETO", note="champion")
+    record_review(doc, "1117-orb-NVDA", "red_team", "VETO", note="champion")
     before = copy.deepcopy(doc)
     with pytest.raises(ValueError, match="immutable"):
-        vp.review(doc, "1117-orb-NVDA", "red_team", "DOWNSIZE", qty=1, note="challenger")
+        record_review(doc, "1117-orb-NVDA", "red_team", "DOWNSIZE", qty=1, note="challenger")
     assert doc == before
-    vp.review(doc, "1117-orb-NVDA", "red_team", "VETO", note="champion")
+    record_review(doc, "1117-orb-NVDA", "red_team", "VETO", note="champion")
     assert doc == before
 
 
 def test_clipped_downsize_replay_is_idempotent(policy):
     doc, _ = armed_doc(policy, clear=False)
     qty = doc["intents"][0]["qty"] + 10
-    vp.review(doc, "1117-orb-NVDA", "chart_analyst", "DOWNSIZE", qty=qty)
+    record_review(doc, "1117-orb-NVDA", "chart_analyst", "DOWNSIZE", qty=qty)
     before = copy.deepcopy(doc)
-    vp.review(doc, "1117-orb-NVDA", "chart_analyst", "DOWNSIZE", qty=qty)
+    record_review(doc, "1117-orb-NVDA", "chart_analyst", "DOWNSIZE", qty=qty)
     assert doc == before
 
 
@@ -290,7 +297,7 @@ def test_vetoed_intent_records_would_trigger_for_shadow(policy):
     bars = [BULL_FIRST, (100.9, 101.2, 100.5, 101.1, 900), (101.1, 101.3, 100.8, 101.2, 800),
             (101.2, 102.0, 101.1, 101.9, 900)]
     doc, _ = armed_doc(policy, bars=bars[:1], clear=False)
-    vp.review(doc, "1117-orb-NVDA", "red_team", "VETO", note="x")
+    record_review(doc, "1117-orb-NVDA", "red_team", "VETO", note="x")
     m = market({"NVDA": frame(bars)}, et("2026-11-17T09:51"))
     props, ev = vp.step(doc, m, policy, et("2026-11-17T09:51"), m["state"])
     assert props == [] and doc["intents"][0]["would_trigger"] is True
@@ -353,7 +360,7 @@ def test_preclear_then_orb_through_cycle(tmp_path, monkeypatch, policy):
     path = vp.path_for(tmp_path, "2026-11-17")
     doc = vp.load(path)
     for by in vp.REVIEWERS:
-        vp.review(doc, "1117-orb-NVDA", by, "CLEAR",
+        record_review(doc, "1117-orb-NVDA", by, "CLEAR",
                   output=RED_KEEP if by == "red_team" else analyst_out(score=2 if by == "chart_analyst" else 1))
     vp.save(path, doc)
     r2 = cycle.run_phase(args_for("orb", "2026-11-17T09:51:00-05:00", tmp_path, label="TEST", pinned=True))
@@ -422,12 +429,12 @@ def test_agent_veto_replay_is_observation_only_and_keeps_downsizes(policy, block
     bars = [BULL_FIRST, (100.9, 101.2, 100.5, 101.1, 900), (101.1, 101.3, 100.8, 101.2, 800),
             (101.2, 102.0, 101.1, 101.9, 900)]
     doc, _ = armed_doc(policy, clear=False)
-    vp.review(doc, "1117-orb-NVDA", "chart_analyst", "CLEAR", output=analyst_out(score=1 if block == "chart" else 2))
-    vp.review(doc, "1117-orb-NVDA", "flow_analyst", "DOWNSIZE", qty=2, output=analyst_out(score=1))
+    record_review(doc, "1117-orb-NVDA", "chart_analyst", "CLEAR", output=analyst_out(score=1 if block == "chart" else 2))
+    record_review(doc, "1117-orb-NVDA", "flow_analyst", "DOWNSIZE", qty=2, output=analyst_out(score=1))
     flags = {k: 0.0 for k in ("earnings_within_2d", "extended", "crowded", "adverse_flow", "sector_weak", "stale_catalyst")}
     red = {"decision": "VETO" if block == "red" else "KEEP", "reasons": ["dated evidence"],
            "red_flags": {**flags, "flag": False}}
-    vp.review(doc, "1117-orb-NVDA", "red_team", "VETO" if block == "red" else "CLEAR", output=red)
+    record_review(doc, "1117-orb-NVDA", "red_team", "VETO" if block == "red" else "CLEAR", output=red)
     before = copy.deepcopy(doc)
     m = market({"NVDA": frame(bars)}, et("2026-11-17T09:51"))
     got = vp.agent_veto_candidates(doc, m, policy, et("2026-11-17T09:51"), m["state"])
@@ -468,3 +475,472 @@ def test_preclear_incompatibility_reasons_separate_identity_from_data_quality():
     for bad in ({**doc, "synthetic_data": True}, {**doc, "account_id": "5297175"},
                 {**doc, "mode": "rehearsal"}, {**doc, "et_date": "2026-11-19"}):
         assert vp.compatible(bad, "2026-11-18", "5830147") == (vp.incompatibility(bad, "2026-11-18", "5830147") is None)
+
+
+@pytest.mark.parametrize("side,level,price,limit,expected", [
+    ("BUY", 61.72, 61.75, 61.78, None),
+    ("BUY", 61.72, 61.605, 61.78, "no longer beyond"),
+    ("BUY", 61.72, 61.72, 61.78, "no longer beyond"),
+    ("BUY", 61.72, 61.79, 61.78, "no chase"),
+    ("SELL", 61.72, 61.70, 61.65, None),
+    ("SELL", 61.72, 61.73, 61.65, "no longer beyond"),
+    ("SELL", 61.72, 61.72, 61.65, "no longer beyond"),
+    ("SELL", 61.72, 61.64, 61.65, "no chase"),
+])
+def test_current_signal_must_still_be_beyond_range_and_inside_limit(side, level, price, limit, expected):
+    closed = et("2026-11-24T09:50").timestamp()
+    proposal = {"side": side, "meta": {"entry_signal": {
+        "level": level, "limit": limit, "bar_closed_ts": closed, "expires_at": closed + 1500}}}
+    result = vp.current_signal_hold(proposal, closed + 60, price)
+    assert result is None if expected is None else expected in result
+
+
+@pytest.mark.parametrize("elapsed,expected", [(-1, True), (0, False), (299.999, False), (300, True), (1452, True)])
+def test_breakout_signal_expires_at_next_bar_close(elapsed, expected):
+    closed = et("2026-11-24T09:50").timestamp()
+    p = {"side": "BUY", "meta": {"entry_signal": {
+        "level": 61.72, "limit": 61.78, "bar_closed_ts": closed, "expires_at": closed + 1500}}}
+    assert bool(vp.current_signal_hold(p, closed + elapsed, 61.75)) is expected
+
+
+@pytest.mark.parametrize("field,value", [("level", None), ("level", float("nan")), ("limit", float("inf")),
+                                         ("bar_closed_ts", True), ("expires_at", "1795533300")])
+def test_current_signal_rejects_malformed_evidence(field, value):
+    closed = et("2026-11-24T09:50").timestamp()
+    signal = {"level": 61.72, "limit": 61.78, "bar_closed_ts": closed, "expires_at": closed + 1500}
+    signal[field] = value
+    assert vp.current_signal_hold({"side": "BUY", "meta": {"entry_signal": signal}}, closed + 60, 61.75)
+
+
+@pytest.mark.parametrize("now,price", [("09:51", 101.3), ("09:51", 102.1), ("10:09", 101.9)])
+def test_preclear_does_not_hand_old_reversed_or_chased_signals(policy, now, price):
+    bars = [BULL_FIRST, (100.9, 101.2, 100.5, 101.1, 900), (101.1, 101.3, 100.8, 101.2, 800),
+            (101.2, 102.0, 101.1, 101.9, 900)]
+    doc, _ = armed_doc(policy)
+    clock = et("2026-11-17T" + now)
+    m = market({"NVDA": frame(bars)}, clock)
+    m["quotes"]["NVDA"]["price"] = price
+    props, events = vp.step(doc, m, policy, clock, m["state"])
+    assert not props and not doc["intents"][0]["handed"]
+    assert events[0]["handed"] is False and "ORB" in events[0]["reason"]
+
+
+def test_first_malformed_response_cannot_be_repaired_into_approval(policy):
+    doc, _ = armed_doc(policy, clear=False)
+    intent_id = doc["intents"][0]["id"]
+    raw = json.dumps({"id": intent_id, "score": 2, "stance": "agree", "levels": "OR high", "notes": "uptrend"})
+    with pytest.raises(ValueError, match="malformed"):
+        vp.record_response(doc, intent_id, "chart_analyst", "veto-chart-analyst", raw)
+    before = copy.deepcopy(doc)
+    repaired = json.dumps({"id": intent_id, **analyst_out()})
+    with pytest.raises(ValueError, match="remains HOLD"):
+        vp.record_response(doc, intent_id, "chart_analyst", "veto-chart-analyst", repaired)
+    assert doc == before
+    error = doc["intents"][0]["review_errors"]["chart_analyst"]
+    assert error["response"] == raw
+    assert vp._review_ok(doc["intents"][0], vp._cfg(policy))[0] is False
+
+
+def test_raw_response_preserved_without_normalization_and_replay_is_immutable(policy):
+    doc, _ = armed_doc(policy, clear=False)
+    intent_id = doc["intents"][0]["id"]
+    output = {"id": intent_id, **analyst_out(), "confidence": 0.37, "extra": "untouched"}
+    output["invalidation"] = "  close below range  "
+    raw = json.dumps([output], indent=2)
+    vp.record_response(doc, intent_id, "chart_analyst", "veto-chart-analyst", raw)
+    stored = doc["intents"][0]["review"]["chart_analyst"]
+    assert stored["output"] == output and stored["receipt"]["response"] == raw
+    before = copy.deepcopy(doc)
+    vp.record_response(doc, intent_id, "chart_analyst", "veto-chart-analyst", raw)
+    assert doc == before
+    with pytest.raises(ValueError, match="immutable"):
+        vp.record_response(doc, intent_id, "chart_analyst", "veto-chart-analyst", raw + "\n")
+    assert doc == before
+
+
+@pytest.mark.parametrize("mutation", ["confidence", "evidence", "raw", "source", "verdict"])
+def test_review_receipt_detects_coordinator_mutations(policy, mutation):
+    doc, _ = armed_doc(policy)
+    stored = doc["intents"][0]["review"]["chart_analyst"]
+    if mutation == "confidence":
+        stored["output"]["confidence"] = 2 / 3
+    elif mutation == "evidence":
+        stored["output"]["evidence"][0]["item"] = "coordinator-authored evidence"
+    elif mutation == "raw":
+        stored["receipt"]["response"] += "\n"
+    elif mutation == "source":
+        stored["receipt"]["source_template"] = "veto-red-team-challenger"
+    else:
+        stored["verdict"] = "VETO"
+    assert vp._review_ok(doc["intents"][0], vp._cfg(policy))[0] is False
+
+
+def test_duplicate_native_ids_and_challenger_source_cannot_clear(policy):
+    for source, duplicate in [("veto-red-team-challenger", False), ("veto-red-team", True)]:
+        doc, _ = armed_doc(policy, clear=False)
+        intent_id = doc["intents"][0]["id"]
+        row = {"id": intent_id, **RED_KEEP}
+        with pytest.raises(ValueError):
+            vp.record_response(doc, intent_id, "red_team", source, json.dumps([row, row] if duplicate else row))
+        assert doc["intents"][0]["review"]["red_team"] is None
+        assert doc["intents"][0]["review_errors"]
+
+
+def source_events(doc):
+    import preclear as pc_cli
+    events = []
+    intent = doc["intents"][0]
+    for n, role in enumerate(vp.REVIEWERS):
+        stored = intent["review"][role]
+        event = {"id": f"evt_review{n}", "session_id": "sess_test", "type": "agent.thread_message_received",
+                 "from_template_name": "veto-" + role.replace("_", "-"),
+                 "from_session_thread_id": f"sthr_review{n}", "processed_at": "2026-11-17T14:40:00Z",
+                 "content": [{"type": "text", "text": stored["receipt"]["response"]}]}
+        _, proof = pc_cli.event_response(event, "sess_test", event["from_template_name"],
+                                         intent["armed_ts"], doc["et_date"])
+        stored["receipt"]["source_event"] = proof
+        events.append(event)
+    return events
+
+
+def live_entry_setup(policy, tmp_path, monkeypatch):
+    import qca_api
+    bars = [BULL_FIRST, (100.9, 101.2, 100.5, 101.1, 900), (101.1, 101.3, 100.8, 101.2, 800),
+            (101.2, 102.0, 101.1, 101.9, 900)]
+    clock = et("2026-11-17T09:51").timestamp()
+    monkeypatch.setattr(rg.time, "time", lambda: clock)
+    doc, _ = armed_doc(policy)
+    doc.update(account_id="COMP123", mode="competition", synthetic_data=False, label=None)
+    events = source_events(doc)
+    calls = []
+
+    def api_call(path, **kwargs):
+        calls.append(("GET", path))
+        assert path.startswith("/api/v1/forward/sessions/sess_test/events?")
+        return 200, {"data": events, "has_more": False}
+
+    monkeypatch.setattr(qca_api, "read_reviewer_events", api_call)
+    m = market({"NVDA": frame(bars)}, et("2026-11-17T09:51"))
+    props, _ = vp.step(doc, m, policy, et("2026-11-17T09:51"), m["state"])
+    assert len(props) == 1
+    config = tmp_path / "config"
+    config.mkdir()
+    policy_path = config / "policy.yaml"
+    policy_path.write_text(yaml.safe_dump(policy))
+    monkeypatch.setattr(rg, "DEFAULT_POLICY_PATH", policy_path)
+    doc_path = vp.path_for(tmp_path, "2026-11-17")
+    vp.save(doc_path, doc)
+    proposal_path = tmp_path / "proposal.json"
+    proposal_path.write_text(json.dumps(props[0]))
+    state_path = tmp_path / "state.json"
+    state_path.write_text(json.dumps(base_state()))
+    quotes_path = tmp_path / "quotes.json"
+    quotes_path.write_text(json.dumps({"ret_code": 0, "data": {"quote_list": [
+        {"code": "US.NVDA", "last_price": 101.9, "data_time": (clock - 10) * 1000}]}}))
+    argv = ["--proposal", str(proposal_path), "--account-state", str(state_path), "--policy", str(policy_path),
+            "--quotes", str(quotes_path)]
+    return doc, doc_path, props[0], proposal_path, quotes_path, argv, calls, events
+
+
+def test_final_entry_gate_checks_current_quote_native_events_and_exact_order_price(policy, tmp_path, monkeypatch, capsys):
+    doc, _, p, _, _, argv, calls, _ = live_entry_setup(policy, tmp_path, monkeypatch)
+    assert rg.main(argv) == 0
+    result = json.loads(capsys.readouterr().out)
+    assert result["may_send"] and result["order_price"] == doc["intents"][0]["entry_limit"]
+    assert result["adjusted_qty"] <= p["qty"] and len(result["rules"]) == 20
+    assert calls and all(method == "GET" for method, _ in calls)
+
+
+@pytest.mark.parametrize("mutation", ["reversal", "chase", "stale", "future", "deadline", "signal", "receipts",
+                                      "stop", "qty", "flags", "sleeve", "fake_receipt", "replacement", "feed_denied"])
+def test_final_entry_gate_rejects_invalid_signals_or_repaired_reviews(policy, tmp_path, monkeypatch, capsys, mutation):
+    import hashlib
+    import qca_api
+    doc, doc_path, p, proposal_path, quotes_path, argv, _, events = live_entry_setup(policy, tmp_path, monkeypatch)
+    clock = et("2026-11-17T09:51").timestamp()
+    raw_quotes = json.loads(quotes_path.read_text())
+    quote = raw_quotes["data"]["quote_list"][0]
+    if mutation == "reversal":
+        quote["last_price"] = 101.2
+    elif mutation == "chase":
+        quote["last_price"] = 102.1
+    elif mutation == "stale":
+        quote["data_time"] = (clock - 61) * 1000
+    elif mutation == "future":
+        quote["data_time"] = (clock + 1) * 1000
+    elif mutation == "deadline":
+        monkeypatch.setattr(rg.time, "time", lambda: clock + 240)
+        quote["data_time"] = (clock + 240) * 1000
+    elif mutation == "signal":
+        p["meta"].pop("entry_signal")
+    elif mutation == "receipts":
+        p["meta"].pop("review_receipts")
+    elif mutation == "stop":
+        p["stop_price"] -= 1
+    elif mutation == "qty":
+        p["qty"] = doc["intents"][0]["entry_qty"] + 1
+    elif mutation == "flags":
+        p.pop("precleared")
+        p["meta"].pop("preclear_id")
+        p["meta"].pop("setup")
+    elif mutation == "sleeve":
+        p["sleeve"] = "B"
+    elif mutation == "fake_receipt":
+        stored = doc["intents"][0]["review"]["chart_analyst"]
+        stored["output"]["confidence"] = 2 / 3
+        receipt = stored["receipt"]
+        receipt["response"] = json.dumps(stored["output"])
+        receipt["sha256"] = hashlib.sha256(receipt["response"].encode()).hexdigest()
+        p["meta"]["review_receipts"] = copy.deepcopy(doc["intents"][0]["review"])
+        vp.save(doc_path, doc)
+    elif mutation == "replacement":
+        earlier = copy.deepcopy(events[0])
+        earlier.update(id="evt_original", processed_at="2026-11-17T14:38:00Z",
+                       content=[{"type": "text", "text": "malformed original review"}])
+        events.insert(0, earlier)
+    else:
+        monkeypatch.setattr(qca_api, "read_reviewer_events", lambda *a, **kw: (401, {"error": "unavailable"}))
+    proposal_path.write_text(json.dumps(p))
+    quotes_path.write_text(json.dumps(raw_quotes))
+    assert rg.main(argv) != 0
+    result = json.loads(capsys.readouterr().out)
+    assert result["may_send"] is False
+    if mutation == "fake_receipt":
+        assert "authenticated original" in result["reason"]
+    if "rules" in result:
+        r15 = next(rule for rule in result["rules"] if rule["rule"] == "R15")
+        assert not r15["passed"] and r15["action"] == "HOLD"
+
+
+def test_review_cli_only_accepts_authenticated_original_event(policy, tmp_path, monkeypatch, capsys):
+    import preclear as pc_cli
+    import qca_api
+    doc, _ = armed_doc(policy, clear=False)
+    doc_path = tmp_path / "preclear.json"
+    intent = doc["intents"][0]
+    raw = json.dumps({"id": intent["id"], **analyst_out(), "confidence": 0.37})
+    event = {"id": "evt_native", "session_id": "sess_test", "type": "agent.thread_message_received",
+             "from_template_name": "veto-chart-analyst", "from_session_thread_id": "sthr_chart",
+             "processed_at": "2026-11-17T14:40:00Z", "content": [{"type": "text", "text": raw}]}
+    monkeypatch.setattr(qca_api, "read_reviewer_events", lambda *a, **kw: (200, {"data": [event], "has_more": False}))
+    monkeypatch.setattr(ledger, "ROOT", tmp_path)
+    monkeypatch.setattr(pc_cli.notify, "exception", lambda *a, **kw: None)
+    vp.save(doc_path, doc)
+    argv = ["review", "--file", str(doc_path), "--date", "2026-11-17", "--id", intent["id"],
+            "--by", "chart_analyst", "--session-id", "sess_test", "--event-id", "evt_native"]
+    assert pc_cli.main(argv) == 0
+    stored = vp.load(doc_path)["intents"][0]["review"]["chart_analyst"]
+    assert stored["output"]["confidence"] == 0.37 and stored["receipt"]["response"] == raw
+    with pytest.raises(SystemExit):
+        pc_cli.main(argv + ["--response", json.dumps({"id": intent["id"], **analyst_out()})])
+    assert vp.load(doc_path)["intents"][0]["review"]["chart_analyst"] == stored
+    capsys.readouterr()
+
+
+def test_malformed_native_event_persists_hold_and_blocks_later_repair(policy, tmp_path, monkeypatch, capsys):
+    import preclear as pc_cli
+    import qca_api
+    doc, _ = armed_doc(policy, clear=False)
+    intent = doc["intents"][0]
+    path = tmp_path / "preclear.json"
+    vp.save(path, doc)
+    raw = json.dumps({"id": intent["id"], "score": 2, "stance": "agree"})
+    event = {"id": "evt_native", "session_id": "sess_test", "type": "agent.thread_message_received",
+             "from_template_name": "veto-chart-analyst", "from_session_thread_id": "sthr_chart",
+             "processed_at": "2026-11-17T14:40:00Z", "content": [{"type": "text", "text": raw}]}
+    monkeypatch.setattr(qca_api, "read_reviewer_events", lambda *a, **kw: (200, {"data": [event], "has_more": False}))
+    monkeypatch.setattr(ledger, "ROOT", tmp_path)
+    monkeypatch.setattr(pc_cli.notify, "exception", lambda *a, **kw: None)
+    argv = ["review", "--file", str(path), "--date", "2026-11-17", "--id", intent["id"],
+            "--by", "chart_analyst", "--session-id", "sess_test", "--event-id", "evt_native"]
+    assert pc_cli.main(argv) == 2
+    before = vp.load(path)
+    assert before["intents"][0]["review_errors"]["chart_analyst"]["response"] == raw
+    event["id"] = "evt_repair"
+    event["content"][0]["text"] = json.dumps({"id": intent["id"], **analyst_out()})
+    argv[-1] = "evt_repair"
+    assert pc_cli.main(argv) == 2
+    assert vp.load(path) == before
+    capsys.readouterr()
+
+
+@pytest.mark.parametrize("mutation", ["template", "session", "type", "thread", "timestamp_number",
+                                      "timestamp_missing", "timestamp_invalid", "timestamp_naive", "pre_arm",
+                                      "wrong_date", "future", "content", "nontext", "event"])
+def test_authenticated_event_rejects_wrong_source_time_or_content(policy, mutation):
+    import preclear as pc_cli
+    doc, _ = armed_doc(policy)
+    event = copy.deepcopy(source_events(doc)[0])
+    if mutation == "template":
+        event["from_template_name"] = "veto-red-team-challenger"
+    elif mutation == "session":
+        event["session_id"] = "sess_other"
+    elif mutation == "type":
+        event["type"] = "agent.thread_message_sent"
+    elif mutation == "thread":
+        event["from_session_thread_id"] = []
+    elif mutation == "timestamp_number":
+        event["processed_at"] = 123
+    elif mutation == "timestamp_missing":
+        event.pop("processed_at")
+    elif mutation == "timestamp_invalid":
+        event["processed_at"] = "not a date"
+    elif mutation == "timestamp_naive":
+        event["processed_at"] = "2026-11-17T14:40:00"
+    elif mutation == "pre_arm":
+        event["processed_at"] = "2026-11-17T14:35:00Z"
+    elif mutation == "wrong_date":
+        event["processed_at"] = "2026-11-18T14:40:00Z"
+    elif mutation == "future":
+        event["processed_at"] = "2999-11-17T14:40:00Z"
+    elif mutation == "content":
+        event["content"] = []
+    elif mutation == "nontext":
+        event["content"] = [{"type": "image", "text": "{}"}]
+    else:
+        event = []
+    with pytest.raises(ValueError):
+        pc_cli.event_response(event, "sess_test", "veto-chart-analyst", doc["intents"][0]["armed_ts"], doc["et_date"])
+
+
+@pytest.mark.parametrize("body", [None, [], {"data": {}}, {"data": [None]}, {"data": [{"id": []}]},
+                                   {"data": [], "has_more": False}])
+def test_reviewer_feed_malformed_or_missing_events_hold(monkeypatch, body):
+    import preclear as pc_cli
+    import qca_api
+    monkeypatch.setattr(qca_api, "read_reviewer_events", lambda *a, **kw: (200, body))
+    with pytest.raises(ValueError, match="HOLD"):
+        pc_cli.fetch_reviewer_events("sess_test", ["evt_native"], et("2026-11-17T09:36").timestamp())
+
+
+@pytest.mark.parametrize("sid,eid", [(123, "evt_native"), ("sess_test", []), ("sess_test", "evt_bad/path")])
+def test_reviewer_feed_rejects_invalid_identifiers_before_access(monkeypatch, sid, eid):
+    import preclear as pc_cli
+    import qca_api
+    monkeypatch.setattr(qca_api, "read_reviewer_events", lambda *a, **kw: pytest.fail("invalid identity must not access API"))
+    with pytest.raises(ValueError, match="invalid reviewer"):
+        pc_cli.fetch_reviewer_events(sid, [eid], et("2026-11-17T09:36").timestamp())
+
+
+def test_reviewer_feed_continues_empty_filtered_pages(monkeypatch):
+    import preclear as pc_cli
+    import qca_api
+    calls = []
+    pages = iter([{"data": [], "has_more": True, "next_after_id": "evt_filtered"},
+                  {"data": [{"id": "evt_native"}], "has_more": False}])
+
+    def read(path, **kwargs):
+        calls.append(path)
+        return 200, next(pages)
+
+    monkeypatch.setattr(qca_api, "read_reviewer_events", read)
+    assert pc_cli.fetch_reviewer_events("sess_test", ["evt_native"], 0)["evt_native"]["id"] == "evt_native"
+    assert calls[-1].endswith("&after_id=evt_filtered")
+
+
+@pytest.mark.parametrize("cursor", [None, [], "evt_bad/path", ""])
+def test_reviewer_feed_rejects_missing_or_invalid_filtered_cursor(monkeypatch, cursor):
+    import preclear as pc_cli
+    import qca_api
+    monkeypatch.setattr(qca_api, "read_reviewer_events", lambda *a, **kw:
+                        (200, {"data": [], "has_more": True, "next_after_id": cursor}))
+    with pytest.raises(ValueError, match="pagination malformed: HOLD"):
+        pc_cli.fetch_reviewer_events("sess_test", ["evt_native"], 0)
+
+
+def test_reviewer_feed_pages_using_original_event_ids(monkeypatch):
+    import preclear as pc_cli
+    import qca_api
+    calls = []
+    pages = iter([{"data": [{"id": "evt_earlier"}], "has_more": True, "next_after_id": "evt_earlier"},
+                  {"data": [{"id": "evt_native", "content": "untouched"}], "has_more": False}])
+
+    def api_call(path, **kwargs):
+        calls.append(("GET", path))
+        return 200, next(pages)
+
+    monkeypatch.setattr(qca_api, "read_reviewer_events", api_call)
+    result = pc_cli.fetch_reviewer_events("sess_test", ["evt_native"], et("2026-11-17T09:36").timestamp())
+    assert result["evt_native"]["content"] == "untouched"
+    assert len(calls) == 2 and calls[1][1].endswith("&after_id=evt_earlier")
+    assert all(method == "GET" for method, _ in calls)
+
+
+@pytest.mark.parametrize("error", [FileNotFoundError("missing credential"), SystemExit("missing credential")])
+def test_missing_authenticated_feed_credentials_hold(monkeypatch, error):
+    import preclear as pc_cli
+    import qca_api
+
+    def unavailable(*args, **kwargs):
+        raise error
+
+    monkeypatch.setattr(qca_api, "read_reviewer_events", unavailable)
+    with pytest.raises(ValueError, match="authenticated reviewer event feed unavailable: HOLD"):
+        pc_cli.fetch_reviewer_events("sess_test", ["evt_native"], et("2026-11-17T09:36").timestamp())
+
+
+@pytest.mark.parametrize("mutation", ["conditional", "missing_quotes", "lookup_delay", "bad_proof"])
+def test_final_entry_cannot_bypass_evidence_or_extend_deadline(policy, tmp_path, monkeypatch, capsys, mutation):
+    doc, doc_path, p, proposal_path, _, argv, calls, _ = live_entry_setup(policy, tmp_path, monkeypatch)
+    if mutation == "conditional":
+        p["meta"]["conditional"] = True
+        proposal_path.write_text(json.dumps(p))
+    elif mutation == "missing_quotes":
+        argv = argv[:-2]
+    elif mutation == "lookup_delay":
+        clock = et("2026-11-17T09:51").timestamp()
+        times = iter([clock, clock + 241])
+        monkeypatch.setattr(rg.time, "time", lambda: next(times))
+    else:
+        doc["intents"][0]["review"]["chart_analyst"]["receipt"]["source_event"] = ["forged"]
+        p["meta"]["review_receipts"] = copy.deepcopy(doc["intents"][0]["review"])
+        vp.save(doc_path, doc)
+        proposal_path.write_text(json.dumps(p))
+    assert rg.main(argv) == 1
+    result = json.loads(capsys.readouterr().out)
+    assert result["may_send"] is False
+    if mutation == "lookup_delay":
+        assert calls
+    elif mutation in ("conditional", "missing_quotes"):
+        assert not calls
+
+
+def test_reducing_exit_needs_no_review_feed_or_entry_quote(policy, tmp_path, monkeypatch, capsys):
+    import qca_api
+    from test_risk_gate import base_proposal
+    monkeypatch.setattr(qca_api, "read_reviewer_events", lambda *a, **kw: pytest.fail("reducing exit must not need reviewer feed"))
+    policy["trading_enabled"] = False
+    p = {**base_proposal(), "side": "SELL", "is_entry": False, "meta": {"precleared": True}}
+    state = base_state()
+    state.update(daily_pnl_pct=-1.6, now_et="15:55", preclear_validation_hold="review unavailable",
+                 positions=[{"symbol": "US.SPY", "qty": 10, "cost_price": 500.0, "stop_price": 495.0}])
+    policy_path = tmp_path / "policy.yaml"
+    policy_path.write_text(yaml.safe_dump(policy))
+    proposal_path = tmp_path / "proposal.json"
+    proposal_path.write_text(json.dumps(p))
+    state_path = tmp_path / "state.json"
+    state_path.write_text(json.dumps(state))
+    assert rg.main(["--proposal", str(proposal_path), "--account-state", str(state_path),
+                    "--policy", str(policy_path)]) == 0
+    result = json.loads(capsys.readouterr().out)
+    assert result["may_send"] and result["adjusted_qty"] == p["qty"] and len(result["rules"]) == 20
+
+
+@pytest.mark.parametrize("earlier_time,blocked", [("2026-11-17T14:35:00Z", False),
+                                                  ("2026-11-17T14:38:00Z", True)])
+def test_reviewer_feed_cannot_skip_first_reply_in_delegated_thread(policy, monkeypatch, earlier_time, blocked):
+    import preclear as pc_cli
+    import qca_api
+    doc, _ = armed_doc(policy)
+    event = source_events(doc)[0]
+    earlier = copy.deepcopy(event)
+    earlier.update(id="evt_first", processed_at=earlier_time,
+                   content=[{"type": "text", "text": "malformed original review"}])
+    pages = iter([{"data": [earlier], "has_more": True, "next_after_id": "evt_first"}, {"data": [event], "has_more": False}])
+    monkeypatch.setattr(qca_api, "read_reviewer_events", lambda *a, **kw: (200, next(pages)))
+    if blocked:
+        with pytest.raises(ValueError, match="earlier original reviewer response exists; replacement HOLD"):
+            pc_cli.fetch_reviewer_events("sess_test", [event["id"]], doc["intents"][0]["armed_ts"])
+    else:
+        found = pc_cli.fetch_reviewer_events("sess_test", [event["id"]], doc["intents"][0]["armed_ts"])
+        assert found[event["id"]] == event

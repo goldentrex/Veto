@@ -1,0 +1,16 @@
+{
+  "name": "@veto/reviewer-events",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "tsc --noEmit",
+    "types": "wrangler types --include-runtime false --include-main-module false --strict-vars false",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261124.1",
+    "typescript": "7.0.2",
+    "wrangler": "4.168.0"
+  }
+}

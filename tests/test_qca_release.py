@@ -37,6 +37,7 @@ def _inert_policy():
 def _no_local_relay(monkeypatch):
     # Baseline plans carry no relay config; relay tests opt in explicitly.
     monkeypatch.setattr(rel, "relay_env", lambda: {})
+    monkeypatch.setattr(rel.api, "reviewer_env", lambda: {})
 
 
 @pytest.fixture(scope="module")
@@ -121,6 +122,33 @@ def test_source_upload_contents(built):
     assert src["name"] == rel.src_name(CHASH)
     assert src["content_hash"] == CHASH
     assert {"scripts", "config", "requirements.txt", "state/account.json"} <= set(src["contents"])
+
+
+@pytest.mark.parametrize("dirty", ["", " M scripts/cycle.py\n", "M  scripts/cycle.py\n", " D config/policy.yaml\n"])
+def test_apply_requires_clean_tracked_release_files(built, monkeypatch, dirty):
+    templates, sch, ids, manifest = built
+    monkeypatch.setattr(rel, "head_commit", lambda: COMMIT)
+    monkeypatch.setattr(rel, "content_hash", lambda: CHASH)
+    monkeypatch.setattr(qp, "build", lambda write: (templates, sch, []))
+    monkeypatch.setattr(package_skills, "build", lambda write: manifest)
+    monkeypatch.setattr(rel, "build_plan", lambda *args, **kwargs: [])
+
+    def status(command, **kwargs):
+        assert command == ["git", "status", "--porcelain", "--untracked-files=no", "--", *rel.SRC_PATHS]
+        assert kwargs["check"] is True
+        return subprocess.CompletedProcess(command, 0, stdout=dirty)
+
+    def apply(*args, **kwargs):
+        raise RuntimeError("passed tracked-source check")
+
+    monkeypatch.setattr(rel.subprocess, "run", status)
+    monkeypatch.setattr(rel, "_apply_ops", apply)
+    if dirty:
+        with pytest.raises(SystemExit, match="released paths have uncommitted changes"):
+            rel.main(["--apply"])
+    else:
+        with pytest.raises(RuntimeError, match="passed tracked-source check"):
+            rel.main(["--apply"])
 
 
 def test_refuses_cron_and_trading(built):
@@ -567,6 +595,58 @@ def test_stage2_plan_crons_only_autopilot_and_only_last(built, monkeypatch):
     for op in ops[:-1]:
         if op["kind"].startswith("schedule_"):
             assert op["body"]["trigger_policy"] == {"type": "manual"}, op["name"]
+
+
+def test_reader_credentials_injected_only_into_chief_and_guard(built, monkeypatch):
+    templates, sch, ids, manifest = built
+    reader = {"VETO_REVIEWER_EVENTS_URL": "https://reader.test.workers.dev",
+              "VETO_REVIEWER_EVENTS_KEY": "restricted_test_" + "x" * 40}
+    monkeypatch.setattr(rel.api, "reviewer_env", lambda: reader)
+    ops = rel.build_plan(copy.deepcopy(ids), COMMIT, templates, sch, manifest, CHASH)
+    for op in ops:
+        if op["kind"] not in ("template_update", "template_create"):
+            continue
+        env = op["body"]["environment_variables"]
+        if op["name"] in ("veto-desk-chief", "veto-guard"):
+            assert all(env[key] == value for key, value in reader.items())
+        else:
+            assert not any(key in env for key in reader)
+        assert "QODER_PAT" not in env
+    assert reader["VETO_REVIEWER_EVENTS_KEY"] not in json.dumps(templates)
+    cloud = _clean_cloud(ids, sch, CHASH, COMMIT)
+    rep = rel.compare(cloud, ids, COMMIT, templates, sch, CHASH)
+    assert not rep["matches"]
+    assert reader["VETO_REVIEWER_EVENTS_KEY"] not in json.dumps(rep)
+    for name in ("veto-desk-chief", "veto-guard"):
+        cloud["templates"][name]["environment_variables"].update(reader)
+    assert rel.compare(cloud, ids, COMMIT, templates, sch, CHASH)["matches"]
+    cloud["templates"]["veto-red-team"]["environment_variables"].update(reader)
+    assert not rel.compare(cloud, ids, COMMIT, templates, sch, CHASH)["matches"]
+
+
+def test_live_release_requires_reader_access_before_any_write(built, monkeypatch):
+    templates, sch, ids, manifest = built
+    policy = {**copy.deepcopy(qp.POLICY), "trading_enabled": True, "autonomy_stage": 2}
+    monkeypatch.setattr(qp, "POLICY", policy)
+    monkeypatch.setattr(qp, "build", lambda write: (_stage2_templates(templates), sch, []))
+    monkeypatch.setattr(package_skills, "build", lambda write: manifest)
+    monkeypatch.setattr(rel, "head_commit", lambda: COMMIT)
+    monkeypatch.setattr(rel, "content_hash", lambda: CHASH)
+    monkeypatch.setattr(rel.subprocess, "run", lambda *a, **kw: subprocess.CompletedProcess([], 0, stdout=""))
+    monkeypatch.setattr(rel, "_apply_ops", lambda *a, **kw: pytest.fail("no release write without reader access"))
+    with pytest.raises(SystemExit, match="restricted reviewer-event reader must be configured"):
+        rel.main(["--apply", "--activate-stage2"])
+
+
+def test_release_cloud_state_keeps_keys_private_for_exact_comparison(monkeypatch):
+    secret = "restricted_test_" + "x" * 40
+    def read(method, path, **kwargs):
+        assert method == "GET"
+        assert kwargs["redact_response"] is False
+        return 200, {"environment_variables": {"VETO_REVIEWER_EVENTS_KEY": secret}}
+    monkeypatch.setattr(rel.api, "call", read)
+    state = rel._cloud_state({"templates": {"veto-guard": "tmpl_test"}})
+    assert state["templates"]["veto-guard"]["environment_variables"]["VETO_REVIEWER_EVENTS_KEY"] == secret
 
 
 def test_stage2_flag_requires_stage2_policy(built, monkeypatch):
