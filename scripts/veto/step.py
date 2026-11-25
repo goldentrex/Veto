@@ -1,18 +1,15 @@
-"""D6 earn-the-size stepping. The step multiplier is rebuilt every load from the runs
-ledger (session P&L from marks.jsonl) or the order ledger — never from a local step file.
-
-Start at start_multiplier (0.5x the tier's risk per trade); step to full_multiplier (1.0x)
-after `winning_sessions_to_step_up` consecutive profitable sessions; step back to start
-after any losing session. A flat session breaks the win streak but does not step down.
-R11/R12 halving in the gate still applies on top of this.
-"""
+"""Earn sizing only from completed, broker-verified competition sessions."""
 from __future__ import annotations
 import json
-from datetime import datetime, timezone
+import math
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent.parent
+import yaml
 
+from . import calendar as vcal
+
+ROOT = Path(__file__).resolve().parent.parent.parent
 DEFAULTS = {"enabled": True, "start_multiplier": 0.5, "full_multiplier": 1.0,
             "winning_sessions_to_step_up": 2}
 
@@ -22,7 +19,6 @@ def cfg(policy):
 
 
 def earn_multiplier(session_pnls, policy):
-    """Pure. session_pnls: chronological list of session P&L ($, any consistent unit)."""
     c = cfg(policy)
     if not c["enabled"]:
         return float(c["full_multiplier"])
@@ -32,6 +28,8 @@ def earn_multiplier(session_pnls, policy):
         try:
             pnl = float(pnl)
         except (TypeError, ValueError):
+            continue
+        if not math.isfinite(pnl):
             continue
         if pnl > 0:
             wins += 1
@@ -44,64 +42,69 @@ def earn_multiplier(session_pnls, policy):
     return mult
 
 
-def session_pnl_series(runs_root=None, orders_path=None):
-    """Chronological [(et_date, pnl)] rebuilt from persisted records, not a step file.
-
-    Primary: runs/<date>/marks.jsonl — the last non-null veto-book P&L of each session
-    (the attribution book is per-session, so its final mark is the session result).
-    REPLAY-labelled points are used only for dates with no live point.
-    Fallback when no marks exist: realized P&L per ET date from the order ledger fills.
-    """
+def session_pnl_series(runs_root=None, account_id=None, now=None):
     root = Path(runs_root) if runs_root else ROOT / "runs"
-    live, replay = {}, {}
-    if root.exists():
-        for d in sorted(root.iterdir()):
-            f = d / "marks.jsonl"
-            if not (d.is_dir() and f.exists()):
+    if account_id is None:
+        account_id = yaml.safe_load((ROOT / "config" / "policy.yaml").read_text())["accounts"]["competition_id"]
+    cal = yaml.safe_load((ROOT / "config" / "calendar.yaml").read_text())
+    now = now or datetime.now(timezone.utc)
+    results = {}
+    for f in sorted(root.glob("*/marks.jsonl")):
+        for line in f.read_text(encoding="utf-8").splitlines():
+            try:
+                p = json.loads(line)
+                evidence = p.get("broker_evidence") or {}
+                anchor = p.get("session_opening") or {}
+                ts = float(evidence["observed_at"])
+                anchor_ts = float(anchor["ts"])
+                anchor_equity = float(anchor["equity"])
+                hashes = evidence.get("sha256", {})
+                anchor_stamp = datetime.fromtimestamp(anchor_ts, vcal.ET)
+                stamp = datetime.fromtimestamp(ts, vcal.ET)
+                pnl = float(p["session_pnl"])
+                if (p.get("label") != "LIVE" or p.get("synthetic_data") is not False or
+                        p.get("source") != "broker_verified" or p.get("rehearsal") or
+                        str(p.get("account_id")) != str(account_id) or str(evidence.get("account_id")) != str(account_id) or
+                        str(anchor.get("account_id")) != str(account_id) or anchor.get("source") != "paper_api" or
+                        not math.isfinite(pnl) or ts > now.timestamp() or stamp.date().isoformat() != f.parent.name or
+                        not str(cal["competition_window"]["trading_start"]) <= f.parent.name <= str(cal["competition_window"]["trading_end"]) or
+                        not 0 < anchor_ts <= ts or not math.isfinite(anchor_equity) or anchor_equity <= 0 or
+                        set(hashes) != {"funds", "orders", "positions"} or
+                        any(not isinstance(h, str) or len(h) != 64 or any(c not in "0123456789abcdef" for c in h)
+                            for h in hashes.values()) or
+                        not math.isclose(float(p["equity"]) - anchor_equity, pnl, abs_tol=1e-6)):
+                    continue
+                op = vcal.rth_bounds(stamp, cal)[0]
+                opening_time = stamp.replace(hour=int(op[:2]), minute=int(op[3:]), second=0, microsecond=0)
+                previous_day = stamp.date() - timedelta(days=1)
+                while previous_day.weekday() >= 5 or vcal.is_holiday(previous_day, cal):
+                    previous_day -= timedelta(days=1)
+                if not ((anchor_stamp.date() == stamp.date() and anchor_stamp <= opening_time)
+                        or (anchor_stamp.date() == previous_day and anchor_stamp.strftime("%H:%M") >= vcal.rth_bounds(anchor_stamp, cal)[1])):
+                    continue
+                _, close = vcal.rth_bounds(stamp, cal)
+                completed = p.get("completed") is True and p.get("phase") == "postmortem" and stamp.strftime("%H:%M") >= close
+                if completed or (stamp.date() == vcal.to_et(now).date() and pnl < 0):
+                    results[f.parent.name] = pnl
+            except (ValueError, TypeError, KeyError, OverflowError, OSError):
                 continue
-            last_live, last_replay = None, None
-            for line in f.read_text(encoding="utf-8").splitlines():
-                if not line.strip():
-                    continue
-                try:
-                    pt = json.loads(line)
-                except json.JSONDecodeError:
-                    continue
-                if pt.get("veto") is None:
-                    continue
-                if str(pt.get("label") or "").upper().startswith("REPLAY"):
-                    last_replay = float(pt["veto"])
-                else:
-                    last_live = float(pt["veto"])
-            if last_live is not None:
-                live[d.name] = last_live
-            elif last_replay is not None:
-                replay[d.name] = last_replay
-    if live or replay:
-        merged = {**replay, **live}
-        return sorted(merged.items())
-    return _orders_realized(orders_path)
-
-
-def _orders_realized(orders_path=None):
-    from . import calendar as vcal
-    path = Path(orders_path) if orders_path else ROOT / "state" / "orders.json"
-    if not path.exists():
+    if not results:
         return []
-    intents = json.loads(path.read_text()).get("intents", {})
-    by_date = {}
-    entries = {k: i for k, i in intents.items() if i.get("purpose") == "ENTRY" and i.get("filled_qty")}
-    for i in intents.values():
-        if i.get("purpose") != "EXIT" or not i.get("filled_qty") or not i.get("avg_fill_price"):
-            continue
-        parent = entries.get(i.get("parent_key"))
-        if not parent or not parent.get("avg_fill_price"):
-            continue
-        d = 1.0 if parent["side"] == "BUY" else -1.0
-        pnl = d * int(i["filled_qty"]) * (float(i["avg_fill_price"]) - float(parent["avg_fill_price"]))
-        ts = i.get("filled_ts") or i.get("created_ts")
-        if ts is None:
-            continue
-        et = vcal.to_et(datetime.fromtimestamp(float(ts), timezone.utc)).date().isoformat()
-        by_date[et] = by_date.get(et, 0.0) + pnl
-    return sorted(by_date.items())
+    now_et = vcal.to_et(now)
+    last_closed = now_et.date()
+    if now_et.strftime("%H:%M") < vcal.rth_bounds(now_et, cal)[1]:
+        last_closed -= timedelta(days=1)
+    while last_closed.weekday() >= 5 or vcal.is_holiday(last_closed, cal):
+        last_closed -= timedelta(days=1)
+    tail = []
+    day = datetime.fromisoformat(min(results)).date()
+    end = max(last_closed, datetime.fromisoformat(max(results)).date())
+    while day <= end:
+        if day.weekday() < 5 and not vcal.is_holiday(day, cal):
+            key = day.isoformat()
+            if key in results:
+                tail.append((key, results[key]))
+            else:
+                tail = []
+        day += timedelta(days=1)
+    return tail

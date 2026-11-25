@@ -177,7 +177,7 @@ def _practice_runner(tmp_path, monkeypatch):
 def test_bridge_timeout_degrades_to_shadow_without_retry(tmp_path, monkeypatch):
     r, orders = _practice_runner(tmp_path, monkeypatch)
     book = execution.Ledger(orders)
-    it, _ = book.create_entry(key="veto:2026-11-13-orb-SPY-1", account_id="5297175", symbol="SPY",
+    it, _ = book.create_entry(key=execution.make_key("2026-11-13", "orb", "SPY"), account_id="5297175", symbol="SPY",
                               side="BUY", qty=1, price=600.0, stop_price=597.0, sleeve="A")
     book.save()
     monkeypatch.setattr(RS, "BRIDGE_TIMEOUT_S", 0)
@@ -199,7 +199,7 @@ def test_bridge_timeout_degrades_to_shadow_without_retry(tmp_path, monkeypatch):
 def test_bridge_answer_within_60s_is_accepted(tmp_path, monkeypatch):
     r, orders = _practice_runner(tmp_path, monkeypatch)
     book = execution.Ledger(orders)
-    it, _ = book.create_entry(key="veto:2026-11-13-orb-SPY-1", account_id="5297175", symbol="SPY",
+    it, _ = book.create_entry(key=execution.make_key("2026-11-13", "orb", "SPY"), account_id="5297175", symbol="SPY",
                               side="BUY", qty=1, price=600.0, stop_price=597.0, sleeve="A")
     book.save()
 

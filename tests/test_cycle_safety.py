@@ -95,7 +95,9 @@ def test_snapshot_is_rechecked_after_slow_market_load(tmp_path, monkeypatch):
     monkeypatch.setattr(cycle, "ROOT", tmp_path)
     monkeypatch.setattr(ledger, "ROOT", tmp_path)
     account = tmp_path / "account.json"
-    account.write_text(json.dumps(base_state()))
+    account.write_text(json.dumps({**base_state(), "equity_observations": [
+        {"account_id": "COMP123", "equity": 100000, "source": "paper_api",
+         "ts": start.replace(hour=9, minute=25).timestamp()}]}))
     args = args_for("monitor", None, account=account)
     args.offline = False
     args.broker = str(tmp_path / "broker")
@@ -105,7 +107,8 @@ def test_snapshot_is_rechecked_after_slow_market_load(tmp_path, monkeypatch):
         checks.append(now_ts)
         if now_ts > start.timestamp() + 60:
             return [], [], {"status": "HOLD", "reason": "broker snapshot is stale or future-dated"}
-        return [], [], {"status": "FRESH", "observed_at": start.timestamp(), "total_equity": 100000}
+        return [], [], {"status": "FRESH", "account_id": account, "observed_at": start.timestamp(), "total_equity": 100000,
+                        "funds": {"balance": 100000}, "sha256": {k: "a" * 64 for k in ("funds", "orders", "positions")}}
     monkeypatch.setattr(cycle.broker_bridge, "load_snapshot", snapshot)
     monkeypatch.setattr(cycle, "load_market", lambda *a, **kw: {"daily": {}, "intraday": {}, "quotes": {}, "sources": {"real": 1, "synthetic": 0}})
     monkeypatch.setattr(cycle.sleeve_index_momentum, "generate", lambda *a, **kw: [])
@@ -377,7 +380,9 @@ def test_agent_veto_audit_requires_live_evidence_not_dry_run_flag(tmp_path, monk
     policy_file = tmp_path / "policy.yaml"
     policy_file.write_text(yaml.safe_dump(active_policy()))
     account = tmp_path / "account.json"
-    account.write_text(json.dumps(base_state()))
+    account.write_text(json.dumps({**base_state(), "equity_observations": [
+        {"account_id": "COMP123", "equity": 100000, "source": "paper_api",
+         "ts": start.replace(hour=9, minute=25).timestamp()}]}))
     bars = [BULL_FIRST, (100.9, 101.2, 100.5, 101.1, 900), (101.1, 101.3, 100.8, 101.2, 800),
             (101.2, 102.0, 101.1, 101.9, 900)]
     monkeypatch.setattr(cycle, "load_market", lambda *a, **kw: {
@@ -387,7 +392,9 @@ def test_agent_veto_audit_requires_live_evidence_not_dry_run_flag(tmp_path, monk
     monkeypatch.setattr(cycle, "compute_regime", lambda *a: "FULL")
     monkeypatch.setattr(cycle, "mark_books", lambda *a, **kw: {})
     monkeypatch.setattr(cycle.broker_bridge, "load_snapshot",
-                        lambda d, a, t: ([], [], {"status": "FRESH", "observed_at": t, "total_equity": 100000}))
+                        lambda d, a, t: ([], [], {"status": "FRESH", "account_id": a, "observed_at": t, "total_equity": 100000,
+                                                 "funds": {"balance": 100000},
+                                                 "sha256": {k: "a" * 64 for k in ("funds", "orders", "positions")}}))
     doc, _ = armed_doc(active_policy(), bars=bars[:1], clear=False)
     vpre.review(doc, "1117-orb-NVDA", "chart_analyst", "CLEAR", output=analyst_out(score=1))
     vpre.review(doc, "1117-orb-NVDA", "flow_analyst", "CLEAR", output=analyst_out(score=2))
@@ -436,7 +443,9 @@ def test_preclear_rejection_scopes_hold_to_identity_not_data_quality(tmp_path, m
     policy_file = tmp_path / "policy.yaml"
     policy_file.write_text(yaml.safe_dump(active_policy()))
     account = tmp_path / "account.json"
-    account.write_text(json.dumps(base_state()))
+    account.write_text(json.dumps({**base_state(), "equity_observations": [
+        {"account_id": "COMP123", "equity": 100000, "source": "paper_api",
+         "ts": start.replace(hour=9, minute=25).timestamp()}]}))
     vpre.save(vpre.path_for(tmp_path, "2026-11-18"),
               {"et_date": "2026-11-18", "account_id": doc_account, "mode": "competition",
                "synthetic_data": doc_synthetic, "label": None, "intents": []})
@@ -448,7 +457,9 @@ def test_preclear_rejection_scopes_hold_to_identity_not_data_quality(tmp_path, m
     monkeypatch.setattr(cycle.sentinel, "active_flags", lambda *a, **kw: [])
     monkeypatch.setattr(cycle, "mark_books", lambda *a, **kw: {})
     monkeypatch.setattr(cycle.broker_bridge, "load_snapshot",
-                        lambda d, a, t: ([], [], {"status": "FRESH", "observed_at": t, "total_equity": 100000}))
+                        lambda d, a, t: ([], [], {"status": "FRESH", "account_id": a, "observed_at": t, "total_equity": 100000,
+                                                 "funds": {"balance": 100000},
+                                                 "sha256": {k: "a" * 64 for k in ("funds", "orders", "positions")}}))
     monkeypatch.setattr(risk_gate, "evaluate", lambda p, s, pol: {
         "proposal_id": p["proposal_id"], "symbol": p["symbol"], "side": p["side"], "verdict": "APPROVE",
         "dominant_action": "PASS", "original_qty": p["qty"], "adjusted_qty": p["qty"], "may_send": True,

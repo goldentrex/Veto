@@ -1,4 +1,5 @@
 """H2: stateless recovery from broker positions + order history remarks."""
+import hashlib
 import json
 import os
 import shutil
@@ -182,7 +183,7 @@ def test_closed_legacy_history_does_not_hold(tmp_path):
 def _snapshot_payloads():
     return ({"ret_code": 0, "data": {"positions": []}},
             {"ret_code": 0, "data": {"orders": []}, "pagination": {"has_more": False}},
-            {"ret_code": 0, "data": {"total_asset": 100000.0}})
+            {"ret_code": 0, "data": {"total_asset": 100000.0, "balance": 100000.0}})
 
 
 def test_broker_snapshot_requires_recent_atomic_account_evidence(tmp_path, monkeypatch):
@@ -211,6 +212,35 @@ def test_broker_snapshot_rejects_failed_or_paginated_reads(tmp_path, monkeypatch
         for payload in ({**funds, field: "OTHER"}, {**funds, "data": {**funds["data"], field: "OTHER"}}):
             with pytest.raises(ValueError, match="account mismatch"):
                 broker_bridge.write_snapshot(tmp_path, ACC, 999.0, positions, orders, payload)
+
+
+def _valid_order():
+    return {"order_id": "123", "symbol": "SPY", "side": 1, "qty": "10", "cum_qty": "10",
+            "price": "500", "avg_fill_price": "500", "status": 4, "order_type": 1,
+            "create_time": "1000", "update_time": "1000", "text": "manual"}
+
+
+@pytest.mark.parametrize("field,value", [
+    ("order_id", ""), ("qty", "inf"), ("qty", "-1"), ("qty", "1.5"), ("cum_qty", "nan"),
+    ("cum_qty", "11"), ("side", 3), ("status", float("nan")), ("order_type", 2),
+    ("price", "nan"), ("avg_fill_price", "inf"), ("create_time", "nan"), ("update_time", "1"),
+])
+def test_broker_snapshot_rejects_malformed_order_records(tmp_path, monkeypatch, field, value):
+    monkeypatch.setattr(broker_bridge.time, "time", lambda: 1000.0)
+    positions, _, funds = _snapshot_payloads()
+    bad = _valid_order()
+    bad[field] = value
+    orders = {"ret_code": 0, "data": {"orders": [bad]}, "pagination": {"has_more": False}}
+    with pytest.raises(ValueError):
+        broker_bridge.write_snapshot(tmp_path, ACC, 990.0, positions, orders, funds)
+    good = {"ret_code": 0, "data": {"orders": [_valid_order()]}, "pagination": {"has_more": False}}
+    broker_bridge.write_snapshot(tmp_path, ACC, 990.0, positions, good, funds)
+    blob = (json.dumps(orders, separators=(",", ":")) + "\n").encode()
+    (tmp_path / "orders.json").write_bytes(blob)
+    meta = json.loads((tmp_path / "snapshot.json").read_text())
+    meta["sha256"]["orders"] = hashlib.sha256(blob).hexdigest()
+    (tmp_path / "snapshot.json").write_text(json.dumps(meta))
+    assert broker_bridge.load_snapshot(tmp_path, ACC, now_ts=1000.0)[2]["status"] == "HOLD"
 
 
 def _fill_capture(capture):

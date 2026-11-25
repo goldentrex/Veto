@@ -75,13 +75,13 @@ def test_gate_card_live_and_labelled_backfill(tmp_path):
 def test_guard_card_slippage_time_rejects_and_labels(tmp_path):
     orders = tmp_path / "orders.json"
     orders.write_text(json.dumps({"intents": {
-        "veto:1116-monitor-SPY-1p": {"broker_order_id": "1", "side": "BUY", "qty": 1, "filled_qty": 1,
+        "veto:1116-monitor-SPY-1p": {"broker_order_id": "1", "account_id": "5297175", "filled_at": 1060.0, "side": "BUY", "qty": 1, "filled_qty": 1,
                                      "price": 100.0, "avg_fill_price": 100.1, "created_ts": 1000.0,
                                      "history": [{"to": "FILLED", "ts": 1060.0}], "status": "CLOSED"},
-        "veto:1116-orb-NVDA": {"broker_order_id": "2", "side": "SELL", "qty": 5, "filled_qty": 5,
+        "veto:1116-orb-NVDA": {"broker_order_id": "2", "account_id": "5830147", "filled_at": 2010.0, "side": "SELL", "qty": 5, "filled_qty": 5,
                                "price": 200.0, "avg_fill_price": 199.0, "created_ts": 2000.0,
                                "history": [{"to": "FILLED", "ts": 2010.0}], "status": "CLOSED"},
-        "veto:1116-orb-AMD": {"status": "REJECTED", "side": "BUY", "qty": 5},
+        "veto:1116-orb-AMD": {"account_id": "5830147", "status": "REJECTED", "side": "BUY", "qty": 5},
     }}))
     card = sc.guard_card(orders)
     assert card["rehearsal"]["n"] == 1 and card["rehearsal"]["mean_slippage_bps"] == 10.0
@@ -98,11 +98,11 @@ def test_build_end_to_end_offline(tmp_path, monkeypatch):
     (runs / "shadow.jsonl").write_text(json.dumps({
         "ts": "2026-11-16T15:00:00Z", "now_ts": 1794841200.0, "proposal_id": "preclear:1116-orb-NVDA",
         "symbol": "US.NVDA", "side": "BUY", "qty": 10, "entry_price": 100.0, "stop": 99.0,
-        "sleeve": "A", "is_entry": True, "synthetic_data": False,
+        "sleeve": "A", "is_entry": True, "synthetic_data": False, "account_id": "5830147",
         "committee": {"chart": out(2), "flow": out(1), "red": {"decision": "KEEP"}}}) + "\n")
     (runs / "decisions.jsonl").write_text(json.dumps({
         "ts": "2026-11-16T15:00:00Z", "proposal_id": "preclear:1116-orb-NVDA", "symbol": "US.NVDA",
-        "rule_ids": [], "verdict": "APPROVE", "synthetic_data": False,
+        "rule_ids": [], "verdict": "APPROVE", "synthetic_data": False, "account_id": "5830147",
         "risk_verdict": {"is_entry": True}}) + "\n")
     pc = tmp_path / "state" / "preclear"
     pc.mkdir(parents=True)
@@ -119,3 +119,34 @@ def test_build_end_to_end_offline(tmp_path, monkeypatch):
     assert card["shadow_marked"] + card["shadow_unmarked"] == 1
     assert card["analysts"]["chart_analyst"]["insufficient_data"] is True
     assert card["min_n"] == 10 and "insufficient" in card["note"]
+
+
+def test_score_maps_require_native_receipts_authenticated_events_and_date_scope(tmp_path, monkeypatch):
+    import risk_gate
+    from test_preclear import armed_doc, source_events
+    runs, preclear_dir = tmp_path / "runs", tmp_path / "preclear"
+    preclear_dir.mkdir()
+    dates = ["2026-11-17", "2026-11-18"]
+    for date, rule in zip(dates, ["R7", "R8"]):
+        day = runs / date
+        day.mkdir(parents=True)
+        (day / "decisions.jsonl").write_text(json.dumps({"account_id": "5830147", "proposal_id": "same", "rule_ids": [rule]}) + "\n"
+                                            + json.dumps({"account_id": "5297175", "proposal_id": "same", "rule_ids": ["R1"]}) + "\n"
+                                            + json.dumps({"account_id": "5830147", "label": "REPLAY", "proposal_id": "same", "rule_ids": ["R2"]}) + "\n")
+        (day / "shadow.jsonl").write_text(json.dumps({"account_id": "5830147", "proposal_id": "same",
+                                                     "committee": {"chart": out(3)}}) + "\n")
+    doc, _ = armed_doc(risk_gate.load_policy())
+    doc["account_id"] = "5830147"
+    source_events(doc)
+    path = preclear_dir / "2026-11-17.json"
+    path.write_text(json.dumps(doc))
+    checked = []
+    monkeypatch.setattr(sc.reviewer_events, "verify_review_events", lambda it, date: checked.append(it["id"]))
+    comm, rules = sc._maps(runs, preclear_dir, dates, "5830147")
+    assert rules == {"2026-11-17:same": ["R7"], "2026-11-18:same": ["R8"]}
+    assert len(comm) == 1 and checked == [doc["intents"][0]["id"]]
+    checked.clear()
+    assert sc._maps(runs, preclear_dir, dates, "5830147", allow_network=False)[0] == {} and not checked
+    doc["intents"][0]["review"]["chart_analyst"]["output"]["confidence"] = 1
+    path.write_text(json.dumps(doc))
+    assert sc._maps(runs, preclear_dir, dates, "5830147")[0] == {} and not checked

@@ -190,9 +190,10 @@ def _run_gate(cycle, monkeypatch, verdict, trading_enabled):
 def test_gate_veto_and_downsize_notify_when_live(gate_env, monkeypatch):
     recs = _run_gate(gate_env, monkeypatch, _verdict("VETO"), True)
     assert len(recs) == 1 and recs[0]["kind"] == "VETO" and recs[0]["severity"] == "warn"
-    (ledger.runs_dir("2026-11-18") / "notifications.jsonl").unlink()
     recs = _run_gate(gate_env, monkeypatch, _verdict("DOWNSIZE"), True)
-    assert len(recs) == 1 and recs[0]["kind"] == "DOWNSIZE" and recs[0]["adjusted_qty"] == 5
+    assert len(recs) == 2 and recs[0]["kind"] == "VETO"
+    assert recs[1]["kind"] == "DOWNSIZE" and recs[1]["adjusted_qty"] == 5
+    assert ledger.audit_status(ledger.runs_dir("2026-11-18") / "notifications.jsonl")["status"] == "CLEAN"
 
 
 def test_blocked_exit_is_high_severity(gate_env, monkeypatch):

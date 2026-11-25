@@ -80,6 +80,13 @@ def test_validate_rejects_bad_payloads():
     bad = json.loads(json.dumps(triple))
     del bad["sim_trade_position_list"]["data"]["positions"]
     assert pb.validate(bad, PIN) == "sim_trade_position_list: positions list"
+    bad = json.loads(json.dumps(triple))
+    bad["sim_trade_history_order_list"]["data"]["orders"] = [{
+        "order_id": "1", "symbol": "TEAM", "side": 1, "qty": "inf", "cum_qty": "0",
+        "price": "140", "avg_fill_price": "0", "status": 2, "order_type": 1,
+        "create_time": "1", "update_time": "1",
+    }]
+    assert pb.validate(bad, PIN).startswith("sim_trade_history_order_list: broker order 0.qty malformed")
 
 
 def test_install_seals_hashes_and_skips_older(tmp_path):

@@ -25,7 +25,8 @@ if __package__ in (None, ""):
 import pandas as pd  # noqa: E402
 import yaml  # noqa: E402
 
-from . import attribution  # noqa: E402
+from . import attribution, preclear  # noqa: E402
+import preclear as reviewer_events  # noqa: E402
 
 MIN_N = 10
 ROOT = Path(__file__).resolve().parent.parent.parent
@@ -53,35 +54,41 @@ def _spearman(pairs):
     return (round(float(c), 3) if pd.notna(c) else None), len(pairs)
 
 
-def _maps(runs_root, preclear_dir, dates):
+def _live(record, account_id=None):
+    return (not record.get("synthetic_data") and not record.get("rehearsal") and
+            str(record.get("label") or "LIVE").upper() == "LIVE" and
+            (account_id is None or str(record.get("account_id")) == str(account_id)))
+
+
+def _maps(runs_root, preclear_dir, dates, account_id, allow_network=True):
     """proposal_id -> committee outputs / rule_ids, from shadow rows, preclear docs and decisions."""
     comm, rules = {}, {}
     for d in dates:
-        for line in (runs_root / d / "shadow.jsonl").read_text().splitlines() if (runs_root / d / "shadow.jsonl").exists() else []:
-            if not line.strip():
-                continue
-            r = json.loads(line)
-            if not r.get("synthetic_data") and r.get("committee") and r.get("proposal_id"):
-                comm.setdefault(r["proposal_id"], r["committee"])
         for line in (runs_root / d / "decisions.jsonl").read_text().splitlines() if (runs_root / d / "decisions.jsonl").exists() else []:
             if not line.strip():
                 continue
             r = json.loads(line)
-            if not r.get("synthetic_data") and r.get("proposal_id") and r.get("rule_ids") is not None:
-                rules[r["proposal_id"]] = r["rule_ids"]
+            if _live(r, account_id) and r.get("proposal_id") and r.get("rule_ids") is not None:
+                rules[f"{d}:{r['proposal_id']}"] = r["rule_ids"]
     for f in sorted(preclear_dir.glob("*.json")) if preclear_dir.exists() else []:
         doc = json.loads(f.read_text())
+        if not _live(doc, account_id) or f.stem not in dates or not allow_network:
+            continue
         for it in doc.get("intents", []):
+            if not preclear._review_ok(it, {"require_review": True})[0]:
+                continue
+            try:
+                reviewer_events.verify_review_events(it, f.stem)
+            except (ValueError, TypeError, KeyError):
+                continue
             rev = it.get("review") or {}
             out = {}
             for role, key in (("chart_analyst", "chart"), ("flow_analyst", "flow"), ("red_team", "red")):
                 o = (rev.get(role) or {}).get("output")
                 if o:
                     out[key] = o
-            if (rev.get("red_team") or {}).get("verdict") == "VETO":
-                out["red"] = {"decision": "VETO", "reasons": ["preclear review VETO"]}
             if out:
-                comm[f"preclear:{it['id']}"] = out
+                comm[f"{f.stem}:preclear:{it['id']}"] = out
     return comm, rules
 
 
@@ -89,6 +96,8 @@ def analyst_card(positions, comm, role):
     key = "chart" if role == "chart_analyst" else "flow"
     rows = []
     for p in positions:
+        if not _live(p):
+            continue
         out = (comm.get(p["proposal_id"]) or {}).get(key)
         if out and out.get("score") is not None and p.get("pnl") is not None:
             rows.append({"score": int(out["score"]), "confidence": out.get("confidence"),
@@ -110,6 +119,8 @@ def analyst_card(positions, comm, role):
 def red_card(positions, comm):
     buckets = {"killed": [], "kept": []}
     for p in positions:
+        if not _live(p):
+            continue
         red = (comm.get(p["proposal_id"]) or {}).get("red")
         if not red or p.get("pnl") is None:
             continue
@@ -122,7 +133,7 @@ def red_card(positions, comm):
     return {**_insufficient(n), **out}
 
 
-def gate_card(positions, rules, runs_root, dates):
+def gate_card(positions, rules, runs_root, dates, account_id=None):
     by_rule = {}
 
     def slot(rid, label):
@@ -135,9 +146,10 @@ def gate_card(positions, rules, runs_root, dates):
         for line in f.read_text().splitlines():
             if line.strip():
                 r = json.loads(line)
-                if not r.get("synthetic_data"):
+                if _live(r, account_id):
                     for rid in r.get("rule_ids") or []:
                         slot(rid, "live")["flagged"] += 1
+    positions = [p for p in positions if _live(p)]
     for p in positions:
         for rid in rules.get(p["proposal_id"]) or []:
             s = slot(rid, "live")
@@ -171,20 +183,31 @@ def gate_card(positions, rules, runs_root, dates):
             "note": "REPLAY/rehearsal backfill counts gate flags only; their 1-share/probe fills are in the guard card"}
 
 
-def guard_card(orders_path):
+def guard_card(orders_path, account_id=None):
+    if account_id is None:
+        account_id = yaml.safe_load((ROOT / "config" / "policy.yaml").read_text())["accounts"]["competition_id"]
     intents = json.loads(orders_path.read_text()).get("intents", {}) if orders_path.exists() else {}
     labels = {}
     for key, it in intents.items():
-        label = "rehearsal" if key.split("-")[-1].endswith("p") else "live"
+        meta = it.get("meta") or {}
+        if not it.get("account_id") or meta.get("synthetic_data"):
+            continue
+        probe = key.split("-")[-1].endswith("p") or meta.get("setup") == "PROBE"
+        label = ("rehearsal" if probe else "practice") if str(it["account_id"]) != str(account_id) else "live"
+        if meta.get("label") and str(meta["label"]).upper() != "LIVE":
+            label = str(meta["label"]).upper()
+        if probe and label == "live":
+            label = "rehearsal"
         s = labels.setdefault(label, {"n_fills": 0, "slippage_bps": [], "time_to_fill_s": [], "rejects": 0})
         if it.get("status") in ("REJECTED", "FAILED"):
             s["rejects"] += 1
-        if not (it.get("broker_order_id") and it.get("filled_qty") and it.get("avg_fill_price") and it.get("price")):
+        if not (it.get("broker_order_id") and it.get("filled_qty") and it.get("avg_fill_price")):
             continue
         d = 1.0 if it["side"] == "BUY" else -1.0
         s["n_fills"] += 1
-        s["slippage_bps"].append(round(d * (float(it["avg_fill_price"]) - float(it["price"])) / float(it["price"]) * 1e4, 2))
-        fill_ts = next((h["ts"] for h in reversed(it.get("history") or []) if h.get("to") == "FILLED"), None)
+        if it.get("price"):
+            s["slippage_bps"].append(round(d * (float(it["avg_fill_price"]) - float(it["price"])) / float(it["price"]) * 1e4, 2))
+        fill_ts = it.get("filled_at")
         if fill_ts and it.get("created_ts"):
             s["time_to_fill_s"].append(round(float(fill_ts) - float(it["created_ts"]), 1))
     out = {}
@@ -194,7 +217,7 @@ def guard_card(orders_path):
                       "mean_slippage_bps": round(sum(sl) / len(sl), 2) if sl else None,
                       "worst_slippage_bps": max(sl) if sl else None,
                       "mean_time_to_fill_s": round(sum(tt) / len(tt), 1) if tt else None,
-                      "time_to_fill_n": len(tt)}
+                      "time_to_fill_n": len(tt), "slippage_n": len(sl), "slippage_reference": "recorded order limit"}
     return out
 
 
@@ -209,17 +232,25 @@ def collect(runs_root=None, orders_path=None, preclear_dir=None, now=None, allow
     dates = sorted(d.name for d in runs_root.iterdir()
                    if d.is_dir() and len(d.name) == 10 and d.name[4] == "-" and (d / "shadow.jsonl").exists()) \
         if runs_root.exists() else []
-    comm, rules = _maps(runs_root, preclear_dir, dates)
-    positions, unmarked = [], 0
+    account_id = str(pol["accounts"]["competition_id"])
+    book = json.loads(orders_path.read_text()).get("intents", {}) if orders_path.exists() else {}
+    fill_dates = {attribution.vcal.to_et(datetime.fromtimestamp(it["created_ts"], timezone.utc)).date().isoformat()
+                  for it in book.values() if it.get("purpose") == "ENTRY" and _live(it.get("meta") or {})
+                  and str(it.get("account_id")) == account_id and it.get("broker_order_id") and it.get("filled_at")}
+    dates = sorted(set(dates) | fill_dates)
+    comm, rules = _maps(runs_root, preclear_dir, dates, account_id, allow_network)
+    positions, actual, unmarked = [], [], 0
     for d in dates:
-        rep = attribution.report(d, now, orders_path, pol["accounts"]["practice_id"], start,
-                                 allow_network=allow_network)
-        positions.extend(rep["shadow_book"]["positions"])
-        unmarked += sum(1 for p in rep["shadow_book"]["positions"] if p.get("pnl") is None)
+        rep = attribution.report(d, now, orders_path, account_id, start, allow_network=allow_network)
+        scoped = [{**p, "proposal_id": f"{d}:{p['proposal_id']}"} for p in rep["shadow_book"]["positions"]
+                  if _live(p) and (f"{d}:{p['proposal_id']}" in comm or f"{d}:{p['proposal_id']}" in rules)]
+        positions.extend(scoped)
+        actual.extend(p for p in rep["veto_book"]["trades"] if p.get("source") == "broker_fills")
+        unmarked += sum(1 for p in scoped if p.get("pnl") is None)
     marked = [p for p in positions if p.get("pnl") is not None]
     return {"now": now, "dates": dates, "positions": positions, "marked": marked,
             "unmarked": unmarked, "comm": comm, "rules": rules,
-            "runs_root": runs_root, "orders_path": orders_path}
+            "runs_root": runs_root, "orders_path": orders_path, "account_id": account_id, "actual": actual}
 
 
 def build(runs_root=None, orders_path=None, preclear_dir=None, now=None, allow_network=True):
@@ -232,9 +263,14 @@ def build(runs_root=None, orders_path=None, preclear_dir=None, now=None, allow_n
         "shadow_unmarked": data["unmarked"],
         "analysts": {role: analyst_card(marked, comm, role) for role in ("chart_analyst", "flow_analyst")},
         "red_team": red_card(marked, comm),
-        "gate": gate_card(positions, rules, data["runs_root"], dates),
-        "guard": guard_card(data["orders_path"]),
-        "note": "Realised R from the shadow book (closed-bar exit model); n<10 is insufficient data, not a finding.",
+        "gate": gate_card(positions, rules, data["runs_root"], dates, data["account_id"]),
+        "guard": guard_card(data["orders_path"], data["account_id"]),
+        "actual_book": {"account_id": data["account_id"], "n": len(data["actual"]),
+                        "closed_n": sum(p["status"] == "CLOSED" for p in data["actual"]),
+                        "closed_gross_pnl": round(sum(p["pnl"] for p in data["actual"] if p["status"] == "CLOSED"), 2),
+                        "pnl": round(sum(p["pnl"] for p in data["actual"]), 2)
+                        if all(p["pnl"] is not None for p in data["actual"]) else None},
+        "note": "Analyst/red metrics use modelled shadow outcomes and authenticated native reviews only; unavailable reviews are excluded. Actual fills are separate gross P&L, not net account equity. n<10 is insufficient data, not a finding.",
     }
 
 

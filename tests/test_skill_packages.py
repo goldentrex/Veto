@@ -70,7 +70,8 @@ def test_guard_skill_follows_live_policy_stage_and_capture_provenance():
 def test_gate_package_contains_current_signal_and_authenticated_review_dependencies():
     entries = packages.contents("veto-risk-gate")
     assert {"runtime/scripts/preclear.py", "runtime/scripts/qca_api.py", "runtime/scripts/notify.py",
-            "runtime/scripts/veto/preclear.py", "runtime/scripts/veto/committee.py"} <= set(entries)
+            "runtime/scripts/veto/preclear.py", "runtime/scripts/veto/committee.py",
+            "runtime/scripts/broker_bridge.py", "runtime/config/calendar.yaml"} <= set(entries)
     assert b"verify_review_events(intent" in entries["runtime/scripts/risk_gate.py"]
     assert b"earlier original reviewer response exists; replacement HOLD" in entries["runtime/scripts/preclear.py"]
     assert "--quotes <untouched fresh quote file>" in entries["SKILL.md"].decode()

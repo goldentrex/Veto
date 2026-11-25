@@ -95,7 +95,10 @@ never approve or upsize.
    re-reads the quote, places the paper order, sets the soft stop,
    verifies the fill, and reconciles. You never call `sim_trade_*` yourself.
 5. **Write the ledger.** Append every decision (incl. NO_ACTION/SKIP/HOLD/VETO with rule IDs) to
-   `runs/<date>/decisions.jsonl`; append unfiltered proposals to the shadow book. Write
+   `runs/<date>/decisions.jsonl`; append unfiltered proposals to the shadow book. Never delete, truncate
+   or rewrite original decisions or notifications, including mistaken HOLDs. Corrections are additive
+   through `veto.ledger.correction(record_index, reason)`. Report audit_checkpoint; an integrity HOLD
+   blocks new entries but never an otherwise evidenced reducing exit. Write
    `runs/<date>/proposals.json`. Print compact JSON only — no raw candle dumps.
 6. **Post-mortem (16:10 ET).** Report the script's `attribution` block as is: VETO book, shadow book and
    SPY baseline P&L, and the amount attributed to vetoes, in $ and R with n. If `attribution_status` is

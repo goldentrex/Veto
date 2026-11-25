@@ -65,7 +65,7 @@ def due_exits(ledger, now, cal, policy, universe, quotes, state, account_id=None
             add(it, q, "competition_end", 100)
         if half and hm >= _hm(half["flat_by_et"]):
             add(it, q, "half_day_flat_1245", 95)
-        if float(state.get("daily_pnl_pct", 0.0)) <= risk["R10"]["daily_loss_flatten_pct"]:
+        if state.get("daily_pnl_pct") is not None and float(state["daily_pnl_pct"]) <= risk["R10"]["daily_loss_flatten_pct"]:
             add(it, q, "R10_daily_loss_flatten", 90)
         dd = state.get("current_drawdown_pct")
         if dd is not None and float(dd) <= risk["R11"]["drawdown_cash_pct"]:

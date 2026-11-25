@@ -164,7 +164,8 @@ def main(argv=None):
             print(json.dumps({"error": "no challenger configured for role", "role": a.role}))
             return 2
         try:
-            row = vt.log(ledger.ROOT / "runs", d, a.id, a.role, challenger, json.loads(raw), a.note)
+            row = vt.log(ledger.ROOT / "runs", d, a.id, a.role, challenger, json.loads(raw), a.note,
+                         account_id=doc.get("account_id"), label=doc.get("label"))
         except ValueError as e:
             print(json.dumps({"error": str(e), "id": a.id}))
             return 2

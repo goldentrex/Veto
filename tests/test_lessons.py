@@ -74,7 +74,7 @@ def test_postmortem_writes_and_is_idempotent(tmp_path, monkeypatch):
     (runs / "shadow.jsonl").write_text("")
     (runs / "decisions.jsonl").write_text(json.dumps({
         "ts": "2026-11-17T20:00:00Z", "phase": "monitor", "action": "HOLD", "rule_ids": ["R10"],
-        "verdict": "VETO", "synthetic_data": False}) + "\n")
+        "verdict": "VETO", "synthetic_data": False, "account_id": "5830147"}) + "\n")
     (tmp_path / "orders.json").write_text(json.dumps({"intents": {}}))
     path = tmp_path / "state" / "lessons.md"
     ls, proposals, added = vl.postmortem("2026-11-17", lessons_path=path, runs_root=tmp_path / "runs",
@@ -90,3 +90,26 @@ def test_lessons_ride_the_release_source_archive():
     import qca_release as rel
     assert "state/lessons.md" in rel.SRC_PATHS
     assert (rel.ROOT / "state" / "lessons.md").exists()
+
+
+def test_learning_uses_competition_fills_not_practice_or_replay(tmp_path, monkeypatch):
+    calls = []
+    def report(*args, **kwargs):
+        calls.append(args[3])
+        return {"shadow_book": {"positions": []}, "veto_book": {"trades": [
+            {"account_id": account, "label": label, "code": code, "key": code, "pnl": -21.895,
+             "status": "CLOSED", "source": "broker_fills"}
+            for account, label, code in [("5830147", "LIVE", "BMY"), ("5297175", "LIVE", "SPY"),
+                                          ("5830147", "REPLAY", "NVDA")]]}}
+    monkeypatch.setattr(vl.attribution, "report", report)
+    path = tmp_path / "lessons.md"
+    lessons, _, added = vl.postmortem("2026-11-24", lessons_path=path, runs_root=tmp_path / "runs", allow_network=False)
+    assert calls == ["5830147"] and added == 1
+    assert "broker-confirmed closed gross loss $21.89" in lessons[0]["text"]
+    assert "state/orders.json BMY" in lessons[0]["text"] and "SPY" not in path.read_text()
+
+
+def test_better_stop_fill_is_not_labelled_adverse_gap():
+    positions = [{"code": "SPY", "proposal_id": "p1", "pnl": -10, "side": "BUY",
+                  "exit_reason": "soft_stop", "stop": 99, "exit": 99.1}]
+    assert vl.candidates("2026-11-24", positions, []) == []

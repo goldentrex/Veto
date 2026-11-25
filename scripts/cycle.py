@@ -84,7 +84,8 @@ def build_state(account_state, cal, dt, day1_end=False):
 
 def compute_regime(daily, universe_meta, policy, state):
     qqq = daily.get("QQQ")
-    inp = {"daily_loss_stop_hit": state.get("daily_pnl_pct", 0.0) <= policy["risk"]["R10"]["daily_loss_flatten_pct"]}
+    pnl = state.get("daily_pnl_pct")
+    inp = {"daily_loss_stop_hit": pnl is not None and pnl <= policy["risk"]["R10"]["daily_loss_flatten_pct"]}
     if qqq is not None and len(qqq) >= 20:
         c = qqq["close"]
         inp["qqq_close"] = float(c.iloc[-1])
@@ -308,14 +309,20 @@ def accounts_preflight(accounts_file, policy, date=None):
     return report
 
 
-def mark_books(et_date, dt, book_path, acct, cal, phase, label=None, final=False):
+def mark_books(et_date, dt, book_path, acct, cal, phase, label=None, final=False, state=None, rehearsal=False):
     """Mark VETO / shadow / baseline at this cycle. Never blocks the cycle: a failure is logged, not raised."""
     try:
         start = str((cal.get("competition_window") or {}).get("trading_start"))
         rep = attribution.report(et_date, dt, book_path, acct, start, allow_network=ALLOW_NETWORK, label=label)
     except Exception as e:                       # marks are reporting only; exits/stops must still run
         return {"attribution_status": "ERROR", "error": str(e)[:200]}
-    pt = {**attribution.curve_point(rep), "phase": phase}
+    evidence = (state or {}).get("broker_evidence")
+    pt = {**attribution.curve_point(rep), "phase": phase, "account_id": acct,
+          "label": label or "LIVE", "synthetic_data": False, "rehearsal": rehearsal,
+          "source": "broker_verified" if evidence else "unverified",
+          "completed": bool(final and vcal.to_et(dt).strftime("%H:%M") >= vcal.rth_bounds(dt, cal)[1]),
+          "broker_evidence": evidence, "equity": (state or {}).get("total_equity"),
+          "session_opening": (state or {}).get("session_opening"), "session_pnl": (state or {}).get("session_pnl")}
     ledger.append(pt, path=ledger.ROOT / "runs" / et_date / "marks.jsonl")
     snap = ledger.ROOT / "state" / "attribution.json"
     snap.parent.mkdir(parents=True, exist_ok=True)
@@ -431,6 +438,8 @@ def gate_all(proposals, state, policy, phase, date, dry_run):
                                          verdict=v["verdict"], dominant_action=v["dominant_action"],
                                          reason=v["no_send_reason"], extra={"sleeve": p.get("sleeve"),
                                                                           "may_send": v["may_send"],
+                                                                          "account_id": state.get("account_id"),
+                                                                          "label": (p.get("meta") or {}).get("label"),
                                                                           "committee": comm,
                                                                           "synthetic_data": p.get("synthetic_data", False),
                                                                           "precleared": bool(p.get("precleared")),
@@ -450,6 +459,7 @@ def gate_all(proposals, state, policy, phase, date, dry_run):
                               "sleeve": p.get("sleeve"), "unfiltered": True, "is_entry": True,
                               "verdict": v["verdict"], "adjusted_qty": v["adjusted_qty"],
                               "may_send": v["may_send"], "rules": failed, "phase": phase,
+                              "account_id": state.get("account_id"), "label": (p.get("meta") or {}).get("label"),
                               "now_ts": state.get("now_ts"),
                               "committee": comm,
                               "synthetic_data": p.get("synthetic_data", False)}, date=date)
@@ -474,6 +484,8 @@ def run_phase(args):
     day1_end = args.day1_end
     state, cs = build_state(account_state, cal, dt, day1_end)
     et_date = vcal.to_et(dt).date().isoformat()
+    state["audit_hold"] = bool(state.get("audit_hold")) or any(ledger.audit_status(path=ledger.runs_dir(date) / name)["status"] != "CLEAN"
+                              for name in ("decisions.jsonl", "notifications.jsonl"))
     preparing = getattr(args, "prepare_market", None)
     prepared_path = getattr(args, "prepared_market", None)
     if preparing and (prepared_path or getattr(args, "broker", None) or getattr(args, "quotes", None) or rehearsal):
@@ -518,17 +530,25 @@ def run_phase(args):
             if not rehearsal or practice_size != "competition":
                 state["total_equity"] = broker_snapshot["total_equity"]
                 state["peak_equity"] = max(float(state.get("peak_equity") or 0), state["total_equity"])
-            book, recovery = execution.recover(acct, b_pos, b_ord, path=book.path, clock=lambda: dt.timestamp())
+            book, recovery = execution.recover(acct, b_pos, b_ord, path=book.path, clock=lambda: dt.timestamp(),
+                                                receipts=account_state.get("recovery_receipts"))
+            if not rehearsal:
+                state = broker_bridge.account_from_broker(state, broker_snapshot, book, b_pos, b_ord, dt)
+                account_path = Path(args.account_state)
+                tmp = account_path.with_suffix(".tmp")
+                tmp.write_text(json.dumps(state, indent=1))
+                tmp.replace(account_path)
             recon_path.parent.mkdir(parents=True, exist_ok=True)
             recon_path.write_text(json.dumps({**recovery["reconcile"], "ts": broker_snapshot["observed_at"],
                                               "source": "fresh_broker_snapshot"}, indent=1))
         else:
             state["reconcile_hold"] = True
-    if book.intents:
+    if book.intents and not (recovery and not rehearsal):
         state["positions"] = book.state_positions(acct)
     if recovery:
-        state["positions"] += [{"symbol": f"US.{u['symbol']}", "qty": u["qty"], "sleeve": "manual",
-                                "intraday": False, "unmanaged": True} for u in recovery["reconcile"]["unmanaged"]]
+        if rehearsal:
+            state["positions"] += [{"symbol": f"US.{u['symbol']}", "qty": u["qty"], "sleeve": "manual",
+                                    "intraday": False, "unmanaged": True} for u in recovery["reconcile"]["unmanaged"]]
         state["reconcile_hold"] = recovery["reconcile"]["hold_new_entries"]
         if recovery["reconcile"]["hold_new_entries"] and policy.get("trading_enabled"):
             notify.exception("RECONCILE", phase=args.phase, severity="high", date=et_date,
@@ -780,6 +800,8 @@ def run_phase(args):
             proposals.append(xp)
     for proposal in proposals:
         proposal["synthetic_data"] = synthetic_data
+        if getattr(args, "label", None):
+            proposal.setdefault("meta", {})["label"] = args.label
     verdicts, decisions = gate_all(proposals, state, policy, phase, date, args.dry_run)
     for candidate in agent_opportunities:
         # Counterfactual risk eligibility excludes the committee veto being measured.
@@ -872,7 +894,7 @@ def run_phase(args):
                       "broker_snapshot": broker_snapshot})
     if not skip_reason and not synthetic_data and not getattr(args, "offline", False):
         extra["attribution"] = mark_books(et_date, dt, book.path, acct, cal, phase,
-                                          getattr(args, "label", None), final=phase == "postmortem")
+                                          getattr(args, "label", None), final=phase == "postmortem", state=state, rehearsal=rehearsal)
     if phase == "postmortem" and not skip_reason:
         extra["scorecards"] = postmortem_scorecards(dt, allow_network=ALLOW_NETWORK and not getattr(args, "offline", False))
         extra["lessons"] = postmortem_lessons(et_date, dt, allow_network=ALLOW_NETWORK and not getattr(args, "offline", False))
@@ -888,6 +910,12 @@ def run_phase(args):
     proposals_path = ledger.runs_dir(date) / f"{phase}_proposals.json"
     proposals_path.parent.mkdir(parents=True, exist_ok=True)
     proposals_path.write_text(json.dumps(proposals, separators=(",", ":"), default=str))
+    if recovery and not rehearsal:
+        account_path = Path(args.account_state)
+        tmp = account_path.with_suffix(".tmp")
+        tmp.write_text(json.dumps(state, indent=1))
+        tmp.replace(account_path)
+    extra["audit_checkpoint"] = ledger.audit_status(date=date)
     if args.dry_run:
         ledger.append({"phase": phase, "action": action, "dry_run": True, "n_proposals": len(proposals),
                        "n_may_send": n_may_send, "verdicts": verdicts, "synthetic_data": synthetic_data,

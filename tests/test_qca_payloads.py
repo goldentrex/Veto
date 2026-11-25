@@ -322,7 +322,7 @@ def test_entry_handoff_preserves_current_signal_and_original_receipts():
     for phase in ("orb", "stops", "monitor", "swing"):
         text = qp.phase_prompt(phase)
         assert "Preserve entry_signal, review_receipts and preclear_id" in text
-        assert "risk_gate.py --quotes <fresh raw quote file>" in text
+        assert "risk_gate.py --prepare-order --quotes <fresh raw quote file>" in text
         assert "current quote, signal deadline and canonical raw reviewer receipts" in text
         assert "Never delegate conditional, blocked or stale proposals" in text
 

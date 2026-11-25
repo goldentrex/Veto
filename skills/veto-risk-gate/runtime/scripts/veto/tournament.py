@@ -31,7 +31,7 @@ ROLE_KEY = {"red_team": "red", "chart_analyst": "chart", "flow_analyst": "flow"}
 MIN_PAIRED = 30  # below this, a recommendation is never more than "keep collecting data"
 
 
-def log(runs_root, et_date, intent_id, role, challenger, output, note="", now=None):
+def log(runs_root, et_date, intent_id, role, challenger, output, note="", now=None, account_id=None, label=None):
     """Append one challenger verdict to runs/<date>/challenger.jsonl. Validates the same fixed
     contract as the champion; never touches the preclear doc or any decision path."""
     if role not in ROLE_KEY:
@@ -43,7 +43,7 @@ def log(runs_root, et_date, intent_id, role, challenger, output, note="", now=No
     row = {"ts": now.isoformat(timespec="seconds"), "date": et_date,
            "proposal_id": f"preclear:{intent_id}", "intent_id": intent_id,
            "role": role, "challenger": challenger, "output": parsed,
-           "note": note[:200], "decision_effect": False}
+           "note": note[:200], "decision_effect": False, "account_id": account_id, "label": label}
     d = Path(runs_root) / et_date
     d.mkdir(parents=True, exist_ok=True)
     with (d / "challenger.jsonl").open("a") as f:
@@ -51,7 +51,7 @@ def log(runs_root, et_date, intent_id, role, challenger, output, note="", now=No
     return row
 
 
-def challenger_comm(runs_root, dates):
+def challenger_comm(runs_root, dates, account_id=None):
     comm = {}
     for d in dates:
         f = Path(runs_root) / d / "challenger.jsonl"
@@ -62,8 +62,8 @@ def challenger_comm(runs_root, dates):
                 continue
             r = json.loads(line)
             key = ROLE_KEY.get(r.get("role"))
-            if key and r.get("proposal_id"):
-                comm.setdefault(r["proposal_id"], {})[key] = r["output"]
+            if key and r.get("proposal_id") and scorecard._live(r, account_id):
+                comm.setdefault(f"{d}:{r['proposal_id']}", {})[key] = r["output"]
     return comm
 
 
@@ -121,7 +121,7 @@ def compare(runs_root=None, orders_path=None, preclear_dir=None, policy=None, no
     policy = policy or yaml.safe_load((ROOT / "config" / "policy.yaml").read_text())
     tour = policy.get("tournament") or {}
     data = scorecard.collect(runs_root, orders_path, preclear_dir, now, allow_network)
-    chall_comm = challenger_comm(data["runs_root"], data["dates"])
+    chall_comm = challenger_comm(data["runs_root"], data["dates"], data["account_id"])
     roles = {}
     for role, challenger in (tour.get("challengers") or {}).items():
         if role not in ROLE_KEY:

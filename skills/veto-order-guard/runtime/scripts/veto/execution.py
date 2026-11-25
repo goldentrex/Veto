@@ -9,6 +9,7 @@ the broker `text` field, so an intent already present in broker history is adopt
 """
 from __future__ import annotations
 import json
+import math
 import re
 import time
 from pathlib import Path
@@ -30,7 +31,20 @@ def _code(symbol):
 
 
 SLUG_RE = re.compile(r"^veto:\d{4}-[a-z]+-[A-Z0-9.]+-[A-Za-z0-9]+$")
+SLEEVES = ("A", "B", "C", "D", "E", "core_beta")
 REMARK_MAX = 100
+
+
+def _positive(value, name):
+    if isinstance(value, bool):
+        raise ValueError(f"{name} must be a finite positive number")
+    try:
+        number = float(value)
+    except (TypeError, ValueError, OverflowError) as error:
+        raise ValueError(f"{name} must be a finite positive number") from error
+    if not math.isfinite(number) or number <= 0:
+        raise ValueError(f"{name} must be a finite positive number")
+    return number
 
 
 def make_key(et_date, phase, code, slot="1", tag=""):
@@ -48,11 +62,13 @@ def _reason_tag(reason):
 
 def entry_remark(key, sleeve, stop_price, risk_pct=None):
     """Broker `text` for an entry: slug + sleeve + stop (+ risk %), so a cold start can rebuild the soft stop."""
+    if not SLUG_RE.fullmatch(str(key)) or sleeve not in SLEEVES:
+        raise ValueError("invalid entry remark identity")
     parts = [key, f"s={sleeve}"]
     if stop_price is not None:
-        parts.append(f"stp={float(stop_price):.2f}")
+        parts.append(f"stp={_positive(stop_price, 'stop')}")
     if risk_pct is not None:
-        parts.append(f"r={float(risk_pct):g}")
+        parts.append(f"r={_positive(risk_pct, 'risk'):g}")
     text = "|".join(parts)
     if len(text.encode()) > REMARK_MAX:
         text = "|".join(parts[:3])
@@ -62,7 +78,10 @@ def entry_remark(key, sleeve, stop_price, risk_pct=None):
 
 
 def exit_remark(parent_key, reason, stop_price=None):
-    text = f"{parent_key}|x={_reason_tag(reason)}" + (f"|stp={float(stop_price):.2f}" if stop_price is not None else "")
+    if not SLUG_RE.fullmatch(str(parent_key)):
+        raise ValueError("invalid exit remark parent")
+    stop = _positive(stop_price, "stop") if stop_price is not None else None
+    text = f"{parent_key}|x={_reason_tag(reason)}" + (f"|stp={stop:.2f}" if stop is not None else "")
     if len(text.encode()) > REMARK_MAX:
         raise ValueError("exit remark over 100 bytes")
     return text
@@ -72,22 +91,33 @@ def parse_remark(text):
     """{'key','slug','sleeve','stop','risk','exit'} for a VETO remark, else None (legacy/manual/smoke)."""
     parts = str(text or "").split("|")
     slug = parts[0]
-    if not SLUG_RE.match(slug) or len(parts) < 2:
+    if not SLUG_RE.fullmatch(slug) or len(parts) < 2:
         return None
     kv = {}
-    for p in parts[1:]:
-        if "=" in p:
-            k, v = p.split("=", 1)
-            kv[k] = v
-    if "s" not in kv and "x" not in kv:
+    for part in parts[1:]:
+        if "=" not in part:
+            return None
+        key, value = part.split("=", 1)
+        if key in kv:
+            return None
+        kv[key] = value
+    sleeve, ex = kv.get("s"), kv.get("x")
+    if sleeve is None and ex is None:
+        return None
+    if sleeve is not None and sleeve not in SLEEVES:
+        return None
+    if ex is not None and not re.fullmatch(r"[a-z0-9]{1,12}", ex):
         return None
     try:
         stop = float(kv["stp"]) if "stp" in kv else None
         risk = float(kv["r"]) if "r" in kv else None
-    except ValueError:
+    except (TypeError, ValueError, OverflowError):
         return None
-    ex = kv.get("x")
-    return {"slug": slug, "key": f"{slug}-x-{ex}" if ex else slug, "sleeve": kv.get("s"),
+    if stop is not None and (not math.isfinite(stop) or stop <= 0):
+        return None
+    if risk is not None and (not math.isfinite(risk) or risk <= 0):
+        return None
+    return {"slug": slug, "key": f"{slug}-x-{ex}" if ex else slug, "sleeve": sleeve,
             "stop": stop, "risk": risk, "exit": ex}
 
 
@@ -97,7 +127,7 @@ def remark_key(text):
     if p:
         return p["key"]
     t = str(text or "")
-    return t if t.startswith(KEY_PREFIX) else None
+    return t if SLUG_RE.fullmatch(t) else None
 
 
 class Ledger:
@@ -233,7 +263,7 @@ class Ledger:
 
     def record_submit(self, key, response):
         it = self.intents[key]
-        if it["status"] != INTENT:
+        if it["status"] not in (INTENT, SUBMITTED) or it.get("broker_order_id"):
             return it
         oid = None
         if isinstance(response, dict):
@@ -243,10 +273,14 @@ class Ledger:
                 oid = None
         if oid:
             it["broker_order_id"] = str(oid)
+            it.pop("submit_uncertain", None)
             self._event(it, SUBMITTED, order_id=str(oid))
-        else:
+        elif isinstance(response, dict) and response.get("ret_code") not in (None, 0):
             err = response.get("ret_msg") if isinstance(response, dict) else str(response)
             self._event(it, REJECTED, error=str(err)[:200])
+        elif not it.get("submit_uncertain"):
+            it["submit_uncertain"] = True
+            self._event(it, SUBMITTED, dispatch_uncertain=True)
         return it
 
     def ingest_history(self, orders):
@@ -260,15 +294,18 @@ class Ledger:
         changed = []
         for it in self.intents.values():
             o = by_key.get(it["key"]) or (by_oid.get(it["broker_order_id"]) if it["broker_order_id"] else None)
-            if o is None:
+            if o is None or any(o.get(k) is not None and str(o[k]) != it["account_id"] for k in ("account_id", "acc_id")):
                 continue
             if not it["broker_order_id"]:
                 it["broker_order_id"] = str(o.get("order_id"))
+                it.pop("submit_uncertain", None)
                 if it["status"] == INTENT:
                     self._event(it, SUBMITTED, order_id=it["broker_order_id"], adopted=True)
             cum = int(float(o.get("cum_qty") or 0))
             avg = float(o.get("avg_fill_price") or 0) or None
             st = BROKER_STATUS.get(int(o.get("status", -1)))
+            if cum and o.get("update_time"):
+                it["filled_at"] = int(o["update_time"]) / 1e6
             if cum != it["filled_qty"]:
                 it["filled_qty"] = cum
                 it["avg_fill_price"] = avg
@@ -384,7 +421,35 @@ def _status_of(o, qty, cum):
     return st, False
 
 
-def rebuild_from_broker(account_id, positions, orders, path=None, clock=time.time):
+def _receipt_remark(order, account_id, receipts):
+    for receipt in receipts or []:
+        if not isinstance(receipt, dict) or str(receipt.get("account_id")) != str(account_id):
+            continue
+        event_id = receipt.get("source_event_id")
+        if not isinstance(event_id, str) or not re.fullmatch(r"evt_[A-Za-z0-9]+", event_id):
+            continue
+        fields = ("order_id", "symbol", "side", "qty", "text", "create_time")
+        if any(str(order.get(k)) != str(receipt.get(k)) for k in fields):
+            continue
+        key = receipt.get("key")
+        if not isinstance(key, str) or not SLUG_RE.fullmatch(key):
+            continue
+        reason = receipt.get("exit_reason")
+        stop = receipt.get("stop_price")
+        if stop is not None:
+            try:
+                _positive(stop, "receipt stop")
+            except ValueError:
+                continue
+        if not reason and (receipt.get("sleeve") not in SLEEVES or stop is None):
+            continue
+        return {"slug": key, "key": f"{key}-x-{_reason_tag(reason)}" if reason else key,
+                "sleeve": receipt.get("sleeve"), "stop": stop, "risk": None,
+                "exit": reason, "receipt": receipt}
+    return None
+
+
+def rebuild_from_broker(account_id, positions, orders, path=None, clock=time.time, receipts=None):
     """Stateless recovery: entries, exits and soft stops from broker order history remarks alone."""
     acct = str(account_id)
     book = Ledger(path or ORDERS_PATH, clock)
@@ -393,7 +458,9 @@ def rebuild_from_broker(account_id, positions, orders, path=None, clock=time.tim
               "stops": []}
     parsed = []
     for o in orders or []:
-        p = parse_remark(o.get("text"))
+        if any(o.get(k) is not None and str(o[k]) != acct for k in ("account_id", "acc_id")):
+            continue
+        p = parse_remark(o.get("text")) or _receipt_remark(o, acct, receipts)
         if p is None:
             if str(o.get("text") or "").startswith(KEY_PREFIX):
                 report["ignored_remarks"].append(str(o.get("text"))[:100])
@@ -424,9 +491,12 @@ def rebuild_from_broker(account_id, positions, orders, path=None, clock=time.tim
                   "order_type": "limit" if int(o.get("order_type", 1)) == 1 else "market",
                   "stop_price": None if want_exit else p["stop"],
                   "sleeve": (parent or {}).get("sleeve") if want_exit else (p["sleeve"] or "A"),
-                  "proposal_id": None, "meta": {"risk_pct": p["risk"]} if not want_exit else {},
+                  "proposal_id": (p.get("receipt") or {}).get("proposal_id"),
+                  "meta": {"risk_pct": p["risk"], "recovery_receipt": p["receipt"]} if p.get("receipt") else
+                          ({"risk_pct": p["risk"]} if not want_exit else {}),
                   "status": status, "broker_order_id": str(o.get("order_id")), "filled_qty": cum,
                   "avg_fill_price": avg, "exited_qty": 0, "created_ts": _ts(o), "updated_ts": clock(),
+                  "filled_at": int(o["update_time"]) / 1e6 if cum and o.get("update_time") else None,
                   "history": [{"ts": clock(), "from": None, "to": status, "rebuilt": True}],
                   "remark": str(o.get("text")), "extended_hours": int(o.get("order_trade_time_type", 1)) == 2}
             if want_exit:
@@ -489,17 +559,26 @@ def merge_local(book, local, report):
             book.intents[key] = it
             merged["kept_history"].append(key)
         else:
+            book.intents[key] = it
             merged["ledger_only"].append({"key": key, "status": it["status"]})
     report["merge"] = merged
     return book
 
 
-def recover(account_id, positions, orders, path=None, order_list_error=None, clock=time.time):
+def recover(account_id, positions, orders, path=None, order_list_error=None, clock=time.time, receipts=None):
     """Cycle start: rebuild from broker, fold in any local ledger, reconcile. Saves the result."""
     path = Path(path or ORDERS_PATH)
     local = Ledger(path, clock) if path.exists() else None
-    book, report = rebuild_from_broker(account_id, positions, orders, path=path, clock=clock)
+    book, report = rebuild_from_broker(account_id, positions, orders, path=path, clock=clock, receipts=receipts)
+    other_accounts = {k: it for k, it in (local.intents if local else {}).items()
+                      if it["account_id"] != str(account_id)}
+    if local:
+        local.data = {**local.data, "intents": {k: it for k, it in local.intents.items()
+                                               if it["account_id"] == str(account_id)}}
     merge_local(book, local, report)
+    if any(k in book.intents for k in other_accounts):
+        raise ValueError("order ledger key collision across accounts")
+    book.intents.update(other_accounts)
     rec = reconcile(book, account_id, positions, orders, order_list_error)
     for d in report["duplicates"]:
         rec["mismatches"].append({"type": "duplicate_remark", **d, "broker": "2+ orders", "ledger": 1})

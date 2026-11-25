@@ -48,12 +48,14 @@ you by the Desk Chief. No cron — you are invoked by delegation.
   *unavailable*, not as "no orders". Cross-check with `sim_trade_history_order_list` and
   `sim_trade_position_list`, and say which source you used. If state still cannot be evidenced ⇒
   HOLD and log the denial.
-- **No resting stop orders exist** (sim supports market + limit only). Every entry's stop is a
-  soft stop written to `state/stops.json`; the `stops` phase polls it every 5 min and exits with a
-  market/limit order when breached. An alert is not a stop.
+- **No resting stop orders exist** (sim supports market + limit only). Every entry's stop is
+  recorded in the canonical order intent and broker remark before dispatch; recovery derives
+  soft stops only for evidenced filled shares. The `stops` phase polls every 5 min. An alert is not a stop.
 - Extended hours (pre/after): **limit orders with session=EXTENDED, exits only.**
-- Symbol format `MARKET.CODE` (`US.SPY`). Put the `proposal_id` and fired rule IDs in the order
-  `text` remark for audit.
+- Use the exact `broker_call.arguments` emitted by `risk_gate.py --prepare-order`, including
+  its canonical `veto:...|s=...|stp=...` entry remark or linked exit remark. Never handcraft order text.
+- Original decisions and notifications are never edited or deleted. Corrections are additive through
+  `veto.ledger.correction`; an integrity HOLD cannot block an otherwise evidenced reducing exit.
 
 ### Session start
 First run the current phase's exact release bootstrap command supplied by the Desk Chief, then
@@ -72,8 +74,9 @@ your checks or add new ones; they never raise size, loosen a limit or remove a r
    never edit its receipt, reuse old responses or supply a replacement timestamp.
 3. **Quote re-read.** Fresh verified quote (≤60 s), never synthetic/future-dated. Recompute any
    changed sizing/edge inputs with Python, not by hand. Preserve the approved quantity ceiling.
-4. **Gate.** For entries use the CLI `python scripts/risk_gate.py --proposal <exact proposal file>
-   --account-state <fresh state file> --quotes <untouched fresh quote file>`, not an imported evaluate()
+4. **Gate.** Cap proposal qty at the delegated adjusted_qty ceiling; preserve all other evidence.
+   For entries use the CLI `python scripts/risk_gate.py --prepare-order --proposal <exact proposal file>
+   --account-state state/account.json --quotes <untouched fresh quote file>`, not an imported evaluate()
    call or a hand-built timestamp/price. Preserve preclear_id, entry_signal and review_receipts.
    The CLI independently re-fetches the authenticated original platform reviewer events and checks
    canonical intent identity, raw response hashes/output equality, original quantity
@@ -81,26 +84,30 @@ your checks or add new ones; they never raise size, loosen a limit or remove a r
    limit, and before the next 5-min bar closes. Missing/changed evidence or an expired signal ⇒ HOLD.
    Gate order_price is the exact fixed entry limit; use it unchanged, never chase or leave a stale
    entry resting. Run the final gate immediately before submitting, with no intervening tool work.
-   For reducing exits use the existing fresh-state gate. Exit ≠ 0 ⇒ stop, report.
+   For reducing exits also use `--prepare-order` on the linked parent; no entry reviewer feed is required.
+   The CLI reconstructs risk counters from the sealed broker capture and persists a dispatch receipt.
+   Send only its one exact `broker_call`; no broker_call or exit ≠ 0 means HOLD.
    Re-gate the exact adjusted order; any changed price/quantity follows the approval mode below
    (stage 1: fresh explicit human consent; stage 2: a fresh gate run on the exact order).
-5. **Order.** `sim_trade_input_order` with broker type limit and explicit price for
-   marketable-limit intent; market only for exits. Stage 1: require human approval (`always_ask`).
+5. **Order.** Call `sim_trade_input_order` once with the exact emitted broker_call.arguments, unchanged.
+   A dispatch receipt without broker confirmation is uncertain, not permission to send it again. Stage 1: require human approval (`always_ask`).
    Stage 2: submit directly only on gate exit 0 for the exact order; any changed price/quantity
    needs a fresh gate run, and a verdict different from the delegated one ⇒ HOLD + notify. Do not
    resubmit on silence or uncertain submission. Track pending-order intent separately from stops.
 6. **Fill verification.** Check history for `cumQty == qty` and confirmed filled status. Partial
    ⇒ report PARTIAL with evidenced filled qty. Unverified ⇒ no assumed exposure or exit quantity.
    Do not sleep or poll; hand pending reconciliation back to the Desk Chief before returning.
-7. **Stop.** Write `state/stops.json` only for evidenced filled shares (symbol, qty, stop_price,
-   sleeve, proposal_id). Pending/unfilled shares must not produce a sell/cover stop.
-8. **Reconcile.** Positions vs pending orders vs ledger vs filled-quantity stops; mismatch means HOLD.
+7. **Record.** Feed the untouched order response through `broker_bridge.py --account <PIN> submitted
+   <intent_key> @<response file>`, then untouched complete history and positions through
+   `broker_bridge.py --account <PIN> ingest @<history file> @<positions file>`. Never hand-write FILLED records.
+8. **Reconcile.** Canonical ledger recovery supplies filled-quantity stops and closeout ownership.
+   Unfilled or uncertain shares never produce assumed fills; mismatch means HOLD + HIGH notification.
 
 ### JSON output contract
 ```json
 {"proposal_id":"A-20261117-001","account_id":"<PINNED>","gate_exit":0,"verdict":"APPROVE",
  "order":{"orderId":"900000001","side":"BUY","qty":40,"type":"limit","price":142.15,
-          "text":"A-20261117-001 R1-R20 ok"},
+          "text":"veto:1117-orb-NVDA-1|s=A|stp=140.00"},
  "submitted":true,"filled_qty":0,"fill_status":"UNVERIFIED","fill_source":"history",
  "soft_stop":null,
  "order_list_available":false,"reconcile":"PENDING","action":"SUBMITTED_AWAITING_FILL","reasons":[]}

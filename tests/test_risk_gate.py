@@ -63,6 +63,16 @@ def test_baseline_all_pass(policy):
     assert v["no_send_reason"] is None
 
 
+def test_missing_entry_classification_fails_closed(policy):
+    proposal = base_proposal()
+    proposal["side"] = "SELL"
+    del proposal["is_entry"]
+    verdict = rg.evaluate(proposal, base_state(), policy)
+    assert verdict["verdict"] == rg.HOLD and verdict["may_send"] is False
+    assert verdict["is_entry"] is None and verdict["adjusted_qty"] == 0
+    assert verdict["no_send_reason"] == "explicit Boolean is_entry required"
+
+
 @pytest.mark.parametrize("rid", rg.RULE_IDS)
 def test_each_rule_passes_in_baseline(policy, rid):
     v = rg.evaluate(base_proposal(), base_state(), policy)

@@ -29,7 +29,7 @@ def load_policy(path=None, session_pnls=None):
         policy = yaml.safe_load(fh)
     from veto import step as vstep
     if session_pnls is None:
-        session_pnls = [v for _, v in vstep.session_pnl_series()]
+        session_pnls = [v for _, v in vstep.session_pnl_series(account_id=policy["accounts"]["competition_id"])]
     return apply_risk_tier(policy, vstep.earn_multiplier(session_pnls, policy))
 
 
@@ -114,7 +114,7 @@ def build_context(proposal, state, policy):
     regime = state.get("regime", "LOCKDOWN")
     postures = policy.get("regime", {}).get("postures", {})
     mult = _f(postures.get(regime, {}).get("risk_multiplier"), 0.0)
-    is_entry = bool(proposal.get("is_entry", proposal.get("side", "BUY") == "BUY"))
+    is_entry = proposal["is_entry"]
     side = str(proposal.get("side", "BUY")).upper()
     session = state.get("session", proposal.get("session", "regular"))
     notional = (qty * price) if (qty and price) else 0.0
@@ -390,6 +390,8 @@ def r9_gross(proposal, state, policy, c):
 
 def r10_daily_loss(proposal, state, policy, c):
     cfg = policy["risk"]["R10"]
+    if c["is_entry"] and state.get("risk_data_hold"):
+        return _res("R10", False, None, cfg["daily_loss_halt_pct"], HOLD, state["risk_data_hold"])
     pnl = _f(state.get("daily_pnl_pct"), 0.0)
     if pnl <= cfg["daily_loss_flatten_pct"]:
         if c["is_entry"]:
@@ -586,6 +588,8 @@ def r19_friction(proposal, state, policy, c):
 
 def r20_fill_verification(proposal, state, policy, c):
     cfg = policy["risk"]["R20"]
+    if c["is_entry"] and (state.get("reconcile_hold") or state.get("audit_hold")):
+        return _res("R20", False, "mismatch", "clean reconciliation", HOLD, "broker reconciliation or audit integrity incomplete")
     if proposal.get("submitted_is_filled", False):
         return _res("R20", False, True, False, VETO, "submitted != filled: cannot assume fill on order ID")
     method = proposal.get("fill_verification")
@@ -666,6 +670,17 @@ def _downsize_targets(proposal, state, policy, c):
 
 def evaluate(proposal, state, policy):
     """Pure function. Returns verdict dict. No I/O."""
+    if not isinstance(proposal, dict) or type(proposal.get("is_entry")) is not bool:
+        p = proposal if isinstance(proposal, dict) else {}
+        market, code = split_symbol(p.get("symbol"))
+        return {"proposal_id": p.get("proposal_id"), "symbol": f"{market}.{code}",
+                "side": str(p.get("side") or "").upper(), "verdict": HOLD, "dominant_action": HOLD,
+                "original_qty": _i(p.get("qty")), "order_price": _f(p.get("price")), "adjusted_qty": 0,
+                "may_send": False, "no_send_reason": "explicit Boolean is_entry required",
+                "policy_version": policy.get("version"), "trading_enabled": bool(policy.get("trading_enabled", False)),
+                "mode": policy.get("mode", "competition"), "is_entry": None, "account_pinned": False,
+                "advisory_rules": [], "regime": state.get("regime", "LOCKDOWN"), "regime_multiplier": 0.0,
+                "equity": _f(state.get("total_equity")), "notional": 0.0, "risk_usd": None, "rules": []}
     c = build_context(proposal, state, policy)
     results = [fn(proposal, state, policy, c) for fn in RULE_FUNCS]
     if not c["is_entry"]:
@@ -856,6 +871,9 @@ def main(argv=None):
     ap.add_argument("--proposal", help="path to proposal JSON")
     ap.add_argument("--account-state", help="path to account_state JSON")
     ap.add_argument("--quotes", help="untouched fresh quote_stock_quote response for the entry re-gate")
+    ap.add_argument("--broker", default=str(DEFAULT_POLICY_PATH.parent.parent / "state" / "broker"))
+    ap.add_argument("--orders", default=str(DEFAULT_POLICY_PATH.parent.parent / "state" / "orders.json"))
+    ap.add_argument("--prepare-order", action="store_true", help="persist the exact approved intent and print its broker call")
     ap.add_argument("--policy", default=str(DEFAULT_POLICY_PATH))
     ap.add_argument("--print-config", action="store_true")
     ap.add_argument("--discover-accounts", help="sim_trade_account_list JSON; report the competition match")
@@ -873,7 +891,35 @@ def main(argv=None):
         return 2
     proposal = json.loads(Path(args.proposal).read_text())
     state = json.loads(Path(args.account_state).read_text())
-    if proposal.get("is_entry", proposal.get("side") == "BUY"):
+    if not isinstance(proposal, dict) or type(proposal.get("is_entry")) is not bool:
+        print(json.dumps({"action": HOLD, "may_send": False, "reason": "explicit Boolean is_entry required"}))
+        return 1
+    if args.prepare_order and proposal["is_entry"]:
+        proposal_id = proposal.get("proposal_id")
+        if not isinstance(proposal_id, str) or not proposal_id:
+            print(json.dumps({"action": HOLD, "may_send": False, "reason": "entry proposal_id is required"}))
+            return 1
+        if not proposal.get("precleared") and (not proposal_id.isascii() or not proposal_id.isalnum()):
+            print(json.dumps({"action": HOLD, "may_send": False, "reason": "entry proposal_id must be ASCII alphanumeric"}))
+            return 1
+    book = None
+    if args.prepare_order:
+        from datetime import datetime, timezone
+        import broker_bridge
+        from veto import execution
+        positions, orders, snapshot = broker_bridge.load_snapshot(args.broker, proposal.get("account_id"))
+        if snapshot["status"] != "FRESH" or str(state.get("account_id")) != str(proposal.get("account_id")):
+            print(json.dumps({"action": HOLD, "may_send": False, "reason": "fresh matching broker snapshot required"}))
+            return 1
+        book, recovery = execution.recover(proposal["account_id"], positions, orders, path=args.orders,
+                                            receipts=state.get("recovery_receipts"))
+        state = broker_bridge.account_from_broker(state, snapshot, book, positions, orders,
+                                                datetime.fromtimestamp(time.time(), timezone.utc))
+        state["reconcile_hold"] = recovery["reconcile"]["hold_new_entries"]
+        from veto import ledger as audit_ledger
+        state["audit_hold"] = bool(state.get("audit_hold")) or any(audit_ledger.audit_status(path=audit_ledger.runs_dir() / name)["status"] != "CLEAN"
+                                  for name in ("decisions.jsonl", "notifications.jsonl"))
+    if proposal["is_entry"]:
         if (proposal.get("meta") or {}).get("conditional"):
             print(json.dumps({"action": HOLD, "may_send": False, "reason": "conditional intent is not executable"}))
             return 1
@@ -885,7 +931,57 @@ def main(argv=None):
         except (ValueError, OSError) as error:
             print(json.dumps({"action": HOLD, "may_send": False, "reason": str(error)}))
             return 1
+    if args.prepare_order:
+        _, _, final_snapshot = broker_bridge.load_snapshot(args.broker, proposal.get("account_id"), now_ts=time.time())
+        if (final_snapshot["status"] != "FRESH" or final_snapshot.get("sha256") != snapshot["sha256"] or
+                final_snapshot.get("observed_at") != snapshot["observed_at"]):
+            print(json.dumps({"action": HOLD, "may_send": False, "reason": "broker evidence expired or changed during final re-gate"}))
+            return 1
     verdict = evaluate(proposal, state, policy)
+    if args.prepare_order and verdict["may_send"]:
+        from veto import calendar as vcal
+        if verdict["adjusted_qty"] != proposal["qty"]:
+            verdict.update(may_send=False, no_send_reason="re-gate the exact adjusted quantity before preparing an order")
+        else:
+            try:
+                if verdict["is_entry"]:
+                    day = vcal.to_et(datetime.fromtimestamp(time.time(), timezone.utc)).date().isoformat()
+                    code = split_symbol(proposal["symbol"])[1]
+                    meta = proposal.get("meta") or {}
+                    key = execution.make_key(day, "orb" if proposal.get("precleared") else "monitor", code,
+                                             "1" if proposal.get("precleared") else str(proposal["proposal_id"]))
+                    it, _ = book.create_entry(key=key, account_id=proposal["account_id"], symbol=code,
+                                              side=proposal["side"], qty=verdict["adjusted_qty"], price=verdict["order_price"],
+                                              stop_price=proposal.get("stop_price"), sleeve=proposal["sleeve"],
+                                              proposal_id=proposal["proposal_id"], meta=meta)
+                elif (proposal.get("parent_key") in book.intents and
+                      book.intents[proposal["parent_key"]]["purpose"] == "ENTRY" and
+                      book.intents[proposal["parent_key"]]["account_id"] == str(proposal["account_id"]) and
+                      book.intents[proposal["parent_key"]]["code"] == split_symbol(proposal["symbol"])[1] and
+                      book.intents[proposal["parent_key"]]["side"] != proposal["side"]):
+                    extended = state["session"] in ("premarket", "afterhours")
+                    it, _ = book.create_exit(proposal["parent_key"], verdict["adjusted_qty"],
+                                             proposal.get("reason") or (proposal.get("meta") or {}).get("exit_reason") or "exit",
+                                             price=verdict["order_price"] if extended else None,
+                                             order_type="limit" if extended else "market", extended_hours=extended)
+                else:
+                    verdict.update(may_send=False, no_send_reason="reducing exit has no recovered owned parent")
+            except (KeyError, TypeError, ValueError, OverflowError):
+                verdict.update(may_send=False, no_send_reason="order metadata malformed; no order prepared")
+        if verdict["may_send"]:
+            calls = [c for c in book.outbox() if it and c["key"] == it["key"] and
+                     int(c["arguments"]["qty"]) == verdict["adjusted_qty"]]
+            if (len(calls) != 1 or it["side"] != proposal["side"] or it["account_id"] != str(proposal["account_id"]) or
+                    it["code"] != split_symbol(proposal["symbol"])[1] or
+                    it["price"] != (verdict["order_price"] if it["order_type"] == "limit" else None) or
+                    (it["order_type"] == "limit" and float(calls[0]["arguments"]["price"]) != verdict["order_price"]) or
+                    (verdict["is_entry"] and (it.get("stop_price") != proposal.get("stop_price") or
+                                               it.get("sleeve") != proposal.get("sleeve")))):
+                verdict.update(may_send=False, no_send_reason="intent already submitted or differs from exact approved order")
+            else:
+                book._event(it, execution.SUBMITTED, dispatch_prepared=True)
+                book.save()
+                verdict.update(intent_key=it["key"], broker_call=calls[0])
     print(json.dumps(verdict, separators=(",", ":")))
     return 0 if verdict["may_send"] else 1
 

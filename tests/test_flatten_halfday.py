@@ -57,7 +57,7 @@ def broker_dir_with_positions(root, observed_at):
     bdir = root / "state" / "broker"
     broker_bridge.write_snapshot(bdir, ACC, observed_at, b.position_list(ACC, 100),
                                  b.history_order_list(ACC, 100),
-                                 {"ret_code": 0, "data": {"total_asset": 100000.0}})
+                                 {"ret_code": 0, "data": {"total_asset": 100000.0, "balance": 100000.0}})
     (root / "scratch_orders.json").unlink(missing_ok=True)   # no local ledger survives
     return bdir
 

@@ -17,7 +17,7 @@ import math
 import sys
 import tempfile
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import yaml
@@ -48,6 +48,69 @@ def _unwrap(payload, key):
     return payload or []
 
 
+def _number(value, field):
+    if isinstance(value, bool) or value is None:
+        raise ValueError(f"broker order {field} malformed")
+    try:
+        number = float(value)
+    except (TypeError, ValueError, OverflowError) as error:
+        raise ValueError(f"broker order {field} malformed") from error
+    if not math.isfinite(number):
+        raise ValueError(f"broker order {field} malformed")
+    return number
+
+
+def _integer(value, field, minimum=0):
+    number = _number(value, field)
+    if not number.is_integer() or number < minimum:
+        raise ValueError(f"broker order {field} malformed")
+    return int(number)
+
+
+def validate_orders(orders, account_id=None):
+    if not isinstance(orders, list):
+        raise ValueError("broker orders must be a list")
+    seen = set()
+    for index, order in enumerate(orders):
+        if not isinstance(order, dict):
+            raise ValueError(f"broker order {index} malformed")
+        for field in ("account_id", "acc_id"):
+            if order.get(field) is not None and str(order[field]) != str(account_id):
+                raise ValueError(f"broker order {index} account mismatch")
+        order_id = str(order.get("order_id") or "")
+        if not order_id or order_id in seen:
+            raise ValueError(f"broker order {index} order_id malformed")
+        seen.add(order_id)
+        symbol = str(order.get("symbol") or "").upper()
+        if not symbol or any(not (c.isascii() and (c.isalnum() or c in ".-")) for c in symbol):
+            raise ValueError(f"broker order {index} symbol malformed")
+        side = _integer(order.get("side"), f"{index}.side", 1)
+        order_type = _integer(order.get("order_type"), f"{index}.order_type", 1)
+        status = _integer(order.get("status"), f"{index}.status", 1)
+        qty = _integer(order.get("qty"), f"{index}.qty", 1)
+        cum = _integer(order.get("cum_qty"), f"{index}.cum_qty")
+        if side not in (1, 2) or order_type not in (1, 3) or status not in (2, 3, 4, 5) or cum > qty:
+            raise ValueError(f"broker order {index} fields malformed")
+        price = _number(order.get("price"), f"{index}.price")
+        if price < 0 or (order_type == 1 and price <= 0):
+            raise ValueError(f"broker order {index} price malformed")
+        avg_value = order.get("avg_fill_price")
+        avg = 0.0 if avg_value in (None, "") else _number(avg_value, f"{index}.avg_fill_price")
+        if avg < 0 or (cum > 0 and avg <= 0) or (cum == 0 and avg != 0):
+            raise ValueError(f"broker order {index} avg_fill_price malformed")
+        if ((status == 2 and cum != 0) or (status == 3 and not 0 < cum < qty)
+                or (status == 4 and cum != qty)):
+            raise ValueError(f"broker order {index} status/quantity malformed")
+        created = _integer(order.get("create_time"), f"{index}.create_time", 1)
+        updated = _integer(order.get("update_time"), f"{index}.update_time", 1)
+        if updated < created:
+            raise ValueError(f"broker order {index} timestamps malformed")
+        if "order_trade_time_type" in order and _integer(order["order_trade_time_type"],
+                                                         f"{index}.order_trade_time_type", 1) not in (1, 2):
+            raise ValueError(f"broker order {index} session malformed")
+    return orders
+
+
 def load_snapshot(directory, account_id, now_ts=None, max_age=60):
     directory = Path(directory)
     now_ts = time.time() if now_ts is None else now_ts
@@ -69,12 +132,21 @@ def load_snapshot(directory, account_id, now_ts=None, max_age=60):
         funds = payloads["funds"].get("data", payloads["funds"])
         if not isinstance(positions, list) or not isinstance(orders, list) or not isinstance(funds, dict):
             raise ValueError("malformed broker snapshot")
+        validate_orders(orders, account_id)
         equity = float(funds["total_asset"])
         if not math.isfinite(equity) or equity <= 0:
             raise ValueError("broker equity missing or nonpositive")
+        if not math.isfinite(float(funds["balance"])):
+            raise ValueError("broker cash malformed")
+        for position in positions:
+            qty = float(position["qty"])
+            if not math.isfinite(qty) or not qty.is_integer():
+                raise ValueError("broker position quantity malformed")
+            if qty and any(not math.isfinite(float(position[k])) for k in ("cost_price", "mv", "cur_price")):
+                raise ValueError("broker position valuation malformed")
         return positions, orders, {"status": "FRESH", "account_id": str(account_id),
                                    "observed_at": meta["observed_at"], "age_seconds": age,
-                                   "total_equity": equity}
+                                   "total_equity": equity, "funds": funds, "sha256": meta["sha256"]}
     except (OSError, ValueError, TypeError, KeyError) as error:
         return [], [], {"status": "HOLD", "account_id": str(account_id), "reason": str(error)[:200]}
 
@@ -98,6 +170,7 @@ def write_snapshot(directory, account_id, observed_at, positions, orders, funds)
                     raise ValueError(f"{name}: account mismatch")
     if not isinstance(_unwrap(positions, "positions"), list) or not isinstance(_unwrap(orders, "orders"), list):
         raise ValueError("positions and orders must contain explicit lists, including when empty")
+    validate_orders(_unwrap(orders, "orders"), account_id)
     equity = float(funds["data"]["total_asset"])
     if not math.isfinite(equity) or equity <= 0:
         raise ValueError("funds: positive total_asset required")
@@ -222,6 +295,110 @@ def rehearsal_log(event, log_dir=None):
     with path.open("a") as fh:
         fh.write(json.dumps(event, separators=(",", ":"), default=str) + "\n")
     return path
+
+
+def account_from_broker(state, snapshot, book, positions, orders, now):
+    account = snapshot["account_id"]
+    if snapshot["status"] != "FRESH" or str(state.get("account_id")) != account:
+        raise ValueError("account risk state requires fresh matching broker evidence")
+    out = dict(state)
+    cal = yaml.safe_load((ROOT / "config" / "calendar.yaml").read_text())
+    out.update(vcal.calendar_state(now, cal))
+    today = vcal.to_et(now).date().isoformat()
+    equity = snapshot["total_equity"]
+    points = []
+    for p in state.get("equity_observations", []):
+        try:
+            value, ts = float(p["equity"]), float(p["ts"])
+            if (str(p.get("account_id")) == account and p.get("source") == "paper_api" and
+                    math.isfinite(value) and value > 0 and math.isfinite(ts) and 0 < ts <= snapshot["observed_at"]):
+                points.append({**p, "equity": value, "ts": ts})
+        except (ValueError, TypeError, KeyError):
+            continue
+    point = {"account_id": account, "ts": snapshot["observed_at"], "equity": equity, "source": "paper_api"}
+    if not points or points[-1] != point:
+        points.append(point)
+    points.sort(key=lambda p: p["ts"])
+    opening = []
+    prior_close = []
+    previous_day = vcal.to_et(now).date() - timedelta(days=1)
+    while previous_day.weekday() >= 5 or vcal.is_holiday(previous_day, cal):
+        previous_day -= timedelta(days=1)
+    for p in points:
+        stamp = datetime.fromtimestamp(p["ts"], vcal.ET)
+        op, close = vcal.rth_bounds(stamp, cal)
+        opening_time = stamp.replace(hour=int(op[:2]), minute=int(op[3:]), second=0, microsecond=0)
+        if stamp.date().isoformat() == today and stamp <= opening_time:
+            opening.append(p)
+        elif stamp.date() == previous_day and stamp.strftime("%H:%M") >= close:
+            prior_close.append(p)
+    anchor = opening[-1] if opening else (prior_close[-1] if prior_close else None)
+    out["daily_pnl_pct"] = (equity / anchor["equity"] - 1) * 100 if anchor else None
+    out["session_pnl"] = equity - anchor["equity"] if anchor else None
+    out["session_opening"] = anchor
+    out["risk_data_hold"] = None if anchor else "verified opening equity unavailable"
+    prior_peak = equity
+    if str((state.get("broker_evidence") or {}).get("account_id")) == account:
+        try:
+            value = float(state["peak_equity"])
+            if math.isfinite(value) and value > 0:
+                prior_peak = value
+        except (ValueError, TypeError, KeyError):
+            pass
+    out["peak_equity"] = max([prior_peak, equity] + [p["equity"] for p in points])
+    out["current_drawdown_pct"] = (equity / out["peak_equity"] - 1) * 100
+    today_orders = [o for o in orders if execution._ts(o) and
+                    datetime.fromtimestamp(execution._ts(o), vcal.ET).date().isoformat() == today]
+    out["orders_today"] = len({str(o["order_id"]) for o in today_orders})
+    out["distinct_tickers_today"] = sorted({execution._code(o["symbol"]) for o in today_orders
+                                             if execution._fill(o)[0] > 0})
+    owned = {p["symbol"]: p for p in book.state_positions(account)}
+    out["positions"] = []
+    for p in positions:
+        qty = execution._broker_qty(p)
+        if not qty:
+            continue
+        symbol = f"US.{execution._code(p['symbol'])}"
+        managed = owned.get(symbol)
+        out["positions"].append({**(managed or {"sleeve": "manual", "intraday": False, "unmanaged": True}),
+                                 "symbol": symbol, "qty": qty, "cost_price": float(p["cost_price"]),
+                                 "market_val": float(p["mv"]), "mark_price": float(p["cur_price"])})
+    closed = []
+    stopped = set()
+    for it in book.intents.values():
+        meta = it.get("meta") or {}
+        if (it["account_id"] != account or it["purpose"] != "ENTRY" or not it.get("filled_qty") or
+                not it.get("broker_order_id") or meta.get("synthetic_data") or meta.get("shadow") or
+                str(meta.get("label") or "LIVE").upper() != "LIVE" or meta.get("setup") == "PROBE"):
+            continue
+        exits = [x for x in book.exits_of(it["key"]) if x.get("filled_qty") and x.get("avg_fill_price")
+                 and x.get("broker_order_id") and x.get("filled_at") and x["filled_at"] <= snapshot["observed_at"]]
+        for x in exits:
+            ts = x.get("filled_at")
+            if ts and datetime.fromtimestamp(ts, vcal.ET).date().isoformat() == today and "stop" in x.get("reason", ""):
+                stopped.add(it["code"])
+        if exits and book.open_qty(it["key"]) == 0 and all(x.get("filled_at") for x in exits):
+            direction = 1 if it["side"] == "BUY" else -1
+            pnl = sum(direction * x["filled_qty"] * (x["avg_fill_price"] - it["avg_fill_price"]) for x in exits)
+            closed.append((max(x["filled_at"] for x in exits), pnl))
+    streak = winners = 0
+    for _, pnl in sorted(closed):
+        if pnl < 0:
+            streak, winners = streak + 1, 0
+        elif pnl > 0:
+            winners += 1
+            if streak < 3 or winners >= 2:
+                streak = 0
+        else:
+            if streak < 3:
+                streak = 0
+            winners = 0
+    out.update(account_id=account, total_equity=equity, cash=float(snapshot["funds"]["balance"]),
+               market_value=sum(p["market_val"] for p in out["positions"]), losing_streak=streak,
+               winners_since_streak=winners, stopped_out_today=sorted(stopped), equity_observations=points[-1000:],
+               broker_evidence={k: snapshot[k] for k in ("account_id", "observed_at", "sha256")},
+               fetched_at=datetime.fromtimestamp(snapshot["observed_at"], timezone.utc).isoformat(), source="paper_api")
+    return out
 
 
 def main(argv=None):

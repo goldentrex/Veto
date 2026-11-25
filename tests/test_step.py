@@ -90,33 +90,63 @@ def test_apply_risk_tier_is_pure_and_validates(base):
 
 # --- step rebuilt from persisted records, never a step file -------------------
 
-def test_session_series_from_marks_last_point_and_replay_fallback(tmp_path):
+def _verified_point(day, pnl, **changes):
+    from veto import calendar
+    ts = datetime.fromisoformat(day + "T16:10:00").replace(tzinfo=calendar.ET).timestamp()
+    point = {"label": "LIVE", "source": "broker_verified", "synthetic_data": False,
+             "account_id": "5830147", "completed": True, "phase": "postmortem", "session_pnl": pnl,
+             "equity": 100000 + pnl,
+             "broker_evidence": {"account_id": "5830147", "observed_at": ts,
+                                 "sha256": {k: "a" * 64 for k in ("funds", "orders", "positions")}},
+             "session_opening": {"account_id": "5830147", "source": "paper_api", "equity": 100000,
+                                 "ts": datetime.fromisoformat(day + "T09:25:00").replace(tzinfo=calendar.ET).timestamp()}}
+    return {**point, **changes}
+
+
+def test_only_completed_verified_competition_sessions_can_earn_size(tmp_path):
     runs = tmp_path / "runs"
-    for d, lines in {
-        "2026-11-12": [{"veto": 5.0}, {"veto": 7.0}],                      # last live point wins
-        "2026-11-13": [{"veto": -2.0, "label": "REPLAY"}],                 # replay-only date used
-        "2026-11-14": [{"veto": -9.0, "label": "REPLAY"}, {"veto": 3.0}],  # live overrides replay
-        "2026-11-15": [{"veto": None}, {"shadow": 4.0}],                   # no veto point -> skipped
-    }.items():
-        (runs / d).mkdir(parents=True)
-        (runs / d / "marks.jsonl").write_text("".join(json.dumps(x) + "\n" for x in lines))
-    assert vstep.session_pnl_series(runs_root=runs) == [
-        ("2026-11-12", 7.0), ("2026-11-13", -2.0), ("2026-11-14", 3.0)]
+    rows = {
+        "2026-11-12": [_verified_point("2026-11-12", 7)],
+        "2026-11-13": [_verified_point("2026-11-13", 10, label="REPLAY")],
+        "2026-11-16": [_verified_point("2026-11-16", 20, account_id="5297175")],
+        "2026-11-17": [_verified_point("2026-11-17", 30, completed=False)],
+        "2026-11-18": [_verified_point("2026-11-18", 40, source="unverified")],
+        "2026-11-19": [_verified_point("2026-11-19", 9)],
+    }
+    for day, points in rows.items():
+        (runs / day).mkdir(parents=True)
+        (runs / day / "marks.jsonl").write_text("".join(json.dumps(p) + "\n" for p in points))
+    now = datetime(2026, 11, 19, 22, tzinfo=timezone.utc)
+    series = vstep.session_pnl_series(runs, account_id="5830147", now=now)
+    assert series == [("2026-11-19", 9)]
+    assert vstep.earn_multiplier([p for _, p in series], pol()) == 0.5
+    (runs / "2026-11-18" / "marks.jsonl").write_text(json.dumps(_verified_point("2026-11-18", 8)) + "\n")
+    series = vstep.session_pnl_series(runs, account_id="5830147", now=now)
+    assert series == [("2026-11-18", 8), ("2026-11-19", 9)]
+    assert vstep.earn_multiplier([p for _, p in series], pol()) == 1
 
 
-def test_session_series_fallback_to_order_ledger(tmp_path):
-    ts = datetime(2026, 11, 16, 15, 0, tzinfo=timezone.utc).timestamp()  # 10:00 ET
-    orders = tmp_path / "orders.json"
-    orders.write_text(json.dumps({"intents": {
-        "e1": {"purpose": "ENTRY", "side": "BUY", "filled_qty": 2, "avg_fill_price": 100.0},
-        "x1": {"purpose": "EXIT", "parent_key": "e1", "filled_qty": 2, "avg_fill_price": 105.0,
-               "filled_ts": ts},
-        "e2": {"purpose": "ENTRY", "side": "BUY", "filled_qty": 1, "avg_fill_price": 200.0},
-        "x2": {"purpose": "EXIT", "parent_key": "e2", "filled_qty": 1, "avg_fill_price": 190.0,
-               "filled_ts": ts + 3600},
-    }}))
-    assert vstep.session_pnl_series(runs_root=tmp_path / "none", orders_path=orders) == \
-        [("2026-11-16", 0.0)]  # +10 - 10
+def test_legacy_marks_and_order_fallback_cannot_earn_size(tmp_path):
+    day = tmp_path / "2026-11-16"
+    day.mkdir()
+    (day / "marks.jsonl").write_text(json.dumps({"veto": 500, "label": "LIVE"}) + "\n")
+    (tmp_path / "orders.json").write_text(json.dumps({"intents": {"practice": {"filled_qty": 1}}}))
+    assert vstep.session_pnl_series(tmp_path, account_id="5830147") == []
+
+
+def test_intraday_profit_cannot_step_up_but_verified_loss_steps_down(tmp_path):
+    from veto import calendar
+    day = "2026-11-24"
+    (tmp_path / day).mkdir()
+    now = datetime(2026, 11, 24, 12, tzinfo=calendar.ET)
+    point = _verified_point(day, 30, completed=False, phase="monitor")
+    point["broker_evidence"]["observed_at"] = now.timestamp()
+    path = tmp_path / day / "marks.jsonl"
+    path.write_text(json.dumps(point) + "\n")
+    assert vstep.session_pnl_series(tmp_path, account_id="5830147", now=now) == []
+    point.update(session_pnl=-30, equity=99970)
+    path.write_text(json.dumps(point) + "\n")
+    assert vstep.session_pnl_series(tmp_path, account_id="5830147", now=now) == [(day, -30)]
 
 
 def test_load_policy_rebuilds_step_from_ledger(monkeypatch):

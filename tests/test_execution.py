@@ -61,13 +61,35 @@ def test_key_is_readable_slug_under_100():
     k = ex.make_key("2026-11-17", "monitor", "US.SPY", "1030", "p")
     assert k == "veto:1117-monitor-SPY-1030p" and len(k) <= 100
     r = ex.entry_remark(ex.make_key("2026-11-17", "orb", "NVDA"), "A", 742.1, 0.25)
-    assert r == "veto:1117-orb-NVDA-1|s=A|stp=742.10|r=0.25" and len(r) <= 100
+    assert r == "veto:1117-orb-NVDA-1|s=A|stp=742.1|r=0.25" and len(r) <= 100
     assert ex.parse_remark(r) == {"slug": "veto:1117-orb-NVDA-1", "key": "veto:1117-orb-NVDA-1", "sleeve": "A",
                                   "stop": 742.1, "risk": 0.25, "exit": None}
     assert ex.parse_remark("veto:smoke-06:mkt-sell") is None
     assert ex.parse_remark("manual order") is None
     with pytest.raises(ValueError):
         ex.make_key("2026-11-17", "orb", "NV DA!")
+
+
+@pytest.mark.parametrize("remark", [
+    "veto:1117-orb-NVDA-1|s=A|stp=nan",
+    "veto:1117-orb-NVDA-1|s=A|stp=inf",
+    "veto:1117-orb-NVDA-1|s=A|stp=0",
+    "veto:1117-orb-NVDA-1|s=A|r=nan",
+    "veto:1117-orb-NVDA-1|s=Z|stp=742.1",
+    "veto:1117-orb-NVDA-1|x=bad-reason",
+])
+def test_malformed_canonical_remarks_are_ignored(remark):
+    assert ex.parse_remark(remark) is None
+    assert ex.remark_key(remark) is None
+
+
+@pytest.mark.parametrize("stop", [float("nan"), float("inf"), -1, 0])
+def test_entry_and_exit_remarks_reject_nonpositive_or_nonfinite_stops(stop):
+    key = ex.make_key("2026-11-17", "orb", "NVDA")
+    with pytest.raises(ValueError):
+        ex.entry_remark(key, "A", stop)
+    with pytest.raises(ValueError):
+        ex.exit_remark(key, "soft_stop", stop)
 
 
 def test_same_key_twice_creates_one_intent_one_order(book):
@@ -92,6 +114,22 @@ def test_crash_after_submit_adopts_broker_order(book):
     b.input_order(**book.outbox()[0]["arguments"])     # sent, response lost
     book.ingest_history(b.history_order_list(ACC, 100)["data"]["orders"])
     assert book.outbox() == [] and it["broker_order_id"] and it["status"] == ex.SUBMITTED
+
+
+@pytest.mark.parametrize("response", [{}, None, "timeout"])
+def test_ambiguous_unprepared_submit_stays_uncertain_and_cannot_replay(book, response):
+    b = MockBroker(ACC)
+    it, _ = entry(book)
+    call = book.outbox()[0]
+    sent = b.input_order(**call["arguments"])
+    assert sent["ret_code"] == 0
+    book.record_submit(it["key"], response)
+    assert it["status"] == ex.SUBMITTED and it["submit_uncertain"] is True
+    assert not it["broker_order_id"] and book.outbox() == []
+    _, new = entry(book, key=ex.make_key("2026-11-17", "monitor", "SPY", "2"))
+    assert not new
+    book.ingest_history(b.history_order_list(ACC, 100)["data"]["orders"])
+    assert it["broker_order_id"] == sent["data"]["order_id"] and "submit_uncertain" not in it
 
 
 def test_persisted_ledger_survives_reload(tmp_path):

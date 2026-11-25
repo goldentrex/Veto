@@ -57,8 +57,12 @@ def load_bars(symbols, now, allow_network=True):
     """Closed 5-min bars <= now per code. Synthetic data is refused (missing instead)."""
     out, missing = {}, []
     for code in symbols:
-        df, meta = data.get_candles(f"US.{code}", "5m", "60d", allow_synthetic=False,
-                                    allow_network=allow_network, use_cache=True)
+        try:
+            df, meta = data.get_candles(f"US.{code}", "5m", "60d", allow_synthetic=False,
+                                        allow_network=allow_network, use_cache=True)
+        except RuntimeError:
+            missing.append(code)
+            continue
         df = _et_index(df)
         if meta.get("synthetic") or len(df) == 0:
             missing.append(code)
@@ -112,7 +116,8 @@ def dedupe(rows, bars, now, default_flat=None, code_flat=None):
         code = str(r["symbol"]).removeprefix("US.")
         t = r["t"]
         cur = next((p for p in positions if p["code"] == code and p["side"] == r["side"]
-                    and p["sleeve"] == r.get("sleeve") and (p["exit_ts"] is None or p["exit_ts"] > t)), None)
+                    and p["sleeve"] == r.get("sleeve") and p.get("account_id") == r.get("account_id")
+                    and p.get("label") == r.get("label") and (p["exit_ts"] is None or p["exit_ts"] > t)), None)
         if cur:
             cur["duplicates"] += 1
             cur["verdicts"].append(r.get("verdict"))
@@ -122,7 +127,8 @@ def dedupe(rows, bars, now, default_flat=None, code_flat=None):
         p = {"code": code, "side": r["side"], "sleeve": r.get("sleeve"), "qty": int(r["qty"]),
              "entry": float(r["entry_price"]), "stop": r.get("stop"), "entry_ts": t, "proposal_id": r["proposal_id"],
              "verdicts": [r.get("verdict")], "adjusted_qty": r.get("adjusted_qty"), "duplicates": 0,
-             "phase": r.get("phase"), "rules": r.get("rules"), "label": r.get("label"), "exit_ts": None}
+             "phase": r.get("phase"), "rules": r.get("rules"), "label": r.get("label"),
+             "account_id": r.get("account_id"), "exit_ts": None}
         _exit(p, bars.get(code), now, default_flat, (code_flat or {}).get(code))
         positions.append(p)
     return positions
@@ -185,13 +191,18 @@ def veto_book(book_path, account_id, et_date, bars, now):
     for key, it in its.items():
         if it.get("purpose") != "ENTRY" or str(it.get("account_id")) != str(account_id):
             continue
-        if not it.get("filled_qty") or not it.get("avg_fill_price") or key.split("-")[-1].endswith("p"):
+        meta = it.get("meta") or {}
+        if (not it.get("filled_qty") or not it.get("avg_fill_price") or key.split("-")[-1].endswith("p") or
+                meta.get("setup") == "PROBE" or meta.get("synthetic_data") or meta.get("shadow") or
+                str(meta.get("label") or "LIVE").upper() != "LIVE"):
             continue
         if vcal.to_et(datetime.fromtimestamp(it["created_ts"], timezone.utc)).date().isoformat() != et_date \
                 or it["created_ts"] > now.timestamp():
             continue
+        if it.get("filled_at") and it["filled_at"] > now.timestamp():
+            continue
         exits = [x for x in its.values() if x.get("parent_key") == key and x.get("filled_qty")
-                 and x["created_ts"] <= now.timestamp()]
+                 and (x.get("filled_at") or x["created_ts"]) <= now.timestamp()]
         q, d = int(it["filled_qty"]), 1.0 if it["side"] == "BUY" else -1.0
         closed_q = sum(int(x["filled_qty"]) for x in exits)
         realized = sum(d * int(x["filled_qty"]) * (float(x["avg_fill_price"]) - float(it["avg_fill_price"])) for x in exits)
@@ -205,7 +216,12 @@ def veto_book(book_path, account_id, et_date, bars, now):
                     "entry": float(it["avg_fill_price"]), "entry_ts": it["created_ts"], "stop": it.get("stop_price"),
                     "exit": float(exits[-1]["avg_fill_price"]) if exits else None, "open_qty": open_q, "mark": mark,
                     "status": "CLOSED" if open_q == 0 else "OPEN", "pnl": pnl,
-                    "r": pnl / risk if pnl is not None and risk > 0 else None})
+                    "r": pnl / risk if pnl is not None and risk > 0 else None,
+                    "account_id": str(account_id), "proposal_id": it.get("proposal_id"),
+                    "exit_reason": exits[-1].get("reason") if exits else None,
+                    "filled_at": it.get("filled_at"), "broker_order_id": it.get("broker_order_id"),
+                    "source": "broker_fills" if it.get("broker_order_id") and it.get("filled_at") else "unverified",
+                    "label": "LIVE"})
     return out
 
 
@@ -281,7 +297,9 @@ def agent_veto_rows(et_date, now, account_id):
 
 def report(et_date, now, book_path, account_id, baseline_start, allow_network=True, label=None):
     rowcount = {}
-    rows = [r for r in entry_rows_for_et(et_date, rowcount) if r["t"] <= now.timestamp()]
+    rows = [r for r in entry_rows_for_et(et_date, rowcount) if r["t"] <= now.timestamp()
+            and (r.get("account_id") is None or str(r["account_id"]) == str(account_id))
+            and str(r.get("label") or "LIVE").upper() == str(label or "LIVE").upper()]
     opportunities = agent_veto_rows(et_date, now, account_id) if not label else []
     veto_codes = _veto_codes(book_path, account_id)
     codes = sorted({str(r["symbol"]).removeprefix("US.") for r in rows + opportunities} | veto_codes | {"SPY"})

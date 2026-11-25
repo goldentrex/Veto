@@ -29,7 +29,8 @@ def sources(kind):
     if kind == "gate":
         paths.append(ROOT / "scripts" / "risk_gate.py")
         paths += sorted((ROOT / "scripts" / "veto").glob("*.py"))
-        paths += [ROOT / "scripts" / "preclear.py", ROOT / "scripts" / "qca_api.py", ROOT / "scripts" / "notify.py"]
+        paths += [ROOT / "scripts" / "preclear.py", ROOT / "scripts" / "qca_api.py", ROOT / "scripts" / "notify.py",
+                  ROOT / "scripts" / "broker_bridge.py", ROOT / "config" / "calendar.yaml"]
     elif kind == "judge":
         paths += [ROOT / "scripts" / "fastjudge.py", ROOT / "scripts" / "veto" / "__init__.py",
                   ROOT / "scripts" / "veto" / "ledger.py"]

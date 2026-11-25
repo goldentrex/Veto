@@ -22,6 +22,7 @@ from pathlib import Path
 import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import broker_bridge  # noqa: E402
 import qca_api as api  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -113,6 +114,10 @@ def validate(triple: dict, pin: str) -> str | None:
     for name, key in (("sim_trade_position_list", "positions"), ("sim_trade_history_order_list", "orders")):
         if not isinstance(triple[name]["data"].get(key), list):
             return f"{name}: {key} list"
+    try:
+        broker_bridge.validate_orders(triple["sim_trade_history_order_list"]["data"]["orders"], pin)
+    except ValueError as error:
+        return f"sim_trade_history_order_list: {error}"
     return None
 
 

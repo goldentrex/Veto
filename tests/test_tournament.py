@@ -49,8 +49,8 @@ def test_challenger_comm_maps_roles(tmp_path):
     vt.log(tmp_path, "2026-11-17", "a", "red_team", "c", red("KEEP"))
     vt.log(tmp_path, "2026-11-17", "b", "red_team", "c", red("VETO"))
     comm = vt.challenger_comm(tmp_path, ["2026-11-17"])
-    assert comm["preclear:a"]["red"]["decision"] == "KEEP"
-    assert comm["preclear:b"]["red"]["decision"] == "VETO"
+    assert comm["2026-11-17:preclear:a"]["red"]["decision"] == "KEEP"
+    assert comm["2026-11-17:preclear:b"]["red"]["decision"] == "VETO"
 
 
 def test_paired_red_agreement_and_disagreement_pnl():

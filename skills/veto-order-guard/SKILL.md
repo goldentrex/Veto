@@ -11,12 +11,16 @@ Reducing exits still need fresh broker evidence and a fresh gate under the curre
 Confirm the target US paper account, funds, positions and available order history. Never use defaults.
 Treat sim_trade_order_list Unauthorized as unavailable; use history plus positions, never assume flat.
 Re-read a quote <=60 seconds old and re-run the gate. Missing data means HOLD.
-For entries use risk_gate.py --proposal <file> --account-state <file> --quotes <raw quote file>, not evaluate().
+For entries use risk_gate.py --prepare-order --proposal <file> --account-state <file> --quotes <raw quote file>, not evaluate().
+For reducing exits use --prepare-order with the recovered owned parent_key; no entry quote/reviewer lookup is needed.
 Preserve preclear_id, entry_signal and review_receipts; the CLI verifies the canonical reviewed intent
 against authenticated original platform reviewer events. Missing event access means HOLD; never fall back to supplied JSON.
 ORB quotes must still be beyond the range, inside the fixed limit and before the next 5-min bar closes.
 Changed/missing raw reviewer receipts, repaired evidence or expired signals mean HOLD, never an order.
-Submit at the gate's exact order_price immediately after the final check, never chase or leave a stale entry resting.
+Submit only the emitted broker_call.arguments unchanged once, with its canonical ownership/stop remark.
+The CLI persists the dispatch receipt before returning the call; silence is unresolved, never permission to replay.
+Record the untouched broker response with broker_bridge.py submitted <intent_key> @<response file>, then ingest raw history/positions.
+Never hand-write fill or stop records. Preserve original decisions and notifications; corrections are additive via veto.ledger.correction.
 Map a marketable limit to the broker-supported limit order type; sim supports market and limit only.
 Stage 1 requires explicit human approval of symbol, side, quantity, price and stop before an order.
 Stage 2 submits gate-clean orders without asking; re-gate the exact order under the delegated quantity ceiling.

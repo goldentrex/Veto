@@ -11,7 +11,9 @@ For entry re-gating add `--quotes <untouched fresh quote file>`; never use an im
 Keep preclear_id, entry_signal and review_receipts. The CLI verifies canonical intent bounds and independently
 reads authenticated original reviewer events. Missing event access or changed receipts means HOLD.
 ORB entries require a current quote beyond the range, within the fixed limit and before the next bar closes.
-Use the gate's exact order_price; never chase or submit a stale intent.
+For an executable order add --prepare-order; the CLI rebuilds risk counters from fresh sealed broker evidence
+and persists the exact dispatch receipt. Send only emitted broker_call.arguments unchanged, never handcrafted remarks.
+Unknown dispatch cannot be replayed. Reducing exits need a recovered owned parent_key and no entry reviewer lookup.
 Preserve every R1-R20 value, limit, action and reason in the verdict. Missing evidence means HOLD.
 Interpret exit 0 as deterministic eligibility only. Human approval of the exact order is still
 required in stage 1. Nonzero means no send; do not override or retry with weakened inputs.
