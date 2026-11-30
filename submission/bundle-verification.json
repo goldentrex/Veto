@@ -1,9 +1,9 @@
 {
- "archive_sha256": "56d7c702d15cb9c0cbf206c9ced3135423b4d336338779cc5cea64a4b95a9f71",
+ "archive_sha256": "42233543cd3e2a0ffee96fa90b80854231f372153804d1b9cc42a28fe54b9909",
  "files_verified": 566,
  "runtime_trading_enabled": false,
  "runtime_account_unpinned": true,
- "safe_tests": "........................................................................ [ 54%]\n.............................................................            [100%]\n133 passed in 1.72s",
+ "safe_tests": "........................................................................ [ 54%]\n.............................................................            [100%]\n133 passed in 2.49s",
  "evidence_status": "closed_window_unverified",
  "post_close_broker_verified": false,
  "fills_verified": 4,

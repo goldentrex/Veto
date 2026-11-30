@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-30T06:12:31.051322Z",
+  "generated_at": "2026-11-30T07:07:32.821524Z",
   "site": "VETO Submission",
   "competition_account": "5830147",
   "evidence_state": "closed_window_unverified",
@@ -36,8 +36,8 @@
     },
     {
       "path": "/assets/veto-agent-runnable.zip",
-      "bytes": 8591762,
-      "sha256": "a25219dc551181f302d237be54ba80d05a1ab101d87bffd1d5f5e01078d26b2f"
+      "bytes": 8965025,
+      "sha256": "418e9ae3815cf1e11260594b9093d5b3ee4356e28eb574075cd8ce4727924332"
     },
     {
       "path": "/assets/veto-demo-90s.mp4",
@@ -46,8 +46,8 @@
     },
     {
       "path": "/assets/veto-submission-deck.pptx",
-      "bytes": 2881314,
-      "sha256": "0ace5dbb1419cbf801424deff64f7b35a19e9da94360c5bb3472249c40c84714"
+      "bytes": 3262004,
+      "sha256": "8ca825e2c5363fbda109a96bc4f829c7c848a65bfe0eb2a42e02249db73ca4e1"
     },
     {
       "path": "/assets/veto-submission-writeup.md",
