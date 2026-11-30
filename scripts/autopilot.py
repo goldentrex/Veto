@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Cloud autopilot dispatcher: which VETO phase is due at this ET instant (pure logic).
 
-Runs inside the QCA sandbox on every cron tick of the veto-autopilot schedule
-(reuse_session). Once-daily phases become due at their ET time and stay due until the
-agent marks them done (--done <key>) after a successful run; stops poll every tick
-inside the session window; monitor fires once per :00/:30 slot. Holidays, weekends,
-half-days and the competition window come from config/calendar.yaml. The risk gate
-in cycle.py remains the only order authority; this script never calls a broker.
+Runs inside the QCA sandbox on the entry and safety cron lanes. Once-daily phases
+become due at their ET time and stay due until the agent marks them done (--done
+<key>) after a successful run; the safety lane polls stops every tick and owns
+flatten; the entry lane owns preclear/orb/monitor/swing/postmortem. Holidays,
+weekends, half-days and the competition window come from config/calendar.yaml. The
+risk gate in cycle.py remains the only order authority; this script never calls a broker.
 """
 from __future__ import annotations
 
@@ -48,22 +48,24 @@ def day_slots(d, cal):
             "close": close_min, "half_day": bool(hd)}
 
 
-def due_phases(now_et, cal, done):
-    """Ordered [(key, phase, entry)] due now; stops first, flatten suppresses entries."""
+def due_phases(now_et, cal, done, lane="entries"):
+    """Ordered [(key, phase, entry)] for one independent execution lane."""
+    if lane not in ("entries", "safety"):
+        raise ValueError(f"unknown autopilot lane: {lane}")
     slots = day_slots(now_et.date(), cal)
     if slots is None:
         return []
     now = now_et.hour * 60 + now_et.minute
     done = set(done)
     due = []
-    if slots["stops_start"] <= now < slots["close"]:
-        due.append(("stops", "stops", None))
-    if now >= slots["once"]["flatten"]:
-        # Entry window is over: only the flatten itself (until done) remains.
-        if "flatten" not in done:
+    if lane == "safety":
+        if slots["stops_start"] <= now < slots["close"]:
+            due.append(("stops", "stops", None))
+        if now >= slots["once"]["flatten"] and "flatten" not in done:
             entry = {"flatten_scope": "all"} if slots["half_day"] else None
             due.append(("flatten", "flatten", entry))
-    else:
+        return due
+    if now < slots["once"]["flatten"]:
         orb_expiry = _min((qp.POLICY.get("preclear") or {}).get("expiry_et", "10:15"))
         for key in ("premarket", "preclear", "orb", "swing"):
             if key in ("preclear", "orb") and now >= orb_expiry:
@@ -109,6 +111,8 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description="VETO cloud autopilot phase dispatcher (no broker calls)")
     ap.add_argument("--now", help="ISO timestamp (default: current time); converted to ET")
     ap.add_argument("--src-name", help="released source archive name to embed in phase instructions")
+    ap.add_argument("--lane", choices=("entries", "safety"), default="entries",
+                    help="independent execution lane; safety owns stops and flatten")
     ap.add_argument("--done", help="mark a phase key done for the current ET date after success")
     a = ap.parse_args(argv)
     cal = yaml.safe_load((ROOT / "config" / "calendar.yaml").read_text())
@@ -117,13 +121,13 @@ def main(argv=None):
     if a.done:
         print(json.dumps({"date": d.isoformat(), "done": mark_done(d, a.done)}))
         return 0
-    due = due_phases(now_et, cal, _load_done(d))
+    due = due_phases(now_et, cal, _load_done(d), a.lane)
     if not due:
         reason = "not_a_trading_day" if day_slots(d, cal) is None else "nothing_due"
-        print(json.dumps({"date": d.isoformat(), "now_et": now_et.strftime("%H:%M"),
+        print(json.dumps({"date": d.isoformat(), "now_et": now_et.strftime("%H:%M"), "lane": a.lane,
                           "status": "NO_OP", "reason": reason}))
         return 0
-    print(json.dumps({"date": d.isoformat(), "now_et": now_et.strftime("%H:%M"),
+    print(json.dumps({"date": d.isoformat(), "now_et": now_et.strftime("%H:%M"), "lane": a.lane,
                       "due": [{"key": k, "phase": p, "instructions": instructions(p, e, a.src_name)}
                               for k, p, e in due]}))
     return 0

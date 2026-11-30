@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Inter, JetBrains_Mono, Instrument_Serif } from "next/font/google";
+import { HelpProvider } from "@/components/help";
 import "./globals.css";
 
 const inter = Inter({
@@ -40,7 +41,7 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <body className="font-sans bg-[#F5F6F8] text-[#0F172A] antialiased selection:bg-slate-900 selection:text-white">
-        {children}
+        <HelpProvider>{children}</HelpProvider>
       </body>
     </html>
   );

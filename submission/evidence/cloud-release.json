@@ -1,0 +1,9 @@
+{
+ "observed_at": "2026-11-27T18:01:00.359749+00:00",
+ "template_id": "tmpl_7651aa44c7f2615704129be3",
+ "source_commit": "3231a7f",
+ "source_content_hash": "1d540f22354d7d88de6fd6fcce618cac4edbb426009093034d00fddef7abb55f",
+ "policy_version": "v1.6",
+ "autonomy_stage": "2",
+ "note": "Read-only coordinator metadata; not a full source or schedule verification."
+}

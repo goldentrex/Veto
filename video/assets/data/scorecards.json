@@ -1,0 +1,197 @@
+{
+ "generated_at": "2026-11-17T21:10:00+00:00",
+ "min_n": 10,
+ "dates": [
+  "2026-11-16",
+  "2026-11-17"
+ ],
+ "shadow_positions": 4,
+ "shadow_marked": 4,
+ "shadow_unmarked": 0,
+ "analysts": {
+  "chart_analyst": {
+   "n": 0,
+   "insufficient_data": true,
+   "n_scored": 0,
+   "by_score": {
+    "0": {
+     "n": 0,
+     "n_with_r": 0,
+     "sum_r": null,
+     "mean_r": null,
+     "win_rate": null
+    },
+    "1": {
+     "n": 0,
+     "n_with_r": 0,
+     "sum_r": null,
+     "mean_r": null,
+     "win_rate": null
+    },
+    "2": {
+     "n": 0,
+     "n_with_r": 0,
+     "sum_r": null,
+     "mean_r": null,
+     "win_rate": null
+    },
+    "3": {
+     "n": 0,
+     "n_with_r": 0,
+     "sum_r": null,
+     "mean_r": null,
+     "win_rate": null
+    }
+   },
+   "rank_corr": null,
+   "rank_corr_n": 0,
+   "brier": null,
+   "brier_n": 0
+  },
+  "flow_analyst": {
+   "n": 0,
+   "insufficient_data": true,
+   "n_scored": 0,
+   "by_score": {
+    "0": {
+     "n": 0,
+     "n_with_r": 0,
+     "sum_r": null,
+     "mean_r": null,
+     "win_rate": null
+    },
+    "1": {
+     "n": 0,
+     "n_with_r": 0,
+     "sum_r": null,
+     "mean_r": null,
+     "win_rate": null
+    },
+    "2": {
+     "n": 0,
+     "n_with_r": 0,
+     "sum_r": null,
+     "mean_r": null,
+     "win_rate": null
+    },
+    "3": {
+     "n": 0,
+     "n_with_r": 0,
+     "sum_r": null,
+     "mean_r": null,
+     "win_rate": null
+    }
+   },
+   "rank_corr": null,
+   "rank_corr_n": 0,
+   "brier": null,
+   "brier_n": 0
+  }
+ },
+ "red_team": {
+  "n": 0,
+  "insufficient_data": true,
+  "killed": {
+   "n": 0,
+   "n_with_r": 0,
+   "sum_r": null,
+   "mean_r": null,
+   "pnl": null
+  },
+  "kept": {
+   "n": 0,
+   "n_with_r": 0,
+   "sum_r": null,
+   "mean_r": null,
+   "pnl": null
+  }
+ },
+ "gate": {
+  "by_rule": {
+   "R15": {
+    "live": {
+     "flagged": 4,
+     "shadow_n": 0,
+     "shadow_sum_r": null,
+     "shadow_mean_r": null
+    },
+    "REHEARSAL": {
+     "flagged": 1,
+     "shadow_n": 0,
+     "shadow_sum_r": null,
+     "shadow_mean_r": null
+    }
+   },
+   "R8": {
+    "live": {
+     "flagged": 4,
+     "shadow_n": 3,
+     "shadow_sum_r": 3.091,
+     "shadow_mean_r": 1.03
+    },
+    "REHEARSAL": {
+     "flagged": 2,
+     "shadow_n": 0,
+     "shadow_sum_r": null,
+     "shadow_mean_r": null
+    }
+   },
+   "R1": {
+    "live": {
+     "flagged": 1,
+     "shadow_n": 0,
+     "shadow_sum_r": null,
+     "shadow_mean_r": null
+    },
+    "REPLAY": {
+     "flagged": 5,
+     "shadow_n": 0,
+     "shadow_sum_r": null,
+     "shadow_mean_r": null
+    }
+   },
+   "R2": {
+    "live": {
+     "flagged": 3,
+     "shadow_n": 4,
+     "shadow_sum_r": 2.906,
+     "shadow_mean_r": 0.727
+    }
+   },
+   "R19": {
+    "REPLAY": {
+     "flagged": 1,
+     "shadow_n": 0,
+     "shadow_sum_r": null,
+     "shadow_mean_r": null
+    }
+   }
+  },
+  "backfill_n": {
+   "REPLAY": 6,
+   "REHEARSAL": 3
+  },
+  "note": "REPLAY/rehearsal backfill counts gate flags only; their 1-share/probe fills are in the guard card"
+ },
+ "guard": {
+  "rehearsal": {
+   "n": 1,
+   "insufficient_data": true,
+   "rejects": 0,
+   "mean_slippage_bps": -28.32,
+   "worst_slippage_bps": -28.32,
+   "mean_time_to_fill_s": 83771,
+   "time_to_fill_n": 1
+  },
+  "live": {
+   "n": 2,
+   "insufficient_data": true,
+   "rejects": 0,
+   "mean_slippage_bps": -17.93,
+   "worst_slippage_bps": -12.68,
+   "mean_time_to_fill_s": 41803.7,
+   "time_to_fill_n": 2
+  }
+ },
+ "note": "Realised R from the shadow book (closed-bar exit model); n<10 is insufficient data, not a finding."
+}

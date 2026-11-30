@@ -356,3 +356,13 @@ def test_cloud_phase_quote_symbols_are_deterministic(tmp_path):
     ]
     assert broker_bridge.quote_symbols("orb", {"ret_code": 0, "data": {"positions": []}},
                                        now=datetime(2026, 11, 19, 10, 0, tzinfo=vcal.ET), root=tmp_path) == ["US.SPY"]
+
+
+def test_symbols_command_writes_validated_response(tmp_path, monkeypatch):
+    monkeypatch.setattr(broker_bridge, "ROOT", tmp_path)
+    positions = tmp_path / "positions.json"
+    positions.write_text(json.dumps({"ret_code": 0, "data": {"positions": [{"code": "US.TEAM"}]}}))
+    out = tmp_path / "symbols.json"
+    assert broker_bridge.main(["--orders", str(tmp_path / "orders.json"), "symbols", "flatten",
+                               f"@{positions}", "--out", str(out)]) == 0
+    assert json.loads(out.read_text()) == {"symbols": ["US.TEAM"]}

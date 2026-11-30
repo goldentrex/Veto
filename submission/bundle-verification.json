@@ -1,0 +1,16 @@
+{
+ "archive_sha256": "56d7c702d15cb9c0cbf206c9ced3135423b4d336338779cc5cea64a4b95a9f71",
+ "files_verified": 566,
+ "runtime_trading_enabled": false,
+ "runtime_account_unpinned": true,
+ "safe_tests": "........................................................................ [ 54%]\n.............................................................            [100%]\n133 passed in 1.72s",
+ "evidence_status": "closed_window_unverified",
+ "post_close_broker_verified": false,
+ "fills_verified": 4,
+ "distinct_tickers_verified": [
+  "BMY",
+  "TEAM"
+ ],
+ "three_ticker_requirement": "not_met",
+ "cloud_or_broker_calls": false
+}

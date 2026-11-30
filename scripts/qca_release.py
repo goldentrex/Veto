@@ -10,7 +10,7 @@ sha256), not by the git commit: a commit touching only docs/reports/payloads/ids
 make the cloud stale. The commit rides along as informational metadata only.
 
 Never sets cron unless the user explicitly passes --activate-stage2 with a stage-2 policy;
-even then ONLY the veto-autopilot schedule goes cron (every other schedule stays manual).
+even then only the disjoint veto-autopilot and veto-safety lanes go cron (phase schedules stay manual).
 Trading stays disabled unless the user explicitly passes --activate-stage1/--activate-stage2.
 QODER_PAT is read from .env.local by qca_api and never printed.
 """
@@ -65,6 +65,28 @@ def relay_env() -> dict:
     if len(vals) == 1:
         raise SystemExit("incomplete Telegram relay config in .env.local; set both URL and KEY or neither")
     return vals if all(vals.values()) else {}
+
+
+def live_model_preflight(templates: dict) -> list:
+    """Fail before any release write when a configured model is missing or disabled live."""
+    st, payload = api.call("GET", "/api/v1/forward/models")
+    if st >= 300:
+        return [f"model catalog read failed: HTTP {st}"]
+    rows = payload.get("data") if isinstance(payload, dict) else None
+    if not isinstance(rows, list) or payload.get("has_more"):
+        return ["model catalog response is incomplete"]
+    models = {m.get("id"): m for m in rows if isinstance(m, dict)}
+    errors = []
+    for name, template in templates.items():
+        model = template["model"]
+        row = models.get(model["id"])
+        if row is None:
+            errors.append(f"{name}: model {model['id']} is absent from the live catalog")
+        elif row.get("is_enabled") is not True:
+            errors.append(f"{name}: model {model['id']} is disabled live")
+        elif model.get("effort") and model["effort"] not in (row.get("efforts") or []):
+            errors.append(f"{name}: effort {model['effort']} is unsupported by {model['id']}")
+    return errors
 
 
 def assert_safe(body: dict, where: str, allow_stage1=False, allow_cron=False):
@@ -192,23 +214,24 @@ def build_plan(ids: dict, commit: str, templates: dict, sch: dict, manifest: dic
             ops.append({"kind": "schedule_create", "name": key, "method": "POST",
                         "path": "/api/v1/forward/schedules", "id": None, "body": create})
     if allow_stage2:
-        # The ONLY cron this script may set: the autopilot tick. Every other schedule stays
-        # manual forever (the autopilot dispatcher replaces them; double-firing is forbidden).
-        go_live = json.loads(json.dumps(sch["autopilot"]["go_live"]))
-        assert_safe(go_live, "schedule autopilot go-live", allow_trading, allow_cron=True)
-        sid = ids.get("schedules", {}).get("autopilot")
-        base = json.loads(json.dumps(sch["autopilot"]["create"]))
-        for ev in base["initial_events"]:
-            ev["content"] = ev["content"].replace(qp.SRC["name"], src_name(chash))
-        # The server ignores trigger-only merge patches; the cron must ride a full-body update.
-        body = {"template_id": base["template_id"], "initial_events": base["initial_events"],
-                "execution": base["execution"], "metadata": base["metadata"],
-                "trigger_policy": go_live["trigger_policy"]} if sid else base
-        if not sid:
-            body["trigger_policy"] = go_live["trigger_policy"]
-        ops.append({"kind": "schedule_cron", "name": "autopilot", "method": "POST",
-                    "path": f"/api/v1/forward/schedules/{sid}" if sid else "/api/v1/forward/schedules",
-                    "id": sid, "body": body})
+        # Only the two disjoint dispatcher lanes may be cron. Every phase schedule stays
+        # manual forever; activating one would double-fire work already owned by a lane.
+        for key in ("autopilot", "safety"):
+            go_live = json.loads(json.dumps(sch[key]["go_live"]))
+            assert_safe(go_live, f"schedule {key} go-live", allow_trading, allow_cron=True)
+            sid = ids.get("schedules", {}).get(key)
+            base = json.loads(json.dumps(sch[key]["create"]))
+            for ev in base["initial_events"]:
+                ev["content"] = ev["content"].replace(qp.SRC["name"], src_name(chash))
+            # The server ignores trigger-only merge patches; the cron must ride a full-body update.
+            body = {"template_id": base["template_id"], "initial_events": base["initial_events"],
+                    "execution": base["execution"], "metadata": base["metadata"],
+                    "trigger_policy": go_live["trigger_policy"]} if sid else base
+            if not sid:
+                body["trigger_policy"] = go_live["trigger_policy"]
+            ops.append({"kind": "schedule_cron", "name": key, "method": "POST",
+                        "path": f"/api/v1/forward/schedules/{sid}" if sid else "/api/v1/forward/schedules",
+                        "id": sid, "body": body})
     return ops
 
 
@@ -287,7 +310,7 @@ def compare(cloud: dict, ids: dict, commit: str, templates: dict, sch: dict, cha
         if not got:
             missing.append(f"schedule {key}")
             continue
-        want_tp = s["go_live"]["trigger_policy"] if key == "autopilot" and stage2 else {"type": "manual"}
+        want_tp = s["go_live"]["trigger_policy"] if key in ("autopilot", "safety") and stage2 else {"type": "manual"}
         got_tp = got.get("trigger_policy") or {}
         # The server adds read-only fields (last_run_at, upcoming_runs_at); compare intent only.
         same_tp = all(got_tp.get(k) == v for k, v in want_tp.items()) and got_tp.get("type") == want_tp["type"]
@@ -319,33 +342,31 @@ def _idem(prefix: str, body: dict) -> str:
     return f"{prefix}-{digest}"
 
 
-def _reset_autopilot_session(ids: dict, log: list) -> dict | None:
-    """reuse_session pins the live session to the schedule's initial_events version; a release
-    that changes the tick prompt makes every later run fail with a CAS 400 until the session is
-    archived (2026-11-18 incident: 43 dead ticks, the 15:30 swing never ran). Archive it so the
-    next cron run creates a fresh session on the released prompt."""
-    sid = ids.get("schedules", {}).get("autopilot")
+def _reset_schedule_session(key: str, ids: dict, log: list) -> dict | None:
+    """Archive a dispatcher lane's reused session after its prompt changes, preventing CAS 400s."""
+    sid = ids.get("schedules", {}).get(key)
     if not sid:
         return None
+    op = f"{key}_session_reset"
     st, r = api.call("GET", f"/api/v1/forward/schedule_runs?schedule_id={sid}"
                             f"&identity_id={ids['identity_id']}&order=desc&limit=1")
     if st >= 300:
-        return {"op": "autopilot_session_reset", "http": st, "response": r}
+        return {"op": op, "http": st, "response": r}
     runs = r.get("data") or []
     sess = runs[0].get("session_id") if runs else None
     if not sess:
-        log.append({"op": "autopilot_session_reset", "skipped": "no prior run session"})
+        log.append({"op": op, "skipped": "no prior run session"})
         return None
     st, s = api.call("GET", f"/api/v1/forward/sessions/{sess}")
     if st >= 300:
-        return {"op": "autopilot_session_reset", "http": st, "response": s}
+        return {"op": op, "http": st, "response": s}
     if s.get("archived_at") or s.get("status") == "terminated":
-        log.append({"op": "autopilot_session_reset", "skipped": "already archived", "session_id": sess})
+        log.append({"op": op, "skipped": "already archived", "session_id": sess})
         return None
     st, r = api.call("POST", f"/api/v1/forward/sessions/{sess}/archive")
-    log.append({"op": "autopilot_session_reset", "http": st, "session_id": sess})
+    log.append({"op": op, "http": st, "session_id": sess})
     if st >= 300:
-        return {"op": "autopilot_session_reset", "http": st, "response": r}
+        return {"op": op, "http": st, "response": r}
     return None
 
 
@@ -404,9 +425,10 @@ def _apply_ops(ops: list, ids: dict, commit: str, chash: str, allow_stage1=False
                             "error": "server reports non-manual trigger"}
                 ids.setdefault("schedules", {})[op["name"]] = r["id"]
         elif op["kind"] == "schedule_cron":
-            sid = op["id"] or ids.get("schedules", {}).get("autopilot")
+            sid = op["id"] or ids.get("schedules", {}).get(op["name"])
             if not sid:
-                return {"stopped_at": op, "log": log, "response": {"error": "autopilot schedule has no id yet"}}
+                return {"stopped_at": op, "log": log,
+                        "response": {"error": f"{op['name']} schedule has no id yet"}}
             assert_safe(op["body"], op["name"], allow_trading, allow_cron=True)
             st, r = api.call("POST", f"/api/v1/forward/schedules/{sid}", body=op["body"],
                              idem=_idem(f"veto-rel-sched-cron-{op['name']}", op["body"]))
@@ -415,13 +437,15 @@ def _apply_ops(ops: list, ids: dict, commit: str, chash: str, allow_stage1=False
                 return {"stopped_at": op, "log": log, "response": r}
             if (r.get("trigger_policy") or {}).get("type") != "cron":
                 return {"stopped_at": op, "log": log, "response": r,
-                        "error": "server did not activate the autopilot cron trigger"}
-    if allow_stage2 and any(o["name"] == "autopilot" and o["kind"] in ("schedule_update", "schedule_cron")
-                            for o in ops):
-        err = _reset_autopilot_session(ids, log)
-        if err:
-            return {"stopped_at": {"kind": "autopilot_session_reset", "name": "autopilot"},
-                    "log": log, "response": err}
+                        "error": f"server did not activate the {op['name']} cron trigger"}
+    if allow_stage2:
+        for key in ("autopilot", "safety"):
+            if not any(o["name"] == key and o["kind"] in ("schedule_update", "schedule_cron") for o in ops):
+                continue
+            err = _reset_schedule_session(key, ids, log)
+            if err:
+                return {"stopped_at": {"kind": f"{key}_session_reset", "name": key},
+                        "log": log, "response": err}
     ids["source_file"] = {"id": src_id, "name": src_name(chash), "commit": commit, "content_hash": chash}
     ids["deployed_source_file"] = {"id": src_id, "commit": commit, "content_hash": chash,
                                    "policy_version": qp.POLICY.get("version")}
@@ -430,11 +454,11 @@ def _apply_ops(ops: list, ids: dict, commit: str, chash: str, allow_stage1=False
     for nm, v in skill_ids.items():
         if v["id"]:
             ids["skills"][nm] = v["id"]
-    status_note = ("stage 2 active: autopilot cron live, gate-clean orders auto-submit" if allow_stage2 else
-                   "stage 1 active" if allow_stage1 else "trading disabled")
+    status_note = ("stage 2 active: independent entry and safety crons live, gate-clean orders auto-submit"
+                   if allow_stage2 else "stage 1 active" if allow_stage1 else "trading disabled")
     ids["note"] = (f"Released content {chash[:16]} (commit {commit}, informational) via "
                    f"scripts/qca_release.py --apply on {datetime.now(timezone.utc).date()}; "
-                   f"{'only the autopilot schedule is cron; all others manual' if allow_stage2 else 'all schedules manual'}; "
+                   f"{'only autopilot and safety schedules are cron; all phase schedules manual' if allow_stage2 else 'all schedules manual'}; "
                    f"{status_note}.")
     IDS_PATH.write_text(json.dumps(ids, indent=1) + "\n")
     return {"log": log, "source_file_id": src_id, "skill_ids": skill_ids}
@@ -460,7 +484,7 @@ def _test_runs(ids: dict, sch: dict, cap: float, chash: str, stage2=False) -> li
         # Live trading, no human in the loop: no live phase test runs and no synthetic
         # fan-out probe near an always_allow guard. Only the order-free lesson check.
         print(json.dumps({"note": "stage 2: skipping live schedule test runs and the fan-out probe; "
-                          "the autopilot cron is the live path"}), flush=True)
+                          "the independent entry and safety crons are the live paths"}), flush=True)
         records.append(_lesson_check(ids, head_commit(), cap, chash))
         return records
     for key, s in sch.items():
@@ -505,7 +529,7 @@ def _append_doc(records: list, commit: str, applied: dict, chash: str):
                      f"{r.get('total_credits')} | {r.get('denied_confirmations', 0)} |")
     stage2 = bool(qp.POLICY.get("trading_enabled")) and int(qp.POLICY.get("autonomy_stage", 1)) == 2
     lines += ["", f"- Cumulative measured test credits: {qs.spent():.2f}. "
-              f"{'Only the autopilot schedule is cron (stage 2); all others manual' if stage2 else 'All schedules manual'}; "
+              f"{'Only autopilot and safety schedules are cron (stage 2); phase schedules manual' if stage2 else 'All schedules manual'}; "
               f"trading_enabled {str(bool(qp.POLICY.get('trading_enabled'))).lower()}; release-test "
               "always_ask confirmations denied."]
     for r in records:
@@ -530,7 +554,7 @@ def main(argv=None):
                      help="USER ONLY: release trading_enabled=true with autonomy_stage=1; schedules stay manual")
     act.add_argument("--activate-stage2", action="store_true",
                      help="USER ONLY: release trading_enabled=true with autonomy_stage=2; "
-                          "Guard orders always_allow and the veto-autopilot schedule goes cron (24/7 cloud)")
+                          "Guard orders always_allow and independent veto-autopilot/veto-safety crons go live")
     a = ap.parse_args(argv)
     ids = json.loads(IDS_PATH.read_text())
     commit = head_commit()
@@ -567,7 +591,7 @@ def main(argv=None):
             "apply_command": "python3.11 scripts/qca_release.py --apply" +
                              (" --activate-stage1" if a.activate_stage1 else "") +
                              (" --activate-stage2" if a.activate_stage2 else ""),
-            "never": (["cron on any schedule except veto-autopilot", "interval schedules", "implicit activation"]
+            "never": (["cron on any schedule except veto-autopilot/veto-safety", "interval schedules", "implicit activation"]
                       if a.activate_stage2 else ["cron", "interval schedules", "implicit activation"])}, indent=1))
         return 0
 
@@ -577,6 +601,9 @@ def main(argv=None):
         raise SystemExit("released paths have uncommitted changes; commit them before --apply:\n" + dirty)
     if (a.activate_stage1 or a.activate_stage2) and not api.reviewer_env():
         raise SystemExit("restricted reviewer-event reader must be configured before live release")
+    model_errors = live_model_preflight(templates)
+    if model_errors:
+        raise SystemExit("live model preflight failed: " + "; ".join(model_errors))
     applied = _apply_ops(ops, ids, commit, chash, allow_stage1=a.activate_stage1, allow_stage2=a.activate_stage2)
     if applied.get("stopped_at"):
         print(json.dumps(api.redact({"mode": "APPLY", "result": "BLOCKED", **applied}), indent=1))

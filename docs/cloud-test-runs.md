@@ -303,3 +303,21 @@ Projection from measured analogues only (runs/cloud/ledger.jsonl):
 
 - Cumulative measured test credits: 156.71. Only the autopilot schedule is cron (stage 2); all others manual; trading_enabled true; release-test always_ask confirmations denied.
 - Lesson visibility: PASS (sandbox sha256 vs released state/lessons.md, content 6f4e80507e281046).
+
+## Release 992e6d9e34db1a29 (commit 1b186f2, informational; scripts/qca_release.py --apply, 2026-11-19T04:26:17+00:00)
+
+| label | status | duration | credits | denied asks |
+|---|---|---|---|---|
+| release-lesson-visibility | idle | 17.6 s | 0.21 | 0 |
+
+- Cumulative measured test credits: 157.92. Only the autopilot schedule is cron (stage 2); all others manual; trading_enabled true; release-test always_ask confirmations denied.
+- Lesson visibility: PASS (sandbox sha256 vs released state/lessons.md, content 992e6d9e34db1a29).
+
+## Release 2144f2a3194b5999 (commit 9f61a6f, informational; scripts/qca_release.py --apply, 2026-11-19T07:13:08+00:00)
+
+| label | status | duration | credits | denied asks |
+|---|---|---|---|---|
+| release-lesson-visibility | idle | 17.2 s | 0.98 | 0 |
+
+- Cumulative measured test credits: 159.20. Only the autopilot schedule is cron (stage 2); all others manual; trading_enabled true; release-test always_ask confirmations denied.
+- Lesson visibility: PASS (sandbox sha256 vs released state/lessons.md, content 2144f2a3194b5999).

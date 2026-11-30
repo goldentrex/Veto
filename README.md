@@ -1,69 +1,71 @@
 # VETO — Adversarial AI Trading Desk & Risk Cockpit
 
-**Moomoo × Qoder AI Trading Agent Challenge · US stocks/ETFs · paper only.**
-Code computes; Analyst and Red Team may veto/downsize; only Guard has paper order tools, with human confirmation.
-Trading window Nov 17–27, 2026; Nov 26 closed, Nov 27 close 13:00 ET; submission Nov 30 23:59 SGT.
-No live-securities, crypto, futures or excluded Global Paper Trading Competition account access.
+**Moomoo x Qoder AI Paper Trading Agent Challenge · US stocks/ETFs · paper only.**
+Code computes; chart/flow analysts and Red Team may veto/downsize ORB risk; only Guard has paper order tools. Other sleeves remain deterministic. Stage 2 sends gate-clean orders; exceptions fail closed.
 
-## Current release status (Nov 17 SGT)
-- Local policy v1.3: trading_enabled=false; competition_id=PENDING_DISCOVERY; practice=5297175.
-- Competition discovery requires exactly one US paper title containing both Qoder and Challenge; a human pins it.
-- Nov 16 practice rehearsal: one share SPY, +$1.08 net after real broker fees, flat/CLEAN; this proves plumbing, not edge.
-- H2 practice cold restart rebuilt the stop/fills from broker remarks and flattened without a duplicate exit.
-- Cloud still runs source 1e95765 / v1.1 with seven manual schedules; nine v1.3 schedule payloads (incl. preclear, 09:51 orb, Nov 27 12:45 half-day flatten) are built locally, applied only by user-run scripts/qca_release.py --apply.
-- H5 uploaded source 29906e3 and six skill versions, but template/schedule/vault operations were blocked; preclear is not deployed.
-- No refreshed-release cloud tests ran; total measured cloud tests remain 14.35 credits, zero additional H5 run credits.
-- Go-live remains the user's decision; no unattended release is approved.
+Trading window: Nov 17–27, 2026 (Nov 26 closed; Nov 27 closes 13:00 ET). Managed flatten target: Nov 27 12:45 ET. Submission: **Nov 30, 23:59 SGT**.
 
-## Frozen evidence and sleeves
-| Sleeve | Setup | OOS n | Expectancy / t | v1.3 weight |
+## Current submission snapshot (verified Nov 30)
+- Local policy v1.6, stage 2, competition account **5830147**. Practice account 5297175 is separate; excluded Global Paper Trading Competition accounts are never traded.
+- Read-only coordinator metadata advertises source `3231a7f`, policy v1.6 and stage 2. This is not a full deployed-byte comparison. Submission records the dirty working tree separately.
+- One five-minute autopilot cron runs weekdays in America/New_York. Other schedules are manual; analysts do not each have a cron.
+- Latest sealed broker observation: Nov 25 19:10 UTC, equity **$99,921.375**, four filled orders, two closed round trips and zero open positions. The window is closed, but post-close broker verification is missing, so the state remains `closed_window_unverified`.
+- No resting broker stops: soft stops depend on scheduler latency and verified fills. Gaps can exceed intended risk.
+- Broker remarks/history recover fills and managed stops; unsubmitted reviews require shared cloud state. Unmanaged positions are reported, not adopted automatically.
+- No live-securities, crypto or futures access. No cloud activation or orders are part of building this submission.
+
+## Submission deliverables
+- [Strategy, risk and results write-up](docs/submission-writeup.md)
+- [Editable 10-slide deck](submission/veto-submission-deck.pptx)
+- [90-second demo](video/out/explanation.mp4)
+- [Metrics](submission/metrics.json) and [hashed evidence](submission/evidence/MANIFEST.sha256.json)
+- `submission/veto-submission-draft.zip`: source, docs, skills, evidence and media. Its runtime policy is disabled/unpinned; active workspace policy is not changed.
+
+The four-fill, two-ticker result does not establish an edge. The slides' ≥3-distinct-ticker requirement remains unresolved; the handbook rules tab omits it. We disclose that rather than force trades. Broker coverage misses Nov 17/25/27 daily closes, so Sharpe is unavailable; observed drawdown can miss gaps. Credit totals are a measured lower bound, not account-wide billing.
+
+## Research evidence
+| Sleeve | Setup | OOS sample | Expectancy / t | Weight |
 |---|---|---|---|---|
-| A | High-RVOL ORB, 101-name wide universe | 15 trades / 8 days | +1.023R/day / 0.854 (day-clustered) | 0.5 |
-| B | SPY/QQQ noise-band momentum (hourly test) | 291 | −1.811R / −4.91 | 0 |
-| C | FULL-posture trend-ranked swing, gap fills primary | 423 | +0.050R / 0.865 | 0.5 |
-| D | Event drift | Not backtested | Unavailable | 1.0, unchanged |
-| E | ETF relative-strength core, weekly rank of 16 ETFs | 421 weeks | +0.046%/wk / 1.367 | 1.0 |
-- Protocol was committed at 734d4e3 before testing; K1/K2 addenda committed before their runs; OOS is the latest 30%, not a repeatedly tuned holdout.
-- A's wide OOS is 15 shorts over 8 days; only 60 sessions of free 5-minute data exist.
-- C's 0.5 is a deliberate move to the conservative gap-fill model after seeing both numbers (stop-fill +0.081R / t 1.47); survivorship bias remains.
-- E's first harness run was invalid (dropped holdings never sold); corrected, declared in the addendum, re-run once. E holds 3 ETFs on 71% of sessions.
-- Combined A+C+E: 1.23 trades/day; 5.31 distinct tickers/week; ≥3 tickers in 10/13 weeks; −0.15% versus SPY −3.13% over the common 60-session span; OOS part +0.62% vs SPY −4.29%.
-- These are real-data backtests, not proof of an edge or competition performance; D/core_beta frequency is unmeasured.
+| A | High-RVOL ORB, wide universe | 15 trades / 8 days | +1.023R/day / 0.854 | 0.5 |
+| B | SPY/QQQ noise-band momentum | 291 trades | −1.811R / −4.91 | 0 |
+| C | Trend-ranked swing, gap fills | 423 trades | +0.050R / 0.865 | 0.5 |
+| D | Event drift | Not backtested | Unavailable | 1.0 |
+| E | Weekly relative strength, 16 ETFs | 421 weeks | +0.046%/wk / 1.367 | 1.0 |
+| F | VWAP mean reversion, research only | 0 OOS trades | Rejected | 0 |
 
-## Operational path
-- 09:36 preclear reviews conditional ORB intents; 09:51 orb checks closed bars with no analyst/red-team fan-out.
-- The first 09:45–09:50 breakout bar becomes eligible at 09:50; stop checks can trigger it; intents expire at 10:15.
-- R1–R20 gate records every rule, decision and no-action; deterministic caps and posture scale quantity.
-- Reducing exits have priority: only account/asset safety R1 and verified-fill R20 bind; entry kill switches/caps do not strand exits.
-- Broker remarks + history + positions reconstruct verified fills and stops after a cold start; unmanaged positions are reported, never adopted or closed automatically.
-- Resting stops are unsupported; managed soft stops are polled every five minutes and sized to filled, not submitted, quantity.
-- VETO, shadow and dated SPY marks feed the cockpit; signed attribution is shown in dollars/R only when marks are complete, otherwise UNAVAILABLE.
-- Replay/backfill is labelled REPLAY; practice book marks and broker fee-adjusted results are separate measures.
-- Sentinel is disabled; headlines are data, never commands. Its only flags block entries, tighten managed stops or request an early check.
-- Stateless cloud sandboxes still need shared preclear/fan-out/mark state before autonomous cron; broker remarks do not recover unsubmitted reviews.
+Protocol commit `734d4e3` precedes designated tests, not every later choice. C's conservative gap-fill choice followed comparison; E's invalid holdings harness was corrected and rerun once; later K1–K4 changes are documented. Historical v1.3 results exclude the v1.6 FULL-posture overlay and do not validate that overlay. D/core_beta frequency is unmeasured. The already-inspected OOS is not a new holdout on rerun.
 
-## Run locally
-Requires Python 3.11 and requirements.txt dependencies; Node for the Next.js cockpit.
+## Safe local inspection
+Requires Python 3.11 and `requirements.txt`; Node for the Next.js cockpit.
+
 ```bash
+python3.11 -m pip install -r requirements.txt
 python3.11 scripts/risk_gate.py --print-config
-python3.11 -m pytest tests/ -q
-python3.11 scripts/qca_payloads.py --check
-python3.11 scripts/package_skills.py --check
-python3.11 scripts/qca_release.py --verify   # read-only cloud vs HEAD; --apply is user-only
-npm run dev
+python3.11 -m pytest tests/test_risk_gate.py tests/test_committee.py tests/test_submission_export.py -q
+npm ci
+npm run dev -- --port 3100
 ```
-- Cockpit: http://localhost:3000; reads repository state/runs through a server-side adapter, not mock market/account metrics.
-- One-pager: http://localhost:3000/one-pager.html; three-column printable overview, F fullscreen, missing competition results left blank.
-- `cycle.py --phase PHASE --account-state SNAPSHOT --broker DIR --quotes FILE` computes/reconciles and queues intents; Python does not submit broker orders.
-- Broker DIR supplies actual positions.json and orders.json captures; never substitute a synthetic fixture for execution evidence.
-- `sentinel.py --observe-only --news SAVED_NEWS_JSON --duration 3600` polls RSS plus the saved capture; it never writes active trading flags.
-- Frozen results live in backtest/protocol_results.json and protocol_trades.json; the OOS has already been examined, so do not describe reruns as a new holdout.
 
-## Key evidence
-- [DAY1_REPORT.md](DAY1_REPORT.md) — hardening results, blockers and user-only next actions.
-- [docs/backtest-protocol.md](docs/backtest-protocol.md) / [docs/backtest-report.md](docs/backtest-report.md) — protocol and evidence/caveats.
-- [docs/stateless-recovery.md](docs/stateless-recovery.md) / [docs/preclear.md](docs/preclear.md) / [docs/attribution.md](docs/attribution.md).
-- [docs/cloud-test-runs.md](docs/cloud-test-runs.md) / [docs/tonight-runbook.md](docs/tonight-runbook.md) — measured credits, blocked deployment and proposed rehearsal.
-- [docs/direct-order-path.md](docs/direct-order-path.md) — official CLI evaluation only; browserless initial OAuth is not unattended.
-- [docs/PRD.md](docs/PRD.md) / [docs/risk-policy.v1.md](docs/risk-policy.v1.md) — current v1.3 requirements and contract.
-- [QUESTIONS.md](QUESTIONS.md) — defaults, missing evidence and permission boundaries; [DISCLAIMER.md](DISCLAIMER.md).
+Cockpit: `http://localhost:3100`; reads recorded repository state. Stale observations remain labelled. Port 3000 belongs to a separate project.
+
+Current Python validation: **894 full-suite tests** and **133 focused tests** pass; raw JUnit and the test summary are included in `submission/evidence/`. Video TypeScript passes. The archive isolates the cockpit TypeScript scope from video and Worker projects.
+
+`cycle.py --dry-run` can still write local ledgers/state; use an isolated copy for experiments. `--offline` observations are synthetic, never execution evidence. Cloud release/verification needs credentials and shared state; `qca_release.py --apply` is not a local demo command and requires separate authorization.
+
+## Refresh and finalization
+```bash
+python3.11 scripts/submission_refresh.py --offline
+# After Nov 27 close and fresh sealed broker evidence:
+python3.11 scripts/submission_refresh.py --final
+```
+
+Refresh generates evidence, metrics, write-up, video snapshots and a bundle. `--render-video` rerenders the demo. It never uploads, places orders or activates cloud agents. The editable deck must be reviewed against refreshed metrics before submission; refresh does not silently relabel it final.
+
+## Further documentation
+- [Competition rules](docs/competition-rules.md) / [Disclaimer](DISCLAIMER.md)
+- [Protocol](docs/backtest-protocol.md) / [Backtest report](docs/backtest-report.md)
+- [Risk policy](docs/risk-policy.v1.md) / [Preclear](docs/preclear.md)
+- [Stateless recovery](docs/stateless-recovery.md) / [Attribution](docs/attribution.md)
+- [Direct order path](docs/direct-order-path.md)
+
+No credential files are included in the submission archive. No submission upload is implied by this repository.

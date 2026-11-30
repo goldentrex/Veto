@@ -1,6 +1,6 @@
 # DISCLAIMER
 
-**VETO is a paper-trading research project built for the Moomoo × Qoder AI Trading Agent
+**VETO is a paper-trading research project built for the Moomoo x Qoder AI Paper Trading Agent
 Challenge (Nov 2026). It is NOT financial advice, NOT a live trading system, and NOT a
 solicitation to buy or sell any security.**
 

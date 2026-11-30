@@ -1,0 +1,71 @@
+{
+ "account_id": "5830147",
+ "account_title": "Moomoo x Qoder AI Paper Trading Agent Challenge",
+ "market": "US",
+ "read_only": true,
+ "total_equity": 100000,
+ "cash": 100000,
+ "market_value": 0,
+ "positions": [],
+ "distinct_tickers_today": [],
+ "orders_today": 0,
+ "daily_pnl_pct": 0,
+ "peak_equity": 100000,
+ "current_drawdown_pct": 0,
+ "losing_streak": 0,
+ "winners_since_streak": 0,
+ "stopped_out_today": [],
+ "source": "mcp sim_trade_cash_info + sim_trade_position_list + sim_trade_history_order_list via cloud Jev proxy (session competition-snapshot-1119)",
+ "fetched_at": "2026-11-19T04:27:03Z",
+ "_note": "Historical seed, not execution evidence. Refresh funds, positions and complete history through a new sealed broker capture. Recovery receipts preserve audited legacy order ownership and stops; they never assert current holdings or authorize a new entry.",
+ "equity_observations": [
+  {
+   "account_id": "5830147",
+   "ts": 1795530331,
+   "equity": 100000,
+   "source": "paper_api"
+  }
+ ],
+ "recovery_receipts": [
+  {
+   "account_id": "5830147",
+   "order_id": "3397384",
+   "symbol": "TEAM",
+   "side": 1,
+   "qty": "10",
+   "text": "P0001 1124-orb-TEAM R1-R20 ok",
+   "create_time": "1795533217000000",
+   "key": "veto:1124-orb-TEAM-1",
+   "sleeve": "A",
+   "stop_price": 140.22,
+   "proposal_id": "preclear:1124-orb-TEAM",
+   "source_event_id": "evt_00wh2p0789dds1zqhc3k"
+  },
+  {
+   "account_id": "5830147",
+   "order_id": "3397386",
+   "symbol": "BMY",
+   "side": 1,
+   "qty": "29",
+   "text": "P0002 1124-orb-BMY R1-R20 ok",
+   "create_time": "1795533252000000",
+   "key": "veto:1124-orb-BMY-1",
+   "sleeve": "A",
+   "stop_price": 60.7,
+   "proposal_id": "preclear:1124-orb-BMY",
+   "source_event_id": "evt_00wh2p0789dds1zqhc3k"
+  },
+  {
+   "account_id": "5830147",
+   "order_id": "3397446",
+   "symbol": "BMY",
+   "side": 2,
+   "qty": "29",
+   "text": "P0001 soft_stop_triggered R8-advisory gate-exit0",
+   "create_time": "1795534068000000",
+   "key": "veto:1124-orb-BMY-1",
+   "exit_reason": "soft_stop_triggered",
+   "source_event_id": "evt_00wh3vcjj32tcnrefey9"
+  }
+ ]
+}

@@ -121,14 +121,26 @@ def sweep(state: dict) -> dict:
                f"&schedule_id={ids['schedules']['autopilot']}&limit=20&order=desc")
     if st == 200:
         state["api_fail_streak"] = 0
-        for r in body.get("data", []):
+        runs = body.get("data", [])
+        if runs and runs[0].get("status") == "completed":
+            state["last_tick_failure"] = None
+        elif runs and runs[0].get("status") in ("failed", "skipped"):
+            latest = runs[0]
+            if seen_runs.get(latest.get("id")) == latest.get("status"):
+                detail = latest.get("error") or latest.get("skip_reason") or "no reason given"
+                state["last_tick_failure"] = json.dumps(
+                    {"status": latest.get("status"), "detail": detail}, sort_keys=True, default=str)
+        for r in runs:
             rid, status = r.get("id"), r.get("status")
             prev = seen_runs.get(rid)
             if not baseline and status in ("failed", "skipped") and prev != status:
                 detail = r.get("error") or r.get("skip_reason") or "no reason given"
-                if not alert(state, "TICK_" + status.upper(),
-                             f"autopilot run {rid} {status} at {r.get('started_at')}: {detail}"):
-                    continue
+                signature = json.dumps({"status": status, "detail": detail}, sort_keys=True, default=str)
+                if signature != state.get("last_tick_failure"):
+                    if not alert(state, "TICK_" + status.upper(),
+                                 f"autopilot run {rid} {status} at {r.get('started_at')}: {detail}"):
+                        continue
+                    state["last_tick_failure"] = signature
             seen_runs[rid] = status
         state["seen_runs"] = dict(list(seen_runs.items())[-MAX_SEEN_RUNS:])
     else:

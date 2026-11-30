@@ -99,14 +99,14 @@ def test_no_secrets_only_placeholders(built):
 def test_schedules_created_manual_then_cron(built):
     sch = built[1]
     assert set(sch) == {"premarket", "preclear", "orb", "monitor", "swing", "flatten",
-                        "flatten-halfday", "postmortem", "stops", "autopilot"}
+                        "flatten-halfday", "postmortem", "stops", "autopilot", "safety"}
     for key, s in sch.items():
         c = s["create"]
         assert c["trigger_policy"] == {"type": "manual"}, key
         assert c["execution"]["max_attempts"] in (1, 2)
         assert c["execution"]["max_concurrent_runs"] == 1
         assert c["initial_events"][0]["type"] == "user.message"
-        if key == "autopilot":
+        if key in ("autopilot", "safety"):
             assert "scripts/autopilot.py" in c["initial_events"][0]["content"]
             assert c["execution"]["session_mode"] == "reuse_session"
         else:
@@ -118,6 +118,8 @@ def test_schedules_created_manual_then_cron(built):
             assert tp["expression"] == "45 12 27 11 *"
         elif key == "autopilot":
             assert tp["expression"] == "*/5 9-16 * * 1-5"
+        elif key == "safety":
+            assert tp["expression"] == "*/5 9-16 * * 1-5"
         else:
             assert tp["expression"].endswith("1-5")
 
@@ -127,17 +129,31 @@ def test_autopilot_uses_strong_coordinator_and_one_session(built):
     assert auto["template"] == "veto-desk-chief"
     assert auto["create"]["template_id"] == qp.IDS["templates"]["veto-desk-chief"]
     msg = auto["create"]["initial_events"][0]["content"]
-    assert "--done <key>" in msg and "NO_OP" in msg
+    assert "--lane entries" in msg and "--done <key>" in msg and "NO_OP" in msg
+    assert "Stops and flatten run only on the independent safety schedule" in msg
     assert "Never originate a trade yourself" in msg
     assert auto["create"]["execution"] == {"session_mode": "reuse_session", "max_concurrent_runs": 1,
                                            "max_attempts": 1, "timeout_ms": 600000}
+
+
+def test_safety_schedule_is_independent_bounded_and_owns_stops_flatten(built):
+    safety = built[1]["safety"]
+    assert safety["template"] == "veto-desk-chief-lite"
+    assert safety["create"]["template_id"] == qp.IDS["templates"]["veto-desk-chief-lite"]
+    assert safety["create"]["execution"] == {"session_mode": "reuse_session", "max_concurrent_runs": 1,
+                                             "max_attempts": 1, "timeout_ms": 300000}
+    msg = safety["create"]["initial_events"][0]["content"]
+    assert "--lane safety" in msg and "stops first and flatten second" in msg
+    assert "never mark stops done" in msg
+    assert "Never run premarket, preclear, orb, monitor, swing or postmortem" in msg
+    assert "independent safety tick" in msg
 
 
 def test_strong_phases_use_strong_template(built):
     sch = built[1]
     for phase in ("premarket", "preclear", "swing"):
         assert sch[phase]["template"] == "veto-desk-chief"
-    for phase in ("orb", "monitor", "stops", "flatten", "postmortem"):
+    for phase in ("orb", "monitor", "stops", "flatten", "postmortem", "safety"):
         assert sch[phase]["template"] == "veto-desk-chief-lite"
 
 
@@ -164,14 +180,14 @@ def test_orb_and_stops_use_bounded_no_exploration_fast_path(built):
         assert "<PIN>" not in msg
         assert msg.index("broker_bridge.py symbols") < msg.index(f"scripts/cycle.py --phase {phase}")
     orb = schedules["orb"]["create"]["initial_events"][0]["content"]
-    assert "broker_bridge.py symbols orb @/tmp/quote-positions.json" in orb
+    assert "broker_bridge.py symbols orb @/tmp/quote-positions.json --out /tmp/quote-symbols.json" in orb
     assert orb.count("sim_trade_position_list") == 2
     assert orb.index("quote_stock_quote exactly once") < orb.index("snapshot-start")
     assert orb.index("snapshot --capture <capture> && python3 scripts/cycle.py") < orb.index("scripts/cycle.py --phase orb")
     stops = schedules["stops"]["create"]["initial_events"][0]["content"]
     assert "broker_bridge.py symbols stops @/tmp/quote-positions.json" in stops
     for phase, schedule in schedules.items():
-        if phase == "autopilot":
+        if phase in ("autopilot", "safety"):
             continue
         msg = schedule["create"]["initial_events"][0]["content"]
         assert msg.index("quote_stock_quote exactly once") < msg.index("snapshot-start")
@@ -183,7 +199,8 @@ def test_orb_and_stops_use_bounded_no_exploration_fast_path(built):
         phase = schedule["create"]["metadata"]["phase"]
         preparation = f"scripts/cycle.py --prepare-market /tmp/{phase}-market.json --phase {phase}"
         assert msg.index(preparation) < msg.index("quote_stock_quote exactly once")
-        assert f"--prepared-market /tmp/{phase}-market.json" in msg
+        assert "--extra-symbols-file /tmp/quote-symbols.json" in msg
+        assert f"--prepared-market /tmp/{phase}-market.json --extra-symbols-file /tmp/quote-symbols.json" in msg
 
 
 def test_guard_system_requires_canonical_workspace_and_fresh_capture():

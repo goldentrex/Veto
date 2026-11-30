@@ -96,7 +96,7 @@ def test_normal_day_intraday_flatten_spares_swing_sleeves(env, monkeypatch):
 def test_nov27_halfday_schedule_entry_is_manual_and_broker_only():
     _, sch, errs = qp.build(write=False)
     assert errs == []
-    assert "flatten-halfday" in sch and len(sch) == 10
+    assert "flatten-halfday" in sch and len(sch) == 11
     s = sch["flatten-halfday"]
     c = s["create"]
     assert c["name"] == "veto-flatten-halfday"

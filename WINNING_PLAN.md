@@ -1,4 +1,4 @@
-# VETO — Winning Plan (Moomoo × Qoder AI Trading Agent Challenge)
+# VETO — Winning Plan (Moomoo x Qoder AI Paper Trading Agent Challenge)
 
 Written Mon 16 Nov 2026, ~22:30 SGT. Companion to `SLIDES_MASTER_GUIDE.md`.
 Prompts for Qoder live in `prompts/`.

@@ -417,6 +417,7 @@ def main(argv=None):
     symbols = sub.add_parser("symbols")
     symbols.add_argument("phase", choices=PHASES)
     symbols.add_argument("positions")
+    symbols.add_argument("--out", help="write the validated symbol response to this JSON file")
     s = sub.add_parser("submitted"); s.add_argument("key"); s.add_argument("response")
     i = sub.add_parser("ingest"); i.add_argument("history"); i.add_argument("positions")
     i.add_argument("--order-list-error", default=None)
@@ -433,6 +434,8 @@ def main(argv=None):
         _, _, out = load_snapshot(ROOT / "state" / "broker", a.account)
     elif a.cmd == "symbols":
         out = {"symbols": quote_symbols(a.phase, _load(a.positions))}
+        if a.out:
+            Path(a.out).write_text(json.dumps(out, separators=(",", ":")) + "\n")
     elif a.cmd == "outbox":
         _, _, freshness = load_snapshot(ROOT / "state" / "broker", a.account)
         calls = book.outbox(a.market_id)

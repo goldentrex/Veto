@@ -1,0 +1,249 @@
+{
+ "version": "v1.6",
+ "risk_tier": "risk_on",
+ "force_posture": "FULL",
+ "sleeves": {
+  "A": {
+   "name": "Opening-range breakout (stocks in play)",
+   "enabled": true,
+   "weight": 0.5,
+   "intraday": true,
+   "rvol_min": 1.2,
+   "rvol_baseline_days": 14,
+   "top_n": 4,
+   "opening_range_minutes": 5,
+   "fallback_when_no_stops": {
+    "opening_range_minutes": 15,
+    "entry_check_et": "09:51",
+    "entry_order": "marketable_limit",
+    "stop_poll_minutes": 5
+   },
+   "entry_limit_beyond_pct": 0.1,
+   "stop_atr_fraction": 0.1,
+   "stop_floor": "opening_range_midpoint_distance",
+   "atr_period": 14,
+   "exit_et": "15:50",
+   "no_profit_target": true,
+   "risk_per_trade_pct": 0.25,
+   "max_concurrent": 4,
+   "notional_per_name_max_pct": 15,
+   "shorts_only_in_defense": true
+  },
+  "B": {
+   "name": "Index intraday momentum (QQQ/SPY)",
+   "enabled": true,
+   "weight": 0,
+   "intraday": true,
+   "symbols": [
+    "QQQ",
+    "SPY"
+   ],
+   "noise_band_lookback_sessions": 14,
+   "noise_band_shift_overnight_gap": true,
+   "check_minutes": [
+    0,
+    30
+   ],
+   "long_above_upper": true,
+   "short_below_lower": true,
+   "flat_inside_band": true,
+   "trailing_exit": "max(upper_band, VWAP)",
+   "vol_target_daily_pct": 0.5,
+   "notional_formula": "equity * 0.005 / qqq_14d_daily_vol",
+   "notional_cap_pct": 35,
+   "vol_lookback_days": 14,
+   "flat_by_et": "15:55",
+   "first_half_hour_predicts_last": true
+  },
+  "C": {
+   "name": "Swing trend (2-5 day holds, small)",
+   "enabled": true,
+   "weight": 0.5,
+   "intraday": false,
+   "hold_days": [
+    2,
+    5
+   ],
+   "only_in_posture": "FULL",
+   "eligibility": "minervini_trend_template",
+   "sector_rs_top_n": 5,
+   "sector_rs_weights": {
+    "R12": 0.3,
+    "R6": 0.3,
+    "R3": 0.2,
+    "R1": 0.2
+   },
+   "ranking": "clenow_slope_x_r2",
+   "slope_window_days": 90,
+   "setups": [
+    "ema_crossback",
+    "base_n_break",
+    "vcp_breakout"
+   ],
+   "entry_et": "15:30",
+   "entry_order": "limit_near_close",
+   "stop": "min(structural_low, 1.5*ATR14)",
+   "atr_period": 14,
+   "atr_stop_mult": 1.5,
+   "min_reward_risk": 2,
+   "partial_take_at_r": 2,
+   "partial_fraction": 0.5,
+   "move_stop_to_breakeven_after_partial": true,
+   "trail_ema": 10,
+   "exit_before_earnings": true,
+   "risk_per_trade_pct": 0.5,
+   "max_positions": 4,
+   "notional_each_max_pct": 12,
+   "close_all_by": "2026-11-25T15:45:00-05:00"
+  },
+  "D": {
+   "name": "Post-earnings drift (event)",
+   "enabled": true,
+   "weight": 1,
+   "intraday": true,
+   "primary_symbol": "NVDA",
+   "trade_day_after_print": true,
+   "gap_atr_min": 1,
+   "require_holds_5min_or": true,
+   "hard_stop": "gap_day_low",
+   "carry_into_c_if_close_top_quartile": 0.25,
+   "gap_down_no_longs_semi": true,
+   "gap_down_shorts_only_in_defense": true,
+   "applies_to_any_universe_name_reporting": true
+  },
+  "E": {
+   "name": "ETF relative-strength core (weekly rank, vol-targeted)",
+   "enabled": true,
+   "weight": 1,
+   "intraday": false,
+   "symbols": [
+    "SPY",
+    "QQQ",
+    "IWM",
+    "XLK",
+    "XLF",
+    "XLE",
+    "XLV",
+    "XLY",
+    "XLP",
+    "XLI",
+    "XLU",
+    "XLB",
+    "XLC",
+    "XLRE",
+    "TLT",
+    "GLD"
+   ],
+   "top_n": 3,
+   "trend_sma_days": 100,
+   "vol_days": 20,
+   "min_history_days": 253,
+   "target_vol_annual": 0.05,
+   "max_per_etf_pct": 20,
+   "max_total_pct": 45,
+   "rebalance_band_pct": 1,
+   "score_weights": {
+    "R12": 0.3,
+    "R6": 0.3,
+    "R3": 0.2,
+    "R1": 0.2
+   },
+   "rebalance": "first live session, then first session of each ISO week at 15:30 ET (swing phase)",
+   "stop_mode": "close_only",
+   "close_all_by": "2026-11-25T15:45:00-05:00"
+  },
+  "core_beta": {
+   "enabled": true,
+   "only_in_posture": "FULL",
+   "decide_et": "15:45",
+   "spy_pct": 15,
+   "qqq_pct": 10,
+   "overnight": true,
+   "zero_in_other_postures": true,
+   "guarantees_min_tickers": true
+  },
+  "options": {
+   "enabled": false,
+   "note": "fees + volume x20 fill + auto-exercise risk outweigh benefit for 8-day Sharpe"
+  }
+ },
+ "limits": {
+  "orders_competition_cap": 200,
+  "orders_soft_stop": 60,
+  "single_notional_absolute_pct": 38,
+  "single_notional_competition_cap_pct": 40,
+  "portfolio_heat_max_pct": 6,
+  "daily_loss_halt_pct": -1.5,
+  "daily_loss_flatten_pct": -2
+ },
+ "risk_per_trade_pct": {
+  "A": 0.25,
+  "C": 0.5
+ },
+ "phases": [],
+ "regime": {
+  "recompute_times_et": [
+   "09:15",
+   "12:00"
+  ],
+  "inputs": [
+   "QQQ",
+   "SPY"
+  ],
+  "ema_fast": 10,
+  "ema_slow": 20,
+  "breadth_ema": 20,
+  "vix_symbol": "VIX",
+  "force_posture": "FULL",
+  "postures": {
+   "FULL": {
+    "risk_multiplier": 1,
+    "conditions": {
+     "qqq_above_ema20": true,
+     "ema10_above_ema20": true,
+     "breadth_min_pct": 55,
+     "vix_max": 20
+    },
+    "allowed": "all sleeves, longs"
+   },
+   "CAUTIOUS": {
+    "risk_multiplier": 0.5,
+    "conditions": {
+     "qqq_above_ema20": true,
+     "any_of": {
+      "breadth_below_pct": 55,
+      "vix_range": [
+       20,
+       25
+      ],
+      "extended_above_ema20_atr": 2
+     }
+    },
+    "allowed": "A and B at half size, no new swing entries",
+    "no_new_swing": true
+   },
+   "DEFENSE": {
+    "risk_multiplier": 0.25,
+    "conditions": {
+     "qqq_below_ema20": true
+    },
+    "allowed": "B both directions, A shorts only at half size, no new longs in C",
+    "a_shorts_only": true,
+    "no_new_longs_c": true
+   },
+   "LOCKDOWN": {
+    "risk_multiplier": 0,
+    "conditions": {
+     "any_of": {
+      "vix_above": 30,
+      "vix_day_change_pct_min": 25,
+      "daily_loss_stop_hit": true
+     }
+    },
+    "allowed": "exits only",
+    "exits_only": true
+   }
+  },
+  "tiebreak_more_defensive_only": true
+ }
+}

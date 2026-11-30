@@ -1,0 +1,752 @@
+{
+ "generated_at": "2026-11-28T03:08:05+00:00",
+ "provisional": true,
+ "as_of_note": "Trading window closed Nov 27 13:00 ET; last sealed broker observation is 2026-11-25T19:10:25.518149+00:00. Post-close broker verification is unavailable, so performance remains provisional.",
+ "submission_status": {
+  "state": "closed_window_unverified",
+  "window_closed": true,
+  "post_close_broker_verified": false,
+  "window_close_utc": "2026-11-27T18:00:00+00:00",
+  "broker_snapshot_observed_at": "2026-11-25T19:10:25.518149+00:00",
+  "snapshot_predates_close": true,
+  "snapshot_lag_hours": 46.83,
+  "note": "Trading window closed Nov 27 13:00 ET; last sealed broker observation is 2026-11-25T19:10:25.518149+00:00. Post-close broker verification is unavailable, so performance remains provisional."
+ },
+ "broker_observed_at": "2026-11-25T19:10:25.518149+00:00",
+ "account_id": "5830147",
+ "window": {
+  "sessions": [
+   "2026-11-17",
+   "2026-11-18",
+   "2026-11-19",
+   "2026-11-20",
+   "2026-11-23",
+   "2026-11-24",
+   "2026-11-25",
+   "2026-11-27"
+  ],
+  "sessions_completed": [
+   "2026-11-17",
+   "2026-11-18",
+   "2026-11-19",
+   "2026-11-20",
+   "2026-11-23",
+   "2026-11-24",
+   "2026-11-25",
+   "2026-11-27"
+  ],
+  "n_completed": 8,
+  "n_total": 8,
+  "window_closed": true,
+  "close_utc": "2026-11-27T18:00:00+00:00",
+  "post_close_broker_verified": false
+ },
+ "performance": {
+  "start_equity": 100000,
+  "final_equity": 99921.375,
+  "pnl_usd": -78.625,
+  "return_pct": -0.0786,
+  "max_drawdown_pct": -0.0959,
+  "drawdown_note": "Observed broker polls only; gaps are not interpolated and may hide intraday drawdown.",
+  "sharpe_annualized": null,
+  "sharpe_note": "unavailable: incomplete session-close observations",
+  "missing_daily_closes": [
+   "2026-11-17",
+   "2026-11-25",
+   "2026-11-27"
+  ],
+  "return_over_dd": -0.82,
+  "daily_closes": [
+   {
+    "date": "2026-11-18",
+    "equity": 100000
+   },
+   {
+    "date": "2026-11-19",
+    "equity": 100000
+   },
+   {
+    "date": "2026-11-20",
+    "equity": 100000
+   },
+   {
+    "date": "2026-11-23",
+    "equity": 100000
+   },
+   {
+    "date": "2026-11-24",
+    "equity": 99955.975
+   }
+  ],
+  "observed_points": 374,
+  "first_observation": "2026-11-19T00:20:55+00:00",
+  "last_observation": "2026-11-25T19:10:25+00:00",
+  "equity_basis": "last_sealed_observation",
+  "final_equity_note": "Last sealed broker observation; not a post-close verified final equity.",
+  "snapshot_observed_at": "2026-11-25T19:10:25.518149+00:00",
+  "window_closed": true,
+  "post_close_verified": false
+ },
+ "spy_buy_hold": {
+  "available": true,
+  "source": "Yahoo Finance daily bars (yfinance)",
+  "captured_at": "2026-11-27T18:01:00.108884+00:00",
+  "last_session": "2026-11-27",
+  "entry": "2026-11-17 open 738.39",
+  "exit": "2026-11-27 close 728.68",
+  "return_pct": -1.315,
+  "max_drawdown_pct": -6.5792,
+  "pnl_usd_on_100k": -1315.03,
+  "note": "Unadjusted open-to-close price return on $100k; fractional shares, no fees or dividends.",
+  "comparison_note": "SPY is marked through the latest completed session in the saved bars; Veto equity is the last sealed broker observation. Timestamps differ, so the difference is indicative, not a verified final alpha estimate."
+ },
+ "vs_spy_pct_points": 1.2364,
+ "vs_spy_comparison": {
+  "comparable": false,
+  "note": "SPY is marked through the latest completed session in the saved bars; Veto equity is the last sealed broker observation. Timestamps differ, so the difference is indicative, not a verified final alpha estimate."
+ },
+ "trading": {
+  "orders": 4,
+  "fills": 4,
+  "fills_note": "Count of history orders with cum_qty > 0; not individual deals or closed round trips.",
+  "distinct_tickers": [
+   "BMY",
+   "TEAM"
+  ],
+  "open_positions": 0,
+  "round_trips": 2,
+  "closed_trade_price_pnl_usd": -74.645,
+  "price_pnl_note": "Filled-price P&L for matched buy/sell quantities; excludes fees and other account accounting effects."
+ },
+ "compliance": {
+  "required_distinct_tickers": 3,
+  "actual_distinct_tickers": 2,
+  "tickers": [
+   "BMY",
+   "TEAM"
+  ],
+  "meets_three_ticker_requirement": false,
+  "status": "not_met",
+  "note": "The slides require at least three distinct tickers. The observed account has filled orders in 2 (BMY, TEAM). No trades were manufactured to conceal this limitation."
+ },
+ "cloud": {
+  "autopilot_and_schedule_runs": 766,
+  "run_status": {
+   "completed": 569,
+   "failed": 184,
+   "skipped": 13
+  },
+  "completed_actions": {
+   "NO_ACTION": 417,
+   "BLOCKED_BY_GATE": 8,
+   "UNPARSED": 93,
+   "NO_OP": 32,
+   "HOLD": 17,
+   "READY_FOR_HUMAN_APPROVAL": 1,
+   "PRECLEARED": 1
+  },
+  "runs_by_utc_date": {
+   "2026-11-16": 7,
+   "2026-11-17": 54,
+   "2026-11-18": 123,
+   "2026-11-19": 97,
+   "2026-11-20": 96,
+   "2026-11-23": 96,
+   "2026-11-24": 96,
+   "2026-11-25": 96,
+   "2026-11-26": 96,
+   "2026-11-27": 5
+  },
+  "sessions_metered": 94,
+  "credits": {
+   "ledger_runs": 118,
+   "ledger_credits": 157.93,
+   "scheduled_session_credits": 845.66,
+   "total_measured": 1003.59,
+   "by_session": {
+    "sess_00vp15r66s0lctba680r": {
+     "total_credits": 0.35,
+     "model_credits": 0.35,
+     "sandbox_runtime_credits": 0,
+     "processed_at": "2026-11-16T18:38:42.705023Z"
+    },
+    "sess_00vp179f4e1ogcizd69h": {
+     "total_credits": 0.06,
+     "model_credits": 0.06,
+     "sandbox_runtime_credits": 0,
+     "processed_at": "2026-11-16T18:39:11.109673Z"
+    },
+    "sess_00vp18rzfj2tcjf523d0": {
+     "total_credits": 0.34,
+     "model_credits": 0.34,
+     "sandbox_runtime_credits": 0,
+     "processed_at": "2026-11-16T18:39:35.497685Z"
+    },
+    "sess_00vp19y9gmz9c83q24w5": {
+     "total_credits": 0.06,
+     "model_credits": 0.06,
+     "sandbox_runtime_credits": 0,
+     "processed_at": "2026-11-16T18:40:02.809491Z"
+    },
+    "sess_00vp1bglg6qkgbj3xjvu": {
+     "total_credits": 0.09,
+     "model_credits": 0.09,
+     "sandbox_runtime_credits": 0,
+     "processed_at": "2026-11-16T18:40:30.439505Z"
+    },
+    "sess_00vp1cz0cidc0hjambjg": {
+     "total_credits": 0.06,
+     "model_credits": 0.06,
+     "sandbox_runtime_credits": 0,
+     "processed_at": "2026-11-16T18:40:56.192746Z"
+    },
+    "sess_00vp1e5hive9sci7tw5g": {
+     "total_credits": 0.06,
+     "model_credits": 0.06,
+     "sandbox_runtime_credits": 0,
+     "processed_at": "2026-11-16T18:41:15.283705Z"
+    },
+    "sess_00vqkykjj20w0mevfdbm": {
+     "total_credits": 1.17,
+     "model_credits": 1.17,
+     "sandbox_runtime_credits": 0,
+     "processed_at": "2026-11-17T05:04:24.87634Z"
+    },
+    "sess_00vql0ewkgkjkmew7yjy": {
+     "total_credits": 0.57,
+     "model_credits": 0.57,
+     "sandbox_runtime_credits": 0,
+     "processed_at": "2026-11-17T05:05:13.841697Z"
+    },
+    "sess_00vql39kt86io0ps9wwz": {
+     "total_credits": 0.9,
+     "model_credits": 0.9,
+     "sandbox_runtime_credits": 0,
+     "processed_at": "2026-11-17T05:05:44.371058Z"
+    },
+    "sess_00vql4s7c9iwwkqz6frq": {
+     "total_credits": 0.34,
+     "model_credits": 0.34,
+     "sandbox_runtime_credits": 0,
+     "processed_at": "2026-11-17T05:06:25.583413Z"
+    },
+    "sess_00vql6yalznr4om2pla2": {
+     "total_credits": 1.11,
+     "model_credits": 1.11,
+     "sandbox_runtime_credits": 0,
+     "processed_at": "2026-11-17T05:07:39.580227Z"
+    },
+    "sess_00vqlatd8zxfkc5lzhhb": {
+     "total_credits": 0.3,
+     "model_credits": 0.3,
+     "sandbox_runtime_credits": 0,
+     "processed_at": "2026-11-17T05:08:06.421811Z"
+    },
+    "sess_00vqlccd3h2wxv9giym3": {
+     "total_credits": 1.44,
+     "model_credits": 1.44,
+     "sandbox_runtime_credits": 0,
+     "processed_at": "2026-11-17T05:10:22.403529Z"
+    },
+    "sess_00vqljjws5tdsm857eko": {
+     "total_credits": 0.47,
+     "model_credits": 0.47,
+     "sandbox_runtime_credits": 0,
+     "processed_at": "2026-11-17T05:11:13.019424Z"
+    },
+    "sess_00vqlme237ny8wtoymfi": {
+     "total_credits": 0.3,
+     "model_credits": 0.3,
+     "sandbox_runtime_credits": 0,
+     "processed_at": "2026-11-17T05:11:44.395048Z"
+    },
+    "sess_00vqoo33qrz0gsb22l5t": {
+     "total_credits": 1.01,
+     "model_credits": 1.01,
+     "sandbox_runtime_credits": 0,
+     "processed_at": "2026-11-17T05:45:54.743151Z"
+    },
+    "sess_00vqopxgd3ytcgj54r46": {
+     "total_credits": 0.32,
+     "model_credits": 0.32,
+     "sandbox_runtime_credits": 0,
+     "processed_at": "2026-11-17T05:46:35.159416Z"
+    },
+    "sess_00vqos48jc0e97tur9c3": {
+     "total_credits": 1.08,
+     "model_credits": 1.08,
+     "sandbox_runtime_credits": 0,
+     "processed_at": "2026-11-17T05:47:20.522813Z"
+    },
+    "sess_00vqoub8eqm0wptfbk3f": {
+     "total_credits": 0.23,
+     "model_credits": 0.23,
+     "sandbox_runtime_credits": 0,
+     "processed_at": "2026-11-17T05:47:51.89167Z"
+    },
+    "sess_00vqow5sdvg1tir9btm7": {
+     "total_credits": 0.15,
+     "model_credits": 0.15,
+     "sandbox_runtime_credits": 0,
+     "processed_at": "2026-11-17T05:48:16.773445Z"
+    },
+    "sess_00vqoxcd6251cm3y71j1": {
+     "total_credits": 0.17,
+     "model_credits": 0.17,
+     "sandbox_runtime_credits": 0,
+     "processed_at": "2026-11-17T05:48:43.534781Z"
+    },
+    "sess_00vqoyuruwc8wyv4c1p0": {
+     "total_credits": 0.62,
+     "model_credits": 0.62,
+     "sandbox_runtime_credits": 0,
+     "processed_at": "2026-11-17T05:49:43.03079Z"
+    },
+    "sess_00vqp23ypg8hsdhi6v5p": {
+     "total_credits": 0.57,
+     "model_credits": 0.57,
+     "sandbox_runtime_credits": 0,
+     "processed_at": "2026-11-17T05:50:40.438423Z"
+    },
+    "sess_00vqp4zvcdnggvlmk6og": {
+     "total_credits": 0.16,
+     "model_credits": 0.16,
+     "sandbox_runtime_credits": 0,
+     "processed_at": "2026-11-17T05:51:08.547444Z"
+    },
+    "sess_00vrigq7t9vcximn9k24": {
+     "total_credits": 1.25,
+     "model_credits": 1.11,
+     "sandbox_runtime_credits": 0.13,
+     "processed_at": "2026-11-17T11:20:15.76824Z"
+    },
+    "sess_00vrijl6e3h8gxq3386p": {
+     "total_credits": 0.36,
+     "model_credits": 0.18,
+     "sandbox_runtime_credits": 0.17,
+     "processed_at": "2026-11-17T11:21:23.095303Z"
+    },
+    "sess_00vrin5001ekglbadq31": {
+     "total_credits": 1.21,
+     "model_credits": 1.09,
+     "sandbox_runtime_credits": 0.12,
+     "processed_at": "2026-11-17T11:22:10.67667Z"
+    },
+    "sess_00vripoedu328jr1eyfa": {
+     "total_credits": 0.36,
+     "model_credits": 0.26,
+     "sandbox_runtime_credits": 0.09,
+     "processed_at": "2026-11-17T11:22:50.120104Z"
+    },
+    "sess_00vrirvumji0wt8ay7gv": {
+     "total_credits": 0.44,
+     "model_credits": 0.35,
+     "sandbox_runtime_credits": 0.08,
+     "processed_at": "2026-11-17T11:23:27.583725Z"
+    },
+    "sess_00vritqm8b8jktfu9res": {
+     "total_credits": 0.67,
+     "model_credits": 0.52,
+     "sandbox_runtime_credits": 0.15,
+     "processed_at": "2026-11-17T11:24:23.395768Z"
+    },
+    "sess_00vriwlgsagw0xurft8f": {
+     "total_credits": 0.72,
+     "model_credits": 0.56,
+     "sandbox_runtime_credits": 0.15,
+     "processed_at": "2026-11-17T11:25:19.434547Z"
+    },
+    "sess_00vrizt2c4ge8fwqp012": {
+     "total_credits": 0.7,
+     "model_credits": 0.56,
+     "sandbox_runtime_credits": 0.14,
+     "processed_at": "2026-11-17T11:26:13.564209Z"
+    },
+    "sess_00vrj2p3mghs08ih6t35": {
+     "total_credits": 0.75,
+     "model_credits": 0.62,
+     "sandbox_runtime_credits": 0.13,
+     "processed_at": "2026-11-17T11:27:05.436777Z"
+    },
+    "sess_00vse0az9sohsxot5t6p": {
+     "total_credits": 1.12,
+     "model_credits": 0.86,
+     "sandbox_runtime_credits": 0.26,
+     "processed_at": "2026-11-17T17:14:33.630403Z"
+    },
+    "sess_00vse5fya3bpcrq3au69": {
+     "total_credits": 0.76,
+     "model_credits": 0.44,
+     "sandbox_runtime_credits": 0.31,
+     "processed_at": "2026-11-17T17:16:26.69597Z"
+    },
+    "sess_00vsebdcpuoe8rwcyg6g": {
+     "total_credits": 3.08,
+     "model_credits": 1.94,
+     "sandbox_runtime_credits": 1.13,
+     "processed_at": "2026-11-17T17:22:44.952595Z"
+    },
+    "sess_00vsers7u603lzri8mhi": {
+     "total_credits": 0.83,
+     "model_credits": 0.58,
+     "sandbox_runtime_credits": 0.24,
+     "processed_at": "2026-11-17T17:23:00.256101Z"
+    },
+    "sess_00vsewcdtxpfk73u82wh": {
+     "total_credits": 1.67,
+     "model_credits": 1.29,
+     "sandbox_runtime_credits": 0.38,
+     "processed_at": "2026-11-17T17:25:13.056065Z"
+    },
+    "sess_00vsf3or2k0zkwhk98l1": {
+     "total_credits": 0.99,
+     "model_credits": 0.66,
+     "sandbox_runtime_credits": 0.33,
+     "processed_at": "2026-11-17T17:27:12.719584Z"
+    },
+    "sess_00vsf9xeeaoe8vjzbcy6": {
+     "total_credits": 1.08,
+     "model_credits": 0.66,
+     "sandbox_runtime_credits": 0.41,
+     "processed_at": "2026-11-17T17:29:36.152837Z"
+    },
+    "sess_00vsfhiip44cgjxbchft": {
+     "total_credits": 1.13,
+     "model_credits": 0.63,
+     "sandbox_runtime_credits": 0.5,
+     "processed_at": "2026-11-17T17:32:25.909667Z"
+    },
+    "sess_00vsfqjcs9urkdrgpk0n": {
+     "total_credits": 2.57,
+     "model_credits": 1.58,
+     "sandbox_runtime_credits": 0.98,
+     "processed_at": "2026-11-17T17:37:52.670994Z"
+    },
+    "sess_00vsj7a4nkutc5562nfy": {
+     "total_credits": 1.06,
+     "model_credits": 0.79,
+     "sandbox_runtime_credits": 0.26,
+     "processed_at": "2026-11-17T18:12:47.03851Z"
+    },
+    "sess_00vsjc6joejupvcnqa5x": {
+     "total_credits": 1.18,
+     "model_credits": 0.79,
+     "sandbox_runtime_credits": 0.39,
+     "processed_at": "2026-11-17T18:15:00.309832Z"
+    },
+    "sess_00vsjjgboufwg589jvoy": {
+     "total_credits": 2.38,
+     "model_credits": 1.47,
+     "sandbox_runtime_credits": 0.91,
+     "processed_at": "2026-11-17T18:20:07.932023Z"
+    },
+    "sess_00vsjztv5mdq8zkp6cx2": {
+     "total_credits": 1.16,
+     "model_credits": 0.86,
+     "sandbox_runtime_credits": 0.29,
+     "processed_at": "2026-11-17T18:21:51.65571Z"
+    },
+    "sess_00vsk5f7ahfr44qs6jg2": {
+     "total_credits": 1.85,
+     "model_credits": 1.47,
+     "sandbox_runtime_credits": 0.38,
+     "processed_at": "2026-11-17T18:24:03.032853Z"
+    },
+    "sess_00vskcdp0wdfk03n82jj": {
+     "total_credits": 1.26,
+     "model_credits": 0.77,
+     "sandbox_runtime_credits": 0.48,
+     "processed_at": "2026-11-17T18:26:48.722032Z"
+    },
+    "sess_00vsklbruku80tn6t8b1": {
+     "total_credits": 0.74,
+     "model_credits": 0.51,
+     "sandbox_runtime_credits": 0.22,
+     "processed_at": "2026-11-17T18:28:10.738296Z"
+    },
+    "sess_00vskpw1iq1hcp24gjkk": {
+     "total_credits": 1.25,
+     "model_credits": 0.77,
+     "sandbox_runtime_credits": 0.48,
+     "processed_at": "2026-11-17T18:31:00.298737Z"
+    },
+    "sess_00vskyvcy3280h8r1ko3": {
+     "total_credits": 0.54,
+     "model_credits": 0.35,
+     "sandbox_runtime_credits": 0.19,
+     "processed_at": "2026-11-17T18:32:12.073848Z"
+    },
+    "sess_00vsm9v37wwlcm3d5pm0": {
+     "total_credits": 1.47,
+     "model_credits": 1.06,
+     "sandbox_runtime_credits": 0.41,
+     "processed_at": "2026-11-17T18:48:02.345931Z"
+    },
+    "sess_00vsmhfrpdr7lhm5uop9": {
+     "total_credits": 0.97,
+     "model_credits": 0.66,
+     "sandbox_runtime_credits": 0.3,
+     "processed_at": "2026-11-17T18:49:49.607826Z"
+    },
+    "sess_00vsmnbv4188wr3333xv": {
+     "total_credits": 1.05,
+     "model_credits": 0.79,
+     "sandbox_runtime_credits": 0.25,
+     "processed_at": "2026-11-17T18:51:22.552933Z"
+    },
+    "sess_00vsms81vo1dsqh8wc1x": {
+     "total_credits": 0.62,
+     "model_credits": 0.43,
+     "sandbox_runtime_credits": 0.18,
+     "processed_at": "2026-11-17T18:52:30.818748Z"
+    },
+    "sess_00vsmvrfvrlds5tloswt": {
+     "total_credits": 1.81,
+     "model_credits": 1.3,
+     "sandbox_runtime_credits": 0.51,
+     "processed_at": "2026-11-17T18:55:22.845596Z"
+    },
+    "sess_00vsn59jp5xxc6bye0ig": {
+     "total_credits": 1.45,
+     "model_credits": 0.93,
+     "sandbox_runtime_credits": 0.52,
+     "processed_at": "2026-11-17T18:58:25.489551Z"
+    },
+    "sess_00vsnexdgogzkrn7rcqj": {
+     "total_credits": 2.35,
+     "model_credits": 1.52,
+     "sandbox_runtime_credits": 0.83,
+     "processed_at": "2026-11-17T19:03:06.373639Z"
+    },
+    "sess_00vsntu5eo1kw438kcog": {
+     "total_credits": 1.11,
+     "model_credits": 0.77,
+     "sandbox_runtime_credits": 0.34,
+     "processed_at": "2026-11-17T19:05:04.410257Z"
+    },
+    "sess_00vso03cn2i9sqtyoejc": {
+     "total_credits": 0.42,
+     "model_credits": 0.25,
+     "sandbox_runtime_credits": 0.17,
+     "processed_at": "2026-11-17T19:06:06.745753Z"
+    },
+    "sess_00vtivs9buwowf3h1ihs": {
+     "total_credits": 2.72,
+     "model_credits": 2.4,
+     "sandbox_runtime_credits": 0.32,
+     "processed_at": "2026-11-18T00:53:06.886313Z"
+    },
+    "sess_00vtj21cqwc8wyx1rmks": {
+     "total_credits": 1.4,
+     "model_credits": 1.07,
+     "sandbox_runtime_credits": 0.32,
+     "processed_at": "2026-11-18T00:55:03.79409Z"
+    },
+    "sess_00vtj8aqamaddf2pup2m": {
+     "total_credits": 1.94,
+     "model_credits": 1.75,
+     "sandbox_runtime_credits": 0.18,
+     "processed_at": "2026-11-18T00:56:14.852174Z"
+    },
+    "sess_00vtjbv6nm4n4caub963": {
+     "total_credits": 1.77,
+     "model_credits": 1.45,
+     "sandbox_runtime_credits": 0.32,
+     "processed_at": "2026-11-18T00:58:07.422452Z"
+    },
+    "sess_00vtji56oensxqxw65v9": {
+     "total_credits": 1.98,
+     "model_credits": 1.66,
+     "sandbox_runtime_credits": 0.32,
+     "processed_at": "2026-11-18T01:00:02.97145Z"
+    },
+    "sess_00vtjo2oazxts3pchkle": {
+     "total_credits": 1.55,
+     "model_credits": 1.31,
+     "sandbox_runtime_credits": 0.24,
+     "processed_at": "2026-11-18T01:01:27.365443Z"
+    },
+    "sess_00vtjsn9rlybke4b0y09": {
+     "total_credits": 1.91,
+     "model_credits": 1.6,
+     "sandbox_runtime_credits": 0.3,
+     "processed_at": "2026-11-18T01:03:13.817202Z"
+    },
+    "sess_00vtjy87el0jkpbwvl4u": {
+     "total_credits": 2.94,
+     "model_credits": 2.4,
+     "sandbox_runtime_credits": 0.54,
+     "processed_at": "2026-11-18T01:06:17.123898Z"
+    },
+    "sess_00vtk89yeot8j3bd7pga": {
+     "total_credits": 1.01,
+     "model_credits": 0.87,
+     "sandbox_runtime_credits": 0.14,
+     "processed_at": "2026-11-18T01:07:13.521721Z"
+    },
+    "sess_00vuhclh6y6m8603mnfu": {
+     "total_credits": 3.77,
+     "model_credits": 3.48,
+     "sandbox_runtime_credits": 0.28,
+     "processed_at": "2026-11-18T07:19:16.214262Z"
+    },
+    "sess_00vuhhvml5zi8jp1esvp": {
+     "total_credits": 1.32,
+     "model_credits": 1.06,
+     "sandbox_runtime_credits": 0.26,
+     "processed_at": "2026-11-18T07:20:47.358389Z"
+    },
+    "sess_00vuhmrplyw3lfj5vbw9": {
+     "total_credits": 1.77,
+     "model_credits": 1.61,
+     "sandbox_runtime_credits": 0.15,
+     "processed_at": "2026-11-18T07:21:43.722311Z"
+    },
+    "sess_00vuhpysi1x4x1cwh20v": {
+     "total_credits": 2.86,
+     "model_credits": 2.53,
+     "sandbox_runtime_credits": 0.32,
+     "processed_at": "2026-11-18T07:23:37.909115Z"
+    },
+    "sess_00vuhw5jfkkjlh3fve7g": {
+     "total_credits": 2.08,
+     "model_credits": 1.72,
+     "sandbox_runtime_credits": 0.36,
+     "processed_at": "2026-11-18T07:25:46.972294Z"
+    },
+    "sess_00vui2s44yayo3i92ys9": {
+     "total_credits": 1.69,
+     "model_credits": 1.4,
+     "sandbox_runtime_credits": 0.28,
+     "processed_at": "2026-11-18T07:27:23.700386Z"
+    },
+    "sess_00vui816esrggqg9sg4g": {
+     "total_credits": 2.93,
+     "model_credits": 2.44,
+     "sandbox_runtime_credits": 0.49,
+     "processed_at": "2026-11-18T07:30:12.498613Z"
+    },
+    "sess_00vuih53jy2gw59wf64f": {
+     "total_credits": 2.57,
+     "model_credits": 2.26,
+     "sandbox_runtime_credits": 0.3,
+     "processed_at": "2026-11-18T07:32:00.532752Z"
+    },
+    "sess_00vuimtacm3nkbcik9vx": {
+     "total_credits": 0.97,
+     "model_credits": 0.79,
+     "sandbox_runtime_credits": 0.18,
+     "processed_at": "2026-11-18T07:33:05.565999Z"
+    },
+    "sess_00vuq48vij5dsf5momae": {
+     "total_credits": 1.89,
+     "model_credits": 1.66,
+     "sandbox_runtime_credits": 0.23,
+     "processed_at": "2026-11-18T08:57:16.539912Z"
+    },
+    "sess_00vuq8u0lvny86tnrsvu": {
+     "total_credits": 2.19,
+     "model_credits": 1.86,
+     "sandbox_runtime_credits": 0.32,
+     "processed_at": "2026-11-18T08:59:12.651677Z"
+    },
+    "sess_00vuqf35we0w07cs0948": {
+     "total_credits": 2,
+     "model_credits": 1.75,
+     "sandbox_runtime_credits": 0.24,
+     "processed_at": "2026-11-18T09:00:44.229349Z"
+    },
+    "sess_00vuqjz47e3ggrbnt8a8": {
+     "total_credits": 4.37,
+     "model_credits": 3.63,
+     "sandbox_runtime_credits": 0.74,
+     "processed_at": "2026-11-18T09:04:56.395411Z"
+    },
+    "sess_00vuqxhputu68v0m5fxk": {
+     "total_credits": 3.1,
+     "model_credits": 2.77,
+     "sandbox_runtime_credits": 0.33,
+     "processed_at": "2026-11-18T09:06:55.61798Z"
+    },
+    "sess_00vur3smwao00qhgea1a": {
+     "total_credits": 1.98,
+     "model_credits": 1.71,
+     "sandbox_runtime_credits": 0.26,
+     "processed_at": "2026-11-18T09:08:30.326585Z"
+    },
+    "sess_00vur8pscipz4r4hinx1": {
+     "total_credits": 1.69,
+     "model_credits": 1.41,
+     "sandbox_runtime_credits": 0.28,
+     "processed_at": "2026-11-18T09:10:08.1982Z"
+    },
+    "sess_00vurdycxkjcxmq0510x": {
+     "total_credits": 2.33,
+     "model_credits": 1.86,
+     "sandbox_runtime_credits": 0.46,
+     "processed_at": "2026-11-18T09:12:47.534758Z"
+    },
+    "sess_00vurmlefe6m8404wfra": {
+     "total_credits": 0.75,
+     "model_credits": 0.63,
+     "sandbox_runtime_credits": 0.12,
+     "processed_at": "2026-11-18T09:13:35.631681Z"
+    },
+    "sess_00vvh8k7fqgao48aolor": {
+     "total_credits": 58.97,
+     "model_credits": 49.28,
+     "sandbox_runtime_credits": 9.69,
+     "processed_at": "2026-11-18T18:20:42.177435Z"
+    },
+    "sess_00vx0idbjvym8kx35bsp": {
+     "total_credits": 3.38,
+     "model_credits": 3.08,
+     "sandbox_runtime_credits": 0.3,
+     "processed_at": "2026-11-19T00:21:15.732134Z"
+    },
+    "sess_00vz1ozk1n30gkn11z53": {
+     "total_credits": 143.12,
+     "model_credits": 101.14,
+     "sandbox_runtime_credits": 41.97,
+     "processed_at": "2026-11-19T21:55:11.761023Z"
+    },
+    "sess_00w2m5dy96r5s3w88bv5": {
+     "total_credits": 27.54,
+     "model_credits": 22.23,
+     "sandbox_runtime_credits": 5.31,
+     "processed_at": "2026-11-20T15:35:47.963108Z"
+    },
+    "sess_00w2v2ie8dipstbgcody": {
+     "total_credits": 71.27,
+     "model_credits": 59.31,
+     "sandbox_runtime_credits": 11.95,
+     "processed_at": "2026-11-20T21:55:12.340203Z"
+    },
+    "sess_00wdbin83z3lsyszkwfo": {
+     "total_credits": 537.58,
+     "model_credits": 471.52,
+     "sandbox_runtime_credits": 66.06,
+     "processed_at": "2026-11-25T19:10:39.051154Z"
+    }
+   },
+   "note": "Measured lower bound, not account-wide billing: maximum cumulative credits per unique session, union of local ledger and scheduled sessions. Delegated sessions absent from both sources are not included. Model and sandbox fields can differ from total by API rounding."
+  }
+ },
+ "decision_log": {
+  "cloud_ticks": 766,
+  "local_records": 293
+ },
+ "git": {
+  "head": "4c06cc6",
+  "working_tree_modified": true
+ },
+ "deployment": {
+  "observed_at": "2026-11-27T18:01:00.359749+00:00",
+  "template_id": "tmpl_7651aa44c7f2615704129be3",
+  "source_commit": "3231a7f",
+  "source_content_hash": "1d540f22354d7d88de6fd6fcce618cac4edbb426009093034d00fddef7abb55f",
+  "policy_version": "v1.6",
+  "autonomy_stage": "2",
+  "note": "Read-only coordinator metadata; not a full source or schedule verification."
+ }
+}

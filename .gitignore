@@ -30,3 +30,13 @@ backtest/.cache/
 data/cache/
 *.parquet
 *.feather
+
+# Local generated media and preview artifacts
+*.log
+video/out/*
+!video/out/explanation.mp4
+!video/out/fast-source-contact-sheet.png
+submission-site/dist/
+submission-site/local-*
+submission-site/.qoder/
+submission-site/.*.qoder.site

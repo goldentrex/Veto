@@ -167,17 +167,21 @@ def template(name: str) -> dict:
 
 def phase_prompt(phase: str, entry: dict | None = None) -> str:
     entry = entry or {}
-    pre, acct, extra = "", "", f" --broker state/broker --quotes /tmp/quotes.json --prepared-market /tmp/{phase}-market.json"
+    pre, acct, extra = "", "", (f" --broker state/broker --quotes /tmp/quotes.json "
+                                f"--prepared-market /tmp/{phase}-market.json "
+                                "--extra-symbols-file /tmp/quote-symbols.json")
     pin = str(POLICY.get("accounts", {}).get("competition_id"))
     broker = (
         f"Target only paper account {pin}; do not discover or substitute another account. "
         f"Call sim_trade_position_list once for account {pin} and write the untouched successful raw response "
         "to /tmp/quote-positions.json. This preliminary read is only for symbol discovery, not the snapshot. "
         f"Run `cd /data/workspace/veto && python3 scripts/broker_bridge.py symbols {phase} "
-        "@/tmp/quote-positions.json`; use only its symbols field, never ad-hoc universe parsing. "
-        f"Before fetching live quotes or the broker snapshot, run `cd /data/workspace/veto && python3 "
-        f"scripts/cycle.py --prepare-market /tmp/{phase}-market.json --phase {phase} "
-        "--account-state state/account.json`. If preparation fails, report HOLD and stop; if it prints "
+        "@/tmp/quote-positions.json --out /tmp/quote-symbols.json`; use only its symbols field, never "
+        "ad-hoc universe parsing. Before fetching live quotes or the broker snapshot, run "
+        "`cd /data/workspace/veto && python3 scripts/cycle.py "
+        f"--prepare-market /tmp/{phase}-market.json --phase {phase} "
+        "--account-state state/account.json --extra-symbols-file /tmp/quote-symbols.json`. "
+        "If preparation fails, report HOLD and stop; if it prints "
         "NO_ACTION, stop. Historical loading must finish before live evidence is fetched. "
         "Call quote_stock_quote exactly once for those symbols and write the untouched raw response "
         "to /tmp/quotes.json. Immediately run `cd /data/workspace/veto && python3 scripts/broker_bridge.py "
@@ -262,27 +266,54 @@ def phase_prompt(phase: str, entry: dict | None = None) -> str:
 
 
 AUTOPILOT_CRON = "*/5 9-16 * * 1-5"
+SAFETY_CRON = "*/5 9-16 * * 1-5"
 
 
 def autopilot_tick_prompt() -> str:
     return (
-        "VETO autopilot tick (cloud autonomy). Execute in order without exploratory Read, grep, ls, "
-        f"source inspection, or commentary between steps. (1) Run only this bootstrap command: {BOOTSTRAP}. "
-        f"(2) Run `cd /data/workspace/veto && python3 scripts/autopilot.py --src-name {SRC['name']}`. "
+        "VETO entry-lane autopilot tick (cloud autonomy). Stops and flatten run only on the independent "
+        "safety schedule; never execute them in this lane. Execute in order without exploratory Read, "
+        "grep, ls, source inspection, or commentary between steps. "
+        f"(1) Run only this bootstrap command: {BOOTSTRAP}. "
+        f"(2) Run `cd /data/workspace/veto && python3 scripts/autopilot.py --lane entries "
+        f"--src-name {SRC['name']}`. "
         'It prints compact JSON: either {"status": "NO_OP", ...} or {"due": [{"key", "phase", '
         '"instructions"} ...]}. (3) If NO_OP, print it and stop immediately: no broker calls, no orders. '
         "(4) Otherwise execute each due phase's instructions exactly as printed, in the given order; they "
         "are the standard VETO phase prompts. READY_FOR_GUARD is not phase completion: finish the "
         "required veto-guard handoffs and report their actual results before marking the phase done. "
         "A missing or failed handoff is HOLD, not success. After a phase completes successfully, run `cd "
-        "/data/workspace/veto && python3 scripts/autopilot.py --done <key>` with that phase's key. If a "
-        "phase reports HOLD or fails, do not mark it done; you may still run any remaining stops or "
-        "flatten phase (safety), then stop. Never originate a trade yourself: only the printed phase "
-        "instructions, the deterministic risk gate and veto-guard may lead to an order. If any broker "
-        "read, prepared-market or snapshot validation fails, report HOLD and wait for the next tick's "
-        "complete fresh-evidence sequence; never retry with cached responses, re-prepare after live reads, "
-        "edit capture receipts, refresh a timestamp or invent data. "
-        "Print compact JSON only."
+        "/data/workspace/veto && python3 scripts/autopilot.py --lane entries --done <key>` with that "
+        "phase's key. If a phase reports HOLD or fails, do not mark it done; stop this lane. Never "
+        "originate a trade yourself: only the printed phase instructions, the deterministic risk gate and "
+        "veto-guard may lead to an order. If any broker read, prepared-market or snapshot validation "
+        "fails, report HOLD and wait for the next tick's complete fresh-evidence sequence; never retry "
+        "with cached responses, re-prepare after live reads, edit capture receipts, refresh a timestamp "
+        "or invent data. Print compact JSON only."
+    )
+
+
+def safety_tick_prompt() -> str:
+    return (
+        "VETO safety-lane tick. This lane is independent of the entry/reviewer chain and owns only "
+        "stops and flatten. Execute in order without exploratory Read, grep, ls, source inspection, or "
+        f"commentary between steps. (1) Run only this bootstrap command: {BOOTSTRAP}. "
+        f"(2) Run `cd /data/workspace/veto && python3 scripts/autopilot.py --lane safety "
+        f"--src-name {SRC['name']}`. "
+        'It prints compact JSON: either {"status": "NO_OP", ...} or {"due": [{"key", "phase", '
+        '"instructions"} ...]}. (3) If NO_OP, print it and stop immediately: no broker calls, no orders. '
+        "(4) Otherwise execute stops first and flatten second, exactly as printed. Never run premarket, "
+        "preclear, orb, monitor, swing or postmortem in this lane. READY_FOR_GUARD is not phase "
+        "completion: finish the required veto-guard handoffs and report actual results. A missing or "
+        "failed handoff is HOLD, not success. After flatten completes successfully, run `cd "
+        "/data/workspace/veto && python3 scripts/autopilot.py --lane safety --done flatten`; never mark "
+        "stops done because it is polled every tick. If stops HOLD or fail, do not mark anything done; "
+        "still attempt flatten when due because it is protective. If flatten HOLDs or fails, leave it "
+        "due for the next independent safety tick. Never originate a trade yourself: only the printed "
+        "phase instructions, the deterministic risk gate and veto-guard may lead to an order. If any "
+        "broker read, prepared-market or snapshot validation fails, report HOLD and wait for the next "
+        "tick's complete fresh-evidence sequence; never retry with cached responses, re-prepare after "
+        "live reads, edit capture receipts, refresh a timestamp or invent data. Print compact JSON only."
     )
 
 
@@ -308,16 +339,15 @@ def schedules(cal: dict) -> dict:
                          "live_cron": p["cron"], "delete_after": sch["delete_schedules_after"]},
         }
         out[key] = {"create": create, "go_live": {"trigger_policy": cron}, "template": tmpl}
-    # Stage-2 autopilot: ONE cron schedule drives the whole day in a single reuse_session
-    # (T3-proven persistence), so preclear ARMED intents survive into orb and postmortem
-    # sees the day's ledgers. The dispatcher (scripts/autopilot.py) decides each tick's phase.
+    # The entry lane keeps one reuse_session so ARMED intents survive into orb. The
+    # safety lane has its own reuse_session and cannot queue behind a long reviewer run.
     auto_cron = {"type": "cron", "expression": AUTOPILOT_CRON, "timezone": sch["timezone"]}
     out["autopilot"] = {
         "create": {
             "identity_id": IDS["identity_id"],
             "template_id": _id("templates", "veto-desk-chief"),
             "name": "veto-autopilot",
-            "description": "VETO autopilot tick (every 5 min 09:00-16:55 ET Mon-Fri); dispatcher decides the phase",
+            "description": "VETO entry lane (every 5 min 09:00-16:55 ET Mon-Fri); excludes stops/flatten",
             "initial_events": [{"type": "user.message", "content": autopilot_tick_prompt()}],
             "trigger_policy": {"type": "manual"},
             "execution": {"session_mode": "reuse_session", "max_concurrent_runs": 1,
@@ -328,6 +358,24 @@ def schedules(cal: dict) -> dict:
         },
         "go_live": {"trigger_policy": auto_cron},
         "template": "veto-desk-chief",
+    }
+    safety_cron = {"type": "cron", "expression": SAFETY_CRON, "timezone": sch["timezone"]}
+    out["safety"] = {
+        "create": {
+            "identity_id": IDS["identity_id"],
+            "template_id": _id("templates", "veto-desk-chief-lite"),
+            "name": "veto-safety",
+            "description": "VETO safety lane (every 5 min 09:00-16:59 ET Mon-Fri); stops then flatten",
+            "initial_events": [{"type": "user.message", "content": safety_tick_prompt()}],
+            "trigger_policy": {"type": "manual"},
+            "execution": {"session_mode": "reuse_session", "max_concurrent_runs": 1,
+                          "max_attempts": 1, "timeout_ms": 300000},
+            "environment_id": IDS["environment_id"],
+            "metadata": {"project": "veto", "phase": "safety", "model_tier": "cheapest",
+                         "live_cron": SAFETY_CRON, "delete_after": sch["delete_schedules_after"]},
+        },
+        "go_live": {"trigger_policy": safety_cron},
+        "template": "veto-desk-chief-lite",
     }
     return out
 

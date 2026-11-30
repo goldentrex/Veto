@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="VETO — a deterministic AI paper-trading desk with adversarial review, a sole-writer guard, real broker evidence, and explicit limitations." />
+    <meta name="theme-color" content="#f5f6f8" />
+    <title>VETO — Qoder x moomoo Agent Trading Competition</title>
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="shell header-inner">
+        <a class="brand" href="#top" aria-label="VETO home">
+          <span class="brand-mark">V</span>
+          <span>VETO</span>
+        </a>
+        <nav class="nav" aria-label="Page sections">
+          <a href="#downloads">Downloads</a>
+          <a href="#demo">Demo</a>
+          <a href="#strategy">Strategy</a>
+          <a href="#results">Results</a>
+          <a href="#evidence">Evidence</a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="hero" id="top">
+        <div class="shell hero-grid">
+          <div class="hero-copy">
+            <p class="eyebrow">Moomoo x Qoder AI Paper Trading Agent Challenge</p>
+            <h1>AI proposes.<br />Code decides.<br /><span>The guard trades.</span></h1>
+            <p class="lede">VETO is a deterministic paper-trading desk where disjoint analysts propose, a different-model red team can veto or shrink, and a 20-rule guard is the only broker writer.</p>
+            <div class="status-chip"><span class="status-dot"></span> Window closed · post-close unverified</div>
+            <div class="hero-actions">
+              <a class="button primary" href="#downloads">Get the submission</a>
+              <a class="button secondary" href="#demo">Watch the 90-second demo</a>
+            </div>
+          </div>
+          <div class="hero-visual" aria-label="Guard sole-writer diagram">
+            <svg viewBox="0 0 520 520" role="img" aria-labelledby="guard-title guard-desc">
+              <title id="guard-title">Guard sole-writer architecture</title>
+              <desc id="guard-desc">Twenty risk gates surround a central guard that is the only component allowed to write broker orders.</desc>
+              <circle cx="260" cy="260" r="210" fill="none" stroke="#d9dde3" />
+              <circle cx="260" cy="260" r="154" fill="none" stroke="#e8ecf2" />
+              <g id="spokes"></g>
+              <circle cx="260" cy="260" r="104" fill="#e8efff" stroke="#1d4ed8" stroke-width="2" />
+              <text x="260" y="250" text-anchor="middle" class="svg-guard">GUARD</text>
+              <text x="260" y="284" text-anchor="middle" class="svg-small">SOLE WRITER</text>
+            </svg>
+            <div class="visual-facts">
+              <div><strong>20</strong><span>risk gates</span></div>
+              <div><strong>6</strong><span>research sleeves</span></div>
+              <div><strong>1</strong><span>broker writer</span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="metrics" aria-label="Verified competition metrics">
+        <div class="shell metric-grid">
+          <div class="metric"><span>Last sealed equity</span><strong>$99,921.38</strong><small>Nov 25, 19:10 UTC</small></div>
+          <div class="metric"><span>Net return</span><strong class="loss">−0.0786%</strong><small>−$78.63 from $100,000</small></div>
+          <div class="metric"><span>Filled orders</span><strong>4</strong><small>2 closed round trips</small></div>
+          <div class="metric"><span>Distinct tickers</span><strong class="loss">2 / 3</strong><small>BMY + TEAM only</small></div>
+          <div class="metric"><span>Measured credits</span><strong>1,003.59</strong><small>lower bound, not account-wide billing</small></div>
+        </div>
+      </section>
+
+      <section class="section" id="downloads">
+        <div class="shell">
+          <div class="section-heading">
+            <p class="eyebrow">Submission package</p>
+            <h2>Everything the judges need.</h2>
+            <p>The deck, runnable agent, demo, and write-up are public and downloadable. The runnable archive keeps code, skills, documentation, metrics, and evidence; media is hosted separately to stay within platform limits.</p>
+          </div>
+          <div class="download-grid">
+            <a class="download-card" href="/assets/veto-submission-deck.pptx" download>
+              <span class="file-type">PPTX</span>
+              <h3>Presentation deck</h3>
+              <p>Editable 10-slide deck covering mechanism, strategy, risk, results, limitations, and reuse.</p>
+              <span class="download-meta">2.7 MB · Download deck</span>
+            </a>
+            <a class="download-card featured" href="/assets/veto-agent-runnable.zip" download>
+              <span class="file-type">ZIP</span>
+              <h3>Runnable agent package</h3>
+              <p>Source, skills, tests, policy, decision logs, broker seals, metrics, and hashed evidence. Runtime trading is disabled and the account is unpinned.</p>
+              <span class="download-meta">8.6 MB · 133 isolated tests pass</span>
+            </a>
+            <a class="download-card" href="/assets/veto-demo-90s.mp4" download>
+              <span class="file-type">MP4</span>
+              <h3>90-second demo</h3>
+              <p>1080p30 H.264/AAC with burned-in English captions and an original 128 BPM soundtrack.</p>
+              <span class="download-meta">7.4 MB · Watch or download</span>
+            </a>
+            <a class="download-card" href="/assets/veto-submission-writeup.md" download>
+              <span class="file-type">MD</span>
+              <h3>Full write-up</h3>
+              <p>Rubric-aligned explanation of the architecture, risk limits, real results, failures, and evidence caveats.</p>
+              <span class="download-meta">17 KB · Download write-up</span>
+            </a>
+          </div>
+          <div class="integrity-strip">
+            <div><span class="check">✓</span><strong>Credential scan clean</strong></div>
+            <div><span class="check">✓</span><strong>18 evidence hashes verified</strong></div>
+            <div><span class="check">✓</span><strong>894 full-suite tests pass</strong></div>
+            <div><span class="check">✓</span><strong>No cloud or broker calls by verifier</strong></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section tinted" id="demo">
+        <div class="shell">
+          <div class="section-heading split-heading">
+            <div>
+              <p class="eyebrow">Demo</p>
+              <h2>The system, without the sales pitch.</h2>
+            </div>
+            <p>The faster cut keeps the technology detail and explains plainly why strong controls did not produce a proven trading edge.</p>
+          </div>
+          <div class="video-frame">
+            <video controls preload="metadata" poster="/assets/hook.png" aria-label="VETO 90-second submission demo">
+              <source src="/assets/veto-demo-90s.mp4" type="video/mp4" />
+              Your browser does not support embedded video. <a href="/assets/veto-demo-90s.mp4">Download the MP4</a>.
+            </video>
+          </div>
+          <div class="chapter-strip" aria-label="Demo chapters">
+            <figure><img src="/assets/hook.png" alt="VETO opening frame" loading="lazy" decoding="async" /><figcaption>01 · The guard is the only writer</figcaption></figure>
+            <figure><img src="/assets/agents.png" alt="Agent orchestration chapter" loading="lazy" decoding="async" /><figcaption>04 · Many agents, one write path</figcaption></figure>
+            <figure><img src="/assets/results.png" alt="Observed equity result chapter" loading="lazy" decoding="async" /><figcaption>07 · The result, without smoothing</figcaption></figure>
+            <figure><img src="/assets/why.png" alt="Weak result explanation chapter" loading="lazy" decoding="async" /><figcaption>10 · Why the result stayed weak</figcaption></figure>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="strategy">
+        <div class="shell">
+          <div class="section-heading">
+            <p class="eyebrow">Strategy & architecture</p>
+            <h2>Rules first. Model second. Broker last.</h2>
+            <p>Python computes signals, indicators, position size, and deterministic risk. AI can only veto or reduce eligible ORB risk; it cannot originate or increase an order.</p>
+          </div>
+          <div class="pipeline" aria-label="Four-stage order path">
+            <div class="pipeline-step"><span>01</span><h3>Fresh data</h3><p>Fresh quote, right account, current signal.</p></div>
+            <div class="pipeline-arrow" aria-hidden="true">→</div>
+            <div class="pipeline-step"><span>02</span><h3>20 risk gates</h3><p>Limits and provenance checked before opinion.</p></div>
+            <div class="pipeline-arrow" aria-hidden="true">→</div>
+            <div class="pipeline-step"><span>03</span><h3>AI review</h3><p>Different-model red team may veto or shrink.</p></div>
+            <div class="pipeline-arrow" aria-hidden="true">→</div>
+            <div class="pipeline-step accent"><span>04</span><h3>Guard order</h3><p>The only component with broker-write tools.</p></div>
+          </div>
+          <div class="two-column">
+            <div class="panel">
+              <h3>Separation of duties</h3>
+              <ul class="clean-list">
+                <li><strong>Desk chief</strong> coordinates phases and has no order tools.</li>
+                <li><strong>Chart + flow</strong> receive disjoint price and news inputs.</li>
+                <li><strong>Red team</strong> uses a different model and can only veto or shrink.</li>
+                <li><strong>Guard</strong> rechecks R1–R20 and writes the order.</li>
+              </ul>
+            </div>
+            <div class="panel">
+              <h3>Automation & auditability</h3>
+              <ul class="clean-list">
+                <li>Five-minute autopilot on weekday America/New_York sessions.</li>
+                <li>Six content-hashed skills with a read-only cockpit and logs.</li>
+                <li>Stage 2 routes gate-clean proposals to the guard; exceptions fail closed.</li>
+                <li>Soft stops depend on scheduler checks; delays and missing data remain risks.</li>
+              </ul>
+            </div>
+          </div>
+          <div class="risk-grid">
+            <div><span>Daily loss halt</span><strong>−1.5%</strong><small>halt new entries</small></div>
+            <div><span>Daily loss flatten</span><strong>−2.0%</strong><small>flatten exposure</small></div>
+            <div><span>Single-name cap</span><strong>40%</strong><small>competition cap</small></div>
+            <div><span>Portfolio heat</span><strong>6%</strong><small>maximum</small></div>
+            <div><span>Order cap</span><strong>200</strong><small>competition cap</small></div>
+            <div><span>Soft stop</span><strong>60</strong><small>orders</small></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section tinted" id="results">
+        <div class="shell">
+          <div class="section-heading">
+            <p class="eyebrow">What worked, what failed, and why</p>
+            <h2>Strong controls. Weak outcome.</h2>
+            <p>The engineering was auditable and conservative. The live sample was too small, too narrow, and too operationally constrained to establish an edge.</p>
+          </div>
+          <div class="results-grid">
+            <article class="result-panel worked">
+              <h3>Worked</h3>
+              <div class="result-stat"><strong>374</strong><span>sealed equity polls</span></div>
+              <div class="result-stat"><strong>20</strong><span>deterministic risk gates</span></div>
+              <div class="result-stat"><strong>0</strong><span>open positions at the last seal</span></div>
+            </article>
+            <article class="result-panel failed">
+              <h3>Failed</h3>
+              <div class="result-stat"><strong>184</strong><span>failed schedule runs out of 766</span></div>
+              <div class="result-stat"><strong>4</strong><span>filled orders across 2 round trips</span></div>
+              <div class="result-stat"><strong>2 / 3</strong><span>required distinct tickers</span></div>
+            </article>
+          </div>
+          <div class="cause-grid">
+            <article><span>01 · Too few entries</span><h3>Narrow participation</h3><p>Conservative filters and disabled negative-OOS sleeves left only BMY and TEAM.</p></article>
+            <article><span>02 · Operational drag</span><h3>Execution friction</h3><p>Stale-data and preclear defects suppressed otherwise eligible paths.</p></article>
+            <article><span>03 · No proven edge</span><h3>Sample too small</h3><p>Two round trips cannot validate alpha; live v1.6 performance remains unproven.</p></article>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="evidence">
+        <div class="shell">
+          <div class="section-heading split-heading">
+            <div>
+              <p class="eyebrow">Evidence integrity</p>
+              <h2>No invented close. No synthetic finality.</h2>
+            </div>
+            <p>The trading window closed Nov 27, but the latest sealed broker observation is Nov 25. The package therefore remains <code>closed_window_unverified</code>.</p>
+          </div>
+          <div class="timeline" aria-label="Evidence timeline">
+            <div><span class="timeline-date">Nov 17</span><strong>Window opens</strong><p>Competition account 5830147 only.</p></div>
+            <div><span class="timeline-date">Nov 25 · 19:10 UTC</span><strong>$99,921.375 observed</strong><p>Last sealed broker snapshot; zero open positions.</p></div>
+            <div class="missing"><span class="timeline-date">Nov 27 · close</span><strong>Post-close seal missing</strong><p>46.83-hour gap; no verified final close.</p></div>
+          </div>
+          <div class="evidence-notes">
+            <div><h3>Result scope</h3><p>Observed-poll maximum drawdown is −0.0959%. Missing daily closes on Nov 17, Nov 25, and Nov 27 mean Sharpe is unavailable.</p></div>
+            <div><h3>Market context</h3><p>SPY returned −1.315% through Nov 27. Veto-minus-SPY is +1.2364 percentage points, but the end dates differ, so the comparison is indicative only.</p></div>
+            <div><h3>Compliance</h3><p>The three-ticker requirement is not met. No trade was manufactured to conceal the limitation, and no Practice or excluded-account result is mixed in.</p></div>
+          </div>
+          <div class="inspect-panel">
+            <div>
+              <h3>Inspect it locally</h3>
+              <p>The packaged policy is disabled and unpinned. These commands do not place orders or activate cloud agents.</p>
+            </div>
+            <pre><code>python3.11 scripts/risk_gate.py --print-config
+python3.11 -m pytest tests/test_risk_gate.py \
+  tests/test_committee.py tests/test_submission_export.py -q</code></pre>
+          </div>
+        </div>
+      </section>
+
+      <section class="section tinted" id="hashes">
+        <div class="shell">
+          <div class="section-heading">
+            <p class="eyebrow">Public downloads</p>
+            <h2>Verify the exact files.</h2>
+            <p>SHA-256 hashes below identify the public assets. The runnable archive also contains its own bundle manifest and the full 18-file evidence manifest.</p>
+          </div>
+          <div class="hash-list">
+            <div><span>Presentation deck</span><code>0ace5dbb1419cbf801424deff64f7b35a19e9da94360c5bb3472249c40c84714</code></div>
+            <div><span>Runnable agent package</span><code>a25219dc551181f302d237be54ba80d05a1ab101d87bffd1d5f5e01078d26b2f</code></div>
+            <div><span>90-second demo</span><code>760faa61ac17fb8a6dd72e75d7d388b46d63ce190c07eced5e5658b2a2fc39a5</code></div>
+            <div><span>Write-up</span><code>b698a545a6ddd03a5d77adc019ddfb7f417bde16d76c52e0d0a919cdbc7439dc</code></div>
+          </div>
+          <div class="evidence-links">
+            <a href="/assets/metrics.json" download>Metrics JSON</a>
+            <a href="/assets/evidence-manifest.json" download>Evidence manifest</a>
+            <a href="/assets/verification.json" download>Public file verification</a>
+            <a href="/assets/veto-submission-writeup.md" download>Full write-up</a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="shell footer-inner">
+        <div><strong>VETO</strong><span>Paper trading · simulated funds · not investment advice</span></div>
+        <p>Competition account 5830147 only. Practice account 5297175 and excluded accounts are never included in results.</p>
+      </div>
+    </footer>
+
+    <script>
+      const spokes = document.getElementById('spokes');
+      const ns = 'http://www.w3.org/2000/svg';
+      for (let i = 0; i < 20; i += 1) {
+        const angle = (i / 20) * Math.PI * 2 - Math.PI / 2;
+        const line = document.createElementNS(ns, 'line');
+        const inner = 166;
+        const outer = i % 5 === 0 ? 198 : 186;
+        line.setAttribute('x1', 260 + Math.cos(angle) * inner);
+        line.setAttribute('y1', 260 + Math.sin(angle) * inner);
+        line.setAttribute('x2', 260 + Math.cos(angle) * outer);
+        line.setAttribute('y2', 260 + Math.sin(angle) * outer);
+        line.setAttribute('stroke', i % 5 === 0 ? '#1d4ed8' : '#d9dde3');
+        line.setAttribute('stroke-width', i % 5 === 0 ? '4' : '2');
+        spokes.appendChild(line);
+      }
+    </script>
+  </body>
+</html>

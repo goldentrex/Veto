@@ -1,17 +1,16 @@
-# VETO submission deck — outline (10 slides, skeleton only; no slides rendered today)
+# VETO submission deck — final candidate, Nov 28, 2026
 
-Criteria (handbook): risk-adjusted return 25% · Qoder & Cloud Agent usage 30% · strategy & risk design 30% · reusability & documentation 15%.
-Blank = the competition has not produced the number yet; never fill with a backtest or synthetic figure.
+Ten editable slides; light neutral canvas, dark disclaimer strip, cool blue/slate. Submission deadline Nov 30 23:59 SGT. No upload is implied.
 
-| # | Slide | One line of content | Criterion |
-|---|---|---|---|
-| 1 | Thesis | VETO is a paper-only US desk where deterministic Python computes and adversarial LLMs may only remove risk: five sleeves, one R1–R20 gate, human-approved execution. | Strategy & risk design |
-| 2 | Separation of duties | Chief coordinates; Analyst (Qwen) and Red Team (DeepSeek, different family) veto/downsize only; Guard alone holds order tools, always_ask on every order; 30 live/crypto/futures tools hidden+denied on all five templates. | Qoder & Cloud usage |
-| 3 | Cloud orchestration | 5 templates + 9 manual schedules (preclear 09:36 fan-out, orb 09:51 closed bars, Nov 27 12:45 broker-state flatten), 6 reusable skills, 14 measured test runs for 14.35 credits, projected 46–161 credits/day vs 225 budget. | Qoder & Cloud usage |
-| 4 | Pre-registered evidence | Frozen protocol (734d4e3) + K1/K2 addenda committed before runs; latest-30% OOS once: A 0.5 (8 days, t 0.854), B 0 (n 291, t −4.91), C 0.5 (n 423, gap fills, t 0.865), D 1.0 untested, E 1.0 (421 weeks, t 1.367). | Strategy & risk design |
-| 5 | Three-ticker answer | Sleeve E ranks 16 ETFs weekly, holds the top 3 above SMA100 (3 holdings on 71% of 6755 sessions), buys up to 3 on day one; combined v1.3 trades 1.23/day with ≥3 distinct tickers in 10/13 weeks. | Strategy & risk design |
-| 6 | Risk controls | 20% single-name / 3% heat / 120% intraday / 60% overnight caps, −1% daily-loss stop and −1.5% flatten, −3%/−5% drawdown responses, loser-streak halving, soft stops polled 5-min, reducing exits bind only R1/R20. | Strategy & risk design |
-| 7 | Backtest vs SPY | Common 60 sessions −0.15% vs SPY −3.13% (OOS part +0.62% vs −4.29%, Sharpe 1.005); long C+E 2010–2026 Sharpe 0.542, maxDD −7.88% vs SPY −33.7%; E lost only −3.5% in 2008 and −3.9% in 2022 — not proof of edge. | Risk-adjusted return |
-| 8 | Competition results | Return ____%, Sharpe ____, maxDD ____%, ____ trades, ____ distinct tickers, P&L $____ vs SPY ____% (Nov 17–27, competition account only). | Risk-adjusted return |
-| 9 | What failed, what we fixed | B killed at t −4.91; C halved deliberately to the conservative gap-fill model; E's first harness run invalid (unsold holdings) — declared, fixed, re-run once; cloud refresh host-blocked, recorded not bypassed; practice rehearsal +$1.08 net proves plumbing only. | Reusability & documentation |
-| 10 | Runnable package | One-command release script (dry-run/--verify/--apply, never cron, never trading-on), 387 tests, packaged skills, cockpit with dollar/R attribution, runbooks and this deck's evidence chain in git. | Reusability & documentation |
+1. **VETO:** code computes, models can only reduce risk; paper account 5830147, policy v1.6, autonomy stage 2.
+2. **Six roles, one order path:** ORB chart/flow inputs are disjoint; other sleeves deterministic; guard alone writes paper orders.
+3. **Measured cloud spend:** 1,003.59-credit lower bound, 157.93 deduplicated ledger plus 845.66 additional scheduled-session usage; 766 schedule runs and 94 metered sessions. Not account-wide billing or measured per-cycle savings.
+4. **Registered, then tested:** protocol 734d4e3 precedes designated tests; C fill-model choice, E harness rerun and later changes disclosed.
+5. **Diversification:** historical E rule ranks 16 ETFs weekly, top three above 100-day average; 71% of 6,755 historical sessions held three. Not live trading compliance.
+6. **Breakers:** risk-on day halt −1.5%, flatten −2%; internal name cap 20%, heat 6%; DD −3% halves, −5% blocks entries. Soft stops can be late.
+7. **Historical results:** v1.3 backtests vs matched SPY windows, not competition returns or validation of live FULL-posture overlay.
+8. **Observed results, not overclaimed:** sealed Nov 25 broker equity $99,921.375; four filled orders, two closed round trips, two distinct tickers (BMY, TEAM); observed return −0.0786% and observed-poll max drawdown −0.0959%. Status is `closed_window_unverified`, not post-close verified. Three-ticker requirement is explicitly **not met (2 of 3)**. Real observed-equity chart and SPY comparison are labeled indicative.
+9. **Failures and fixes:** B negative OOS, F zero OOS trades, declared E harness correction; practice P&L proves plumbing only. Operational failures include 184 failed schedule runs, alert deduplication and silent-scheduler watching; platform credential rejection remained unresolved without synthetic fallback.
+10. **Reuse:** safe local config inspection and 894 passing tests; source, skills and hashed evidence. Cloud activation needs separate credentials/authorization.
+
+Metrics source: `submission/metrics.json`; native broker fills use `cum_qty` and `symbol`. Deck numbers are manually reviewed. The package remains provisional because the last sealed broker observation predates the Nov 27 close; the date alone never promotes it to final.

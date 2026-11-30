@@ -172,6 +172,49 @@ def test_market_preparation_is_order_free_and_reused_without_network(tmp_path, m
         assert "new preparation, quotes and broker capture" in held["retry"]
 
 
+def test_flatten_preparation_includes_fresh_position_missing_from_account_state(tmp_path, monkeypatch):
+    import shutil
+    start = datetime.fromisoformat("2026-11-24T15:55:00-05:00")
+    shutil.copytree(cycle.ROOT / "config", tmp_path / "config")
+    monkeypatch.setattr(cycle, "ROOT", tmp_path)
+    monkeypatch.setattr(ledger, "ROOT", tmp_path)
+    monkeypatch.setattr(cycle, "_now", lambda args: start)
+    account = tmp_path / "account.json"
+    account.write_text(json.dumps(base_state()))
+    symbols_file = tmp_path / "quote-symbols.json"
+    symbols_file.write_text(json.dumps({"symbols": ["US.TEAM"]}))
+    frame = pd.DataFrame({"open": [140.], "high": [141.], "low": [139.], "close": [140.], "volume": [1000.]},
+                         index=pd.DatetimeIndex([start - pd.Timedelta(minutes=5)]).tz_convert(cycle.vcal.ET))
+    loaded = []
+    def load(symbols, policy, **kwargs):
+        loaded.append(symbols)
+        return {"daily": {}, "intraday": {s: frame for s in symbols}, "quotes": {},
+                "sources": {"real": len(symbols), "synthetic": 0}}
+    monkeypatch.setattr(cycle, "load_market", load)
+    args = args_for("flatten", None, account=account)
+    args.offline = False
+    args.prepare_market = str(tmp_path / "market.json")
+    args.extra_symbols_file = str(symbols_file)
+    args.orders = str(tmp_path / "orders.json")
+    result = cycle.run_phase(args)
+    assert result["action"] == "MARKET_PREPARED"
+    assert loaded == [["SPY", "TEAM"]]
+    prepared = json.loads((tmp_path / "market.json").read_text())
+    assert "TEAM" in prepared["intraday"]
+    market = cycle.load_prepared_market(
+        prepared, ["SPY", "TEAM"], active_policy(), want_daily=False, now=start
+    )
+    pd.testing.assert_frame_equal(market["intraday"]["TEAM"], frame, check_dtype=False)
+
+
+@pytest.mark.parametrize("payload", [{"symbols": []}, {"symbols": ["US.TEAM;rm"]}, {"symbols": [1]}])
+def test_extra_symbol_response_fails_closed(tmp_path, payload):
+    path = tmp_path / "symbols.json"
+    path.write_text(json.dumps(payload))
+    with pytest.raises(ValueError, match="extra.symbol"):
+        cycle.load_extra_symbols(str(path))
+
+
 @pytest.mark.parametrize("reason,deferred", [("quote future-dated or stale", True), ("missing required stop", False)])
 def test_preclear_defers_only_freshness_failures_without_poisoning_state(tmp_path, monkeypatch, reason, deferred):
     monkeypatch.setattr(ledger, "ROOT", tmp_path)

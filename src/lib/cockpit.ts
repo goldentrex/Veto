@@ -71,6 +71,57 @@ async function readJson<T = Json>(rel: string): Promise<{ data: T | null; mtime:
   }
 }
 
+export function brokerOrderTimestamp(order: Json): number | null {
+  const raw = order.created_at ?? order.create_time ?? order.order_time;
+  if (raw == null || (typeof raw !== "number" && typeof raw !== "string") || (typeof raw === "string" && !raw.trim())) return null;
+  const numeric = Number(raw);
+  const seconds = Number.isFinite(numeric)
+    ? numeric / (Math.abs(numeric) >= 1e14 ? 1e6 : Math.abs(numeric) >= 1e11 ? 1e3 : 1)
+    : Date.parse(String(raw)) / 1000;
+  return Number.isFinite(new Date(seconds * 1000).getTime()) ? seconds : null;
+}
+
+export async function liveBroker(pin: string | null): Promise<Json | null> {
+  if (!pin) return null;
+  const meta = (await readJson("state/broker_live/snapshot.json")).data;
+  if (!meta || String(meta.account_id) !== String(pin)) return null;
+  const crypto = await import("crypto");
+  const names = ["funds", "positions", "orders"] as const;
+  const blobs: Record<string, Buffer> = {};
+  for (const n of names) {
+    try {
+      blobs[n] = await fs.readFile(path.join(ROOT, "state/broker_live", `${n}.json`));
+    } catch {
+      return null;
+    }
+    if (crypto.createHash("sha256").update(blobs[n]).digest("hex") !== meta.sha256?.[n]) return null;
+  }
+  const funds = JSON.parse(blobs.funds.toString("utf-8"))?.data;
+  const positions = JSON.parse(blobs.positions.toString("utf-8"))?.data?.positions;
+  const orders = JSON.parse(blobs.orders.toString("utf-8"))?.data?.orders;
+  const equity = Number(funds?.total_asset);
+  if (!Number.isFinite(equity) || equity <= 0 || !Array.isArray(positions) || !Array.isArray(orders)) return null;
+  const num = (v: unknown) => (v == null || v === "" ? null : Number(v));
+  return {
+    account_id: String(meta.account_id),
+    title: null,
+    equity,
+    cash: num(funds.balance),
+    market_value: num(funds.mv),
+    unrealized: num(funds.unrealized_profit),
+    positions: positions.map((p: Json) => ({ symbol: String(p.code ?? p.symbol ?? "").split(".").pop(), qty: p.qty ?? p.quantity ?? 0 })),
+    positions_raw: positions,
+    orders_raw: orders,
+    orders_today: orders.filter((o: Json) => {
+      const ts = brokerOrderTimestamp(o);
+      return ts != null && etParts(new Date(ts * 1000)).date === etParts().date;
+    }).length,
+    fetched_at: new Date(Number(meta.observed_at) * 1000).toISOString(),
+    source: "cloud autopilot tick broker reads → QCA event stream → local poll (5 min)",
+    live: true,
+  };
+}
+
 async function readJsonl(rel: string): Promise<Json[]> {
   try {
     const raw = await fs.readFile(path.join(ROOT, rel), "utf-8");
@@ -80,7 +131,7 @@ async function readJsonl(rel: string): Promise<Json[]> {
   }
 }
 
-function stamp(asOf: string | null, maxAgeMin: number, source: string): Stamp {
+export function stamp(asOf: string | null, maxAgeMin: number, source: string): Stamp {
   if (!asOf) return { as_of: null, stale: true, source };
   const age = (Date.now() - new Date(asOf).getTime()) / 60000;
   return { as_of: asOf, stale: age > maxAgeMin, source };
@@ -168,7 +219,7 @@ function buildBook(label: string, fills: { symbol: string; side: string; qty: nu
   };
 }
 
-async function qca(pathname: string): Promise<{ status: number; body: Json | null }> {
+export async function qca(pathname: string): Promise<{ status: number; body: Json | null }> {
   const pat = process.env.QODER_PAT;
   if (!pat) return { status: 0, body: null };
   try {
@@ -265,9 +316,9 @@ async function usage(ids: Json | null, cloud: Json[]) {
     recent: cloud.slice(-12).reverse().map((r) => ({
       ts: r.ts, label: r.label, agent: nameOf(r), model: modelOf(r), status: r.status,
       credits: r.total_credits ?? null, model_credits: r.model_credits ?? null, sandbox_credits: r.sandbox_credits ?? null,
-      duration_s: r.duration_s ?? null,
+      duration_s: r.duration_s ?? null, events: r.n_events ?? null, tools: Array.isArray(r.tool_calls) ? r.tool_calls.length : null,
     })),
-    tokens_note: "The QCA API reports credits only (model + sandbox runtime); it does not expose raw token counts.",
+    tokens_note: "The QCA API reports credits only (model + sandbox runtime); it does not expose raw token counts — verified at session.usage and span.model_request_end (model_usage carries credits only). Activity proxies shown instead: events and tool calls per run.",
   };
 }
 
@@ -371,7 +422,8 @@ export async function loadCockpit(opts: { withFleet?: boolean } = {}) {
     risk_per_trade_pct: policy?.risk_per_trade_pct ?? null,
   };
 
-  const lastFill = filled.flatMap((i) => (i.history ?? []).filter((h: Json) => h.to === "FILLED").map((h: Json) => ({ ...h, key: i.key, code: i.code })))
+  const lastFill = filled.flatMap((i) => (i.history ?? []).filter((h: Json) => h.to === "FILLED")
+    .map((h: Json) => ({ ...h, key: i.key, code: i.code, cum_qty: h.cum_qty ?? i.filled_qty, avg_fill_price: h.avg_fill_price ?? i.avg_fill_price })))
     .sort((a, b) => b.ts - a.ts)[0] ?? null;
   const recon = reconF.data;
   const reconciliation = {
@@ -404,6 +456,22 @@ export async function loadCockpit(opts: { withFleet?: boolean } = {}) {
   const lastDecision = decisions[0]?.ts ?? null;
   const liveAtt = (await readJson("state/attribution.json")).data;
   const lastCurve = curves.at(-1)?.points.at(-1) ?? null;
+  const live = await liveBroker(policy?.accounts?.competition_id ?? null);
+  const acctSnapshot = accountF.data && !String(accountF.data._note ?? "").startsWith("Placeholder") ? {
+    account_id: accountF.data.account_id,
+    title: accountF.data.account_title ?? null,
+    equity: accountF.data.total_equity ?? null,
+    cash: accountF.data.cash ?? null,
+    market_value: accountF.data.market_value ?? null,
+    unrealized: null as number | null,
+    positions: (accountF.data.positions ?? []) as Json[],
+    orders_today: accountF.data.orders_today ?? null,
+    fetched_at: accountF.data.fetched_at ?? null,
+    source: accountF.data.source ?? null,
+    live: false,
+  } : null;
+  const competition = live && (!acctSnapshot || new Date(live.fetched_at) > new Date(acctSnapshot.fetched_at ?? 0))
+    ? live : acctSnapshot;
   return {
     generated_at: new Date().toISOString(),
     policy,
@@ -422,12 +490,16 @@ export async function loadCockpit(opts: { withFleet?: boolean } = {}) {
     usage: await usage(idsF.data, cloud),
     cloud_runs: cloud.map(({ tool_calls, final_message, ...r }) => r),
     competition_account: accountF.data ? { id: accountF.data.account_id, placeholder: String(accountF.data._note ?? "").startsWith("Placeholder") } : null,
+    competition,
     stamps: {
       marks: stamp(marksF.data?.marks?.SPY?.as_of ?? null, 15, "state/marks.json (Yahoo 5m bar close)"),
       decisions: stamp(lastDecision, 30, "runs/*/decisions.jsonl"),
       orders: stamp(ordersF.mtime, 60, "state/orders.json"),
       reconcile: stamp(reconciliation.as_of, 60, "state/reconcile.json"),
       practice: stamp(practice?.fetched_at ?? null, 60, "state/practice_account.json (MCP sim_trade_cash_info)"),
+      competition: competition?.live
+        ? stamp(competition.fetched_at, 15, competition.source ?? "state/broker_live (QCA event stream poll)")
+        : stamp(accountF.data?.fetched_at ?? null, 60 * 24, "state/account.json (cloud broker snapshot, sim_trade_cash_info)"),
       policy: stamp(policyF.mtime, 60 * 24 * 7, "state/policy_snapshot.json (config/policy.yaml)"),
       fleet: stamp(fleetData?.fetched_at ?? null, 5, "QCA Forward API (server-side)"),
       scorecards: stamp(scorecardsF.data?.generated_at ?? null, 60 * 24, "state/scorecards.json (postmortem rebuild)"),

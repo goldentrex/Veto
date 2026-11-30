@@ -90,3 +90,34 @@ def test_sweep_stays_quiet_when_triggers_fresh_or_paused(monkeypatch, tmp_path):
     monkeypatch.setattr(w.api, "call", paused_call)
     w.sweep(state)
     assert sent == []  # deliberate kill-switch pause must not alert
+
+
+def test_identical_tick_failures_alert_once_until_recovery(monkeypatch, tmp_path):
+    sent = []
+    _wire(monkeypatch, tmp_path, "2026-11-20T16:25:00Z", sent)
+    error = {"message": "same failure", "type": "execution_failed"}
+    runs = [{"id": "run-1", "status": "failed", "started_at": "2026-11-20T16:20:00Z", "error": error}]
+
+    def fake_call(method, path, **kw):
+        if "schedule_runs" in path:
+            return 200, {"data": runs}
+        if "/schedules/" in path:
+            return 200, {"status": "active",
+                         "trigger_policy": {"type": "cron", "last_run_at": "2026-11-20T16:25:00Z"}}
+        raise AssertionError(path)
+
+    monkeypatch.setattr(w.api, "call", fake_call)
+    state = w.sweep({"initialized": True})
+    assert [e["kind"] for e in sent] == ["TICK_FAILED"]
+
+    runs = [{"id": "run-2", "status": "failed", "started_at": "2026-11-20T16:21:00Z", "error": error}, *runs]
+    state = w.sweep(state)
+    assert len(sent) == 1
+
+    runs = [{"id": "run-3", "status": "completed", "started_at": "2026-11-20T16:22:00Z"}, *runs]
+    state = w.sweep(state)
+    assert state["last_tick_failure"] is None
+
+    runs = [{"id": "run-4", "status": "failed", "started_at": "2026-11-20T16:23:00Z", "error": error}, *runs]
+    state = w.sweep(state)
+    assert [e["kind"] for e in sent] == ["TICK_FAILED", "TICK_FAILED"]

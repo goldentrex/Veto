@@ -3,9 +3,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { PaperBadge } from "@/components/ui";
+import { HelpToggle } from "@/components/help";
 
 const LINKS = [
-  { href: "/", label: "Cockpit" },
+  { href: "/", label: "Challenge" },
+  { href: "/practice", label: "Practice" },
   { href: "/playbook", label: "Playbook" },
   { href: "/sandbox", label: "Sandbox" },
   { href: "/one-pager.html", label: "One-pager" },
@@ -32,7 +34,10 @@ export function AppBar({ right }: { right?: React.ReactNode }) {
               );
             })}
           </nav>
-          {right && <div className="ml-auto flex items-center gap-2 self-center">{right}</div>}
+          <div className="ml-auto flex items-center gap-3 self-center">
+            <HelpToggle />
+            {right}
+          </div>
         </div>
       </div>
     </>

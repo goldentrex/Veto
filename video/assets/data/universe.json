@@ -1,0 +1,31 @@
+{
+ "leaders": 20,
+ "etfs": 11,
+ "orb_wide": 172,
+ "etf_rs": 16,
+ "ipo_probation": [
+  "ANT"
+ ],
+ "leader_symbols": [
+  "NVDA",
+  "AMD",
+  "AVGO",
+  "MSFT",
+  "AAPL",
+  "AMZN",
+  "GOOGL",
+  "META",
+  "TSLA",
+  "PLTR",
+  "ORCL",
+  "NFLX",
+  "CRM",
+  "MU",
+  "TSM",
+  "LLY",
+  "JPM",
+  "COST",
+  "WMT",
+  "UBER"
+ ]
+}

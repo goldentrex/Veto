@@ -17,20 +17,27 @@ function niceTicks(lo: number, hi: number): number[] {
   return ticks;
 }
 
-export function PnlChart({ pts }: { pts: CurvePoint[] }) {
+export function PnlChart({ pts, hidden = [] }: { pts: CurvePoint[]; hidden?: string[] }) {
   const ref = useRef<HTMLDivElement>(null);
   const [w, setW] = useState(560);
   const [hover, setHover] = useState<number | null>(null);
+  const series = SERIES.filter((s) => !hidden.includes(s.key));
 
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const ro = new ResizeObserver(([e]) => setW(Math.max(280, Math.floor(e.contentRect.width))));
+    const measure = () => setW(Math.max(280, Math.floor(el.clientWidth)));
+    measure();
+    const ro = new ResizeObserver(measure);
     ro.observe(el);
-    return () => ro.disconnect();
+    window.addEventListener("resize", measure);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", measure);
+    };
   }, []);
 
-  const vals = SERIES.flatMap((s) => pts.map((p) => p[s.key])).filter((v): v is number => v != null).map(toPct);
+  const vals = series.flatMap((s) => pts.map((p) => p[s.key])).filter((v): v is number => v != null).map(toPct);
   if (vals.length === 0) {
     return <div ref={ref} className="flex h-[180px] items-center text-xs text-gray-500">no real marks</div>;
   }
@@ -42,7 +49,7 @@ export function PnlChart({ pts }: { pts: CurvePoint[] }) {
   const y = (v: number) => T + (H - T - B) * (1 - (v - lo) / (hi - lo));
   const ticks = niceTicks(lo, hi);
 
-  const endLabels = SERIES.map((s) => {
+  const endLabels = series.map((s) => {
     let i = pts.length - 1;
     while (i >= 0 && pts[i][s.key] == null) i--;
     if (i < 0) return null;
@@ -81,7 +88,7 @@ export function PnlChart({ pts }: { pts: CurvePoint[] }) {
             {pts[i].as_of_et.slice(11, 16)}
           </text>
         ))}
-        {SERIES.map((s) => {
+        {series.map((s) => {
           const segs: string[] = [];
           let cur = "";
           pts.forEach((p, i) => {
@@ -92,7 +99,7 @@ export function PnlChart({ pts }: { pts: CurvePoint[] }) {
           if (cur) segs.push(cur);
           return <path key={s.key} data-series={s.key} d={segs.join("")} fill="none" stroke={s.color} strokeWidth={s.key === "agent_veto" ? 2 : 1.5} strokeDasharray={s.key === "agent_veto" ? "5 3" : undefined} strokeLinejoin="round" strokeLinecap="round" />;
         })}
-        {SERIES.flatMap((s) => pts.map((p, i) => p[s.key] != null &&
+        {series.flatMap((s) => pts.map((p, i) => p[s.key] != null &&
           (i === 0 || pts[i - 1][s.key] == null) && (i === pts.length - 1 || pts[i + 1][s.key] == null) && (
             <circle key={`${s.key}-${i}`} data-point={s.key} cx={x(i)} cy={y(toPct(p[s.key]!))} r={3} fill={s.color} />
           )))}
@@ -104,7 +111,7 @@ export function PnlChart({ pts }: { pts: CurvePoint[] }) {
         {hover != null && (
           <g>
             <line x1={x(hover)} x2={x(hover)} y1={T} y2={H - B} stroke="var(--chart-crosshair)" strokeWidth={1} strokeDasharray="2 2" />
-            {SERIES.map((s) => hp![s.key] != null && (
+            {series.map((s) => hp![s.key] != null && (
               <circle key={s.key} cx={x(hover)} cy={y(toPct(hp![s.key]!))} r={3.5} fill={s.color} stroke="#fff" strokeWidth={1.5} />
             ))}
           </g>
@@ -113,7 +120,7 @@ export function PnlChart({ pts }: { pts: CurvePoint[] }) {
       {hp && (
         <div className="card-surface pointer-events-none absolute top-2 z-10 w-[216px] rounded-[3px] p-2 shadow-md" style={{ left: tooltipLeft }}>
           <div className="mb-1 font-mono text-[11px] font-semibold tabular-nums text-gray-900">{hp.as_of_et.slice(11)} ET</div>
-          {SERIES.map((s) => (
+          {series.map((s) => (
             <div key={s.key} className="flex items-center gap-1.5 text-[11px] leading-5">
               <span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ background: s.color }} />
               <span className="shrink-0 whitespace-nowrap text-gray-600">{s.short}</span>

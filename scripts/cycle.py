@@ -51,6 +51,31 @@ def _load_yaml(p):
         return yaml.safe_load(fh)
 
 
+def load_extra_symbols(path):
+    if not path:
+        return []
+    payload = json.loads(Path(path).read_text())
+    symbols = payload.get("symbols") if isinstance(payload, dict) else None
+    if not isinstance(symbols, list) or not symbols:
+        raise ValueError("extra-symbol response must contain a non-empty symbols list")
+    out = []
+    for value in symbols:
+        if not isinstance(value, str):
+            raise ValueError("extra symbol malformed")
+        code = value.upper()
+        if code.startswith("US."):
+            code = code[3:]
+        if not code or any(not (c.isascii() and (c.isalnum() or c in ".-")) for c in code):
+            raise ValueError("extra symbol malformed")
+        if code not in out:
+            out.append(code)
+    return out
+
+
+def market_symbols(symbols, extra):
+    return list(dict.fromkeys([*symbols, *extra]))
+
+
 def _now(args):
     if args.now:
         dt = datetime.fromisoformat(args.now)
@@ -488,6 +513,7 @@ def run_phase(args):
                               for name in ("decisions.jsonl", "notifications.jsonl"))
     preparing = getattr(args, "prepare_market", None)
     prepared_path = getattr(args, "prepared_market", None)
+    extra_symbols = load_extra_symbols(getattr(args, "extra_symbols_file", None))
     if preparing and (prepared_path or getattr(args, "broker", None) or getattr(args, "quotes", None) or rehearsal):
         raise ValueError("market preparation must run before broker/quote reads, without rehearsal")
     market_loader = load_market
@@ -580,7 +606,7 @@ def run_phase(args):
         market = {"sources": {"real": 0, "synthetic": 0}}
         extra = {"skip_reason": skip_reason}
     elif phase == "premarket":
-        syms = list(umeta.keys()) + ["VIX"]
+        syms = market_symbols(list(umeta.keys()) + ["VIX"], extra_symbols)
         market = market_loader(syms, policy, want_intraday=True, want_daily=True, moomoo_dir=args.moomoo_dir, now=dt, quotes_file=getattr(args, "quotes", None))
         market["universe_meta"] = umeta
         state["regime"] = compute_regime(market["daily"], umeta, policy, state)
@@ -592,7 +618,7 @@ def run_phase(args):
         wide = universe.get("groups", {}).get("orb_wide") or leaders
         probation = [str(r["symbol"]).upper() for r in universe.get("ipo_probation") or []]
         regime_syms = list(dict.fromkeys(leaders + ["SPY", "QQQ", "VIX"]))
-        syms = list(dict.fromkeys(wide + probation + regime_syms))
+        syms = market_symbols(list(dict.fromkeys(wide + probation + regime_syms)), extra_symbols)
         market = market_loader(syms, policy, want_intraday=True, want_daily=True, moomoo_dir=args.moomoo_dir, now=dt, quotes_file=getattr(args, "quotes", None))
         market.update({"universe": universe, "universe_meta": umeta, "state": state})
         # regime stays on the pre-adoption symbol set so adding ORB candidates cannot move breadth
@@ -607,7 +633,7 @@ def run_phase(args):
             proposals += sleeve_event.generate(market, policy)
     elif phase in ("orb", "monitor"):
         syms = U.stock_codes(universe) + policy["sleeves"]["B"]["symbols"] + ["QQQ", "VIX"] + pc_watch
-        syms = list(dict.fromkeys(syms))
+        syms = market_symbols(list(dict.fromkeys(syms)), extra_symbols)
         market = market_loader(syms, policy, want_intraday=True, want_daily=True, moomoo_dir=args.moomoo_dir, now=dt, quotes_file=getattr(args, "quotes", None))
         market.update({"universe": universe, "universe_meta": umeta, "state": state})
         state["regime"] = compute_regime(market["daily"], umeta, policy, state)
@@ -618,7 +644,7 @@ def run_phase(args):
         e_cfg = policy.get("sleeves", {}).get("E", {})
         e_syms = e_cfg.get("symbols", []) if e_cfg.get("enabled") and float(e_cfg.get("weight", 0)) > 0 else []
         syms = U.stock_codes(universe) + ["SPY", "QQQ", "VIX"] + universe.get("groups", {}).get("spdr_sectors", []) + e_syms
-        syms = list(dict.fromkeys(syms))
+        syms = market_symbols(list(dict.fromkeys(syms)), extra_symbols)
         market = market_loader(syms, policy, want_intraday=False, want_daily=True, moomoo_dir=args.moomoo_dir, now=dt, quotes_file=getattr(args, "quotes", None))
         market.update({"universe": universe, "universe_meta": umeta, "state": state})
         # breadth stays on the pre-E symbol set so the core's ETFs cannot move the regime
@@ -637,13 +663,15 @@ def run_phase(args):
             proposals += sleeve_etf_rs.generate(market, policy,
                                                 due=sleeve_etf_rs.rebalance_due(book, acct, et_date))
     elif phase == "flatten" and book.intents:
-        market = market_loader([risk_gate.split_symbol(p.get("symbol"))[1] for p in state["positions"]] or ["SPY"],
-                             policy, want_intraday=True, want_daily=False, moomoo_dir=args.moomoo_dir, now=dt, quotes_file=getattr(args, "quotes", None))
+        syms = market_symbols([risk_gate.split_symbol(p.get("symbol"))[1] for p in state["positions"]] or ["SPY"],
+                              extra_symbols)
+        market = market_loader(syms, policy, want_intraday=True, want_daily=False, moomoo_dir=args.moomoo_dir, now=dt, quotes_file=getattr(args, "quotes", None))
         market["universe_meta"] = umeta
         extra = {"flatten_deadline_et": vcal.flatten_deadline_et(dt, cal, "A")}
     elif phase == "flatten":
-        market = market_loader([risk_gate.split_symbol(p.get("symbol"))[1] for p in state["positions"]] or ["SPY"],
-                             policy, want_intraday=True, want_daily=False, moomoo_dir=args.moomoo_dir, now=dt, quotes_file=getattr(args, "quotes", None))
+        syms = market_symbols([risk_gate.split_symbol(p.get("symbol"))[1] for p in state["positions"]] or ["SPY"],
+                              extra_symbols)
+        market = market_loader(syms, policy, want_intraday=True, want_daily=False, moomoo_dir=args.moomoo_dir, now=dt, quotes_file=getattr(args, "quotes", None))
         market["universe_meta"] = umeta
         scope_all = getattr(args, "flatten_scope", "intraday") == "all"
         for p in state["positions"]:
@@ -659,6 +687,7 @@ def run_phase(args):
     elif phase == "stops" and book.intents:
         codes = list(dict.fromkeys([risk_gate.split_symbol(p.get("symbol"))[1] for p in state["positions"]]
                                    + pc_watch)) or ["SPY"]
+        codes = market_symbols(codes, extra_symbols)
         market = market_loader(codes, policy, want_intraday=True, want_daily=False, moomoo_dir=args.moomoo_dir, now=dt, quotes_file=getattr(args, "quotes", None))
         market["universe_meta"] = umeta
         extra = {"stops_checked": len(book.soft_stops(acct)), "soft_stops": book.soft_stops(acct),
@@ -667,6 +696,7 @@ def run_phase(args):
         stops_file = Path(getattr(args, "stops_file", None) or ROOT / "state" / "stops.json")
         stops = json.loads(stops_file.read_text()) if stops_file.exists() else []
         codes = list(dict.fromkeys([risk_gate.split_symbol(s.get("symbol"))[1] for s in stops] + pc_watch)) or ["SPY"]
+        codes = market_symbols(codes, extra_symbols)
         market = market_loader(codes, policy, want_intraday=True, want_daily=False, moomoo_dir=args.moomoo_dir, now=dt, quotes_file=getattr(args, "quotes", None))
         market["universe_meta"] = umeta
         triggered = []
@@ -964,6 +994,7 @@ def main(argv=None):
     ap.add_argument("--probe", help="rehearsal only: labelled PROBE entry on this code if no sleeve fires")
     ap.add_argument("--orders", help="path to orders ledger (default state/orders.json)")
     ap.add_argument("--accounts", help="premarket: sim_trade_account_list JSON for the accounts preflight")
+    ap.add_argument("--extra-symbols-file", help="broker_bridge.py symbols JSON to include fresh held symbols")
     ap.add_argument("--broker", help="dir with raw sim_trade_position_list (positions.json) and "
                                      "sim_trade_history_order_list (orders.json): rebuild state from the broker")
     ap.add_argument("--flatten-scope", choices=["intraday", "all"], default="intraday",

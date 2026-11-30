@@ -1,0 +1,29 @@
+{
+ "identity_id": "idn_64deb1b25f2db2d259417839",
+ "template_id": "tmpl_a9ff9261855646915f620c82",
+ "name": "veto-safety",
+ "description": "VETO safety lane (every 5 min 09:00-16:59 ET Mon-Fri); stops then flatten",
+ "initial_events": [
+  {
+   "type": "user.message",
+   "content": "VETO safety-lane tick. This lane is independent of the entry/reviewer chain and owns only stops and flatten. Execute in order without exploratory Read, grep, ls, source inspection, or commentary between steps. (1) Run only this bootstrap command: mkdir -p /data/workspace/veto && ([ -f /data/workspace/veto/.source-veto-src-1d540f22354d7d88.b64.txt ] || (base64 -d /data/workspace/veto-src-1d540f22354d7d88.b64.txt | tar xz -C /data/workspace/veto && rm -f /data/workspace/veto/.source-* && touch /data/workspace/veto/.source-veto-src-1d540f22354d7d88.b64.txt)). (2) Run `cd /data/workspace/veto && python3 scripts/autopilot.py --lane safety --src-name veto-src-1d540f22354d7d88.b64.txt`. It prints compact JSON: either {\"status\": \"NO_OP\", ...} or {\"due\": [{\"key\", \"phase\", \"instructions\"} ...]}. (3) If NO_OP, print it and stop immediately: no broker calls, no orders. (4) Otherwise execute stops first and flatten second, exactly as printed. Never run premarket, preclear, orb, monitor, swing or postmortem in this lane. READY_FOR_GUARD is not phase completion: finish the required veto-guard handoffs and report actual results. A missing or failed handoff is HOLD, not success. After flatten completes successfully, run `cd /data/workspace/veto && python3 scripts/autopilot.py --lane safety --done flatten`; never mark stops done because it is polled every tick. If stops HOLD or fail, do not mark anything done; still attempt flatten when due because it is protective. If flatten HOLDs or fails, leave it due for the next independent safety tick. Never originate a trade yourself: only the printed phase instructions, the deterministic risk gate and veto-guard may lead to an order. If any broker read, prepared-market or snapshot validation fails, report HOLD and wait for the next tick's complete fresh-evidence sequence; never retry with cached responses, re-prepare after live reads, edit capture receipts, refresh a timestamp or invent data. Print compact JSON only."
+  }
+ ],
+ "trigger_policy": {
+  "type": "manual"
+ },
+ "execution": {
+  "session_mode": "reuse_session",
+  "max_concurrent_runs": 1,
+  "max_attempts": 1,
+  "timeout_ms": 300000
+ },
+ "environment_id": "env_00vp043td53408zps5c8",
+ "metadata": {
+  "project": "veto",
+  "phase": "safety",
+  "model_tier": "cheapest",
+  "live_cron": "*/5 9-16 * * 1-5",
+  "delete_after": "2026-11-27T13:15:00-05:00"
+ }
+}

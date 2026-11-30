@@ -1,0 +1,63 @@
+{
+  "generated_at": "2026-11-30T06:12:31.051322Z",
+  "site": "VETO Submission",
+  "competition_account": "5830147",
+  "evidence_state": "closed_window_unverified",
+  "files": [
+    {
+      "path": "/assets/agents.png",
+      "bytes": 639512,
+      "sha256": "d551abaea31d22cd329a26b3f37efee0e112a1c4ccb89d4995220e6412088659"
+    },
+    {
+      "path": "/assets/evidence-manifest.json",
+      "bytes": 1838,
+      "sha256": "8ab3c87a8d448fd235b2e07bb5d38c09ba72dac2803b062b818dcf08102153c5"
+    },
+    {
+      "path": "/assets/favicon.svg",
+      "bytes": 190,
+      "sha256": "e2dce7668207f17a493c0afffd0fc1b4aba9a4169c7f05cd897964b282d498ad"
+    },
+    {
+      "path": "/assets/hook.png",
+      "bytes": 615434,
+      "sha256": "eeac3a6ad7f72917bf37df54988c88a17ae898236965a8827e41157c605bedae"
+    },
+    {
+      "path": "/assets/metrics.json",
+      "bytes": 23339,
+      "sha256": "f01e0aae7449d09502916b756add01e68184d5879035ab83ec63584d488bc11c"
+    },
+    {
+      "path": "/assets/results.png",
+      "bytes": 610170,
+      "sha256": "213dcb2493a8f506a10b86fe22c5a6884f467a665e9f2ae31b3c53cad089bbc2"
+    },
+    {
+      "path": "/assets/veto-agent-runnable.zip",
+      "bytes": 8591762,
+      "sha256": "a25219dc551181f302d237be54ba80d05a1ab101d87bffd1d5f5e01078d26b2f"
+    },
+    {
+      "path": "/assets/veto-demo-90s.mp4",
+      "bytes": 7740824,
+      "sha256": "760faa61ac17fb8a6dd72e75d7d388b46d63ce190c07eced5e5658b2a2fc39a5"
+    },
+    {
+      "path": "/assets/veto-submission-deck.pptx",
+      "bytes": 2881314,
+      "sha256": "0ace5dbb1419cbf801424deff64f7b35a19e9da94360c5bb3472249c40c84714"
+    },
+    {
+      "path": "/assets/veto-submission-writeup.md",
+      "bytes": 16972,
+      "sha256": "b698a545a6ddd03a5d77adc019ddfb7f417bde16d76c52e0d0a919cdbc7439dc"
+    },
+    {
+      "path": "/assets/why.png",
+      "bytes": 683510,
+      "sha256": "3db87abe48f8506d8f9b2ab18c9d30a4b48cbd928429994280865b543d5d3f0a"
+    }
+  ]
+}

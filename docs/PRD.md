@@ -1,7 +1,7 @@
 # VETO product requirements — v1.4 (desk v2)
 
 ## Goal and status
-- Inspectable US paper research desk for the Moomoo × Qoder challenge, Nov 17–27, 2026; Nov 26 closed, Nov 27 close 13:00 ET.
+- Inspectable US paper research desk for the Moomoo x Qoder AI Paper Trading Agent Challenge, Nov 17–27, 2026; Nov 26 closed, Nov 27 close 13:00 ET.
 - Submission Nov 30 23:59 SGT; optimize defensible process, never promise returns.
 - Local v1.4 implemented (desk v2 on top of v1.3 sleeves: split chart/flow analysts, code committee, scorecards, lessons, red-team challenger, risk tiers + earn-the-size); trading_enabled=false; competition PENDING_DISCOVERY; practice 5297175 verified flat/CLEAN after rehearsal.
 - Cloud still source 1e95765/v1.1 (--verify: 20 mismatches; chart/flow/challenger templates 404; preclear + flatten-halfday schedules missing); nine manual schedule payloads built locally, none deployed; refresh is user-only --apply.

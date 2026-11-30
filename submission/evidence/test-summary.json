@@ -1,0 +1,22 @@
+{
+ "generated_at": "2026-11-30T02:58:04Z",
+ "command": "python3.11 -m pytest -q --junitxml=submission/evidence/full-suite.xml",
+ "full_suite": {
+  "tests": 894,
+  "passed": 894,
+  "failed": 0,
+  "errors": 0,
+  "skipped": 0,
+  "duration_seconds": 26.69
+ },
+ "focused_suite": {
+  "command": "python3.11 -m pytest tests/test_risk_gate.py tests/test_committee.py tests/test_submission_export.py -q",
+  "tests": 133,
+  "passed": 133,
+  "failed": 0,
+  "errors": 0,
+  "skipped": 0,
+  "duration_seconds": 1.79
+ },
+ "junit_xml": "submission/evidence/full-suite.xml"
+}

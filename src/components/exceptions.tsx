@@ -4,7 +4,8 @@ import { Chip, Empty, Panel } from "@/components/ui";
 export async function ExceptionsPanel() {
   const ex = await loadExceptions();
   return (
-    <Panel title="Exceptions (stage-2 oversight: vetoes · downsizes · reconcile)" stamp={ex.stamp} id="exceptions">
+    <Panel title="Exceptions (stage-2 oversight: vetoes · downsizes · reconcile)" stamp={ex.stamp} id="exceptions" source="local"
+      help="Local stage-2 oversight records: gate vetoes, downsizes and reconciliation mismatches, with Telegram delivery status for HIGH-severity alerts. These are local log records, not cloud delivery monitoring; the list stays silent while trading is disabled. Not the broker account and not contest P&L.">
       <p className="mb-3 rounded border border-slate-300 bg-slate-100 p-2 text-xs text-slate-700">
         Telegram delivery is unverified until a HIGH alert has a confirmed delivery record.
         Cloud secrets VETO_TELEGRAM_BOT_TOKEN and VETO_TELEGRAM_CHAT_ID are required;

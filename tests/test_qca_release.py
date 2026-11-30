@@ -20,6 +20,7 @@ import qca_release as rel  # noqa: E402
 import qca_session as qs  # noqa: E402
 
 _REAL_RELAY_ENV = rel.relay_env
+_REAL_MODEL_PREFLIGHT = rel.live_model_preflight
 
 COMMIT = "abc1234"
 CHASH = rel.content_hash()
@@ -38,6 +39,7 @@ def _no_local_relay(monkeypatch):
     # Baseline plans carry no relay config; relay tests opt in explicitly.
     monkeypatch.setattr(rel, "relay_env", lambda: {})
     monkeypatch.setattr(rel.api, "reviewer_env", lambda: {})
+    monkeypatch.setattr(rel, "live_model_preflight", lambda templates: [])
 
 
 @pytest.fixture(scope="module")
@@ -68,7 +70,7 @@ def test_plan_operations_and_order(built):
     assert {op["name"] for op in ops if op["kind"] == "template_create"} == \
         {"veto-chart-analyst", "veto-flow-analyst", "veto-red-team-challenger"}
     assert all(op["id"] is None for op in ops if op["kind"] == "template_create")
-    assert kinds.count("schedule_update") + kinds.count("schedule_create") == 10
+    assert kinds.count("schedule_update") + kinds.count("schedule_create") == 11
     assert kinds.index("source_upload") < kinds.index("template_update")
     assert kinds[-1].startswith("schedule_")
     assert all(op["method"] == "POST" for op in ops)
@@ -80,12 +82,16 @@ def test_plan_schedules_all_manual_including_new_entries(built):
     ids["schedules"].pop("preclear", None)
     ids["schedules"].pop("flatten-halfday", None)
     ids["schedules"].pop("autopilot", None)
+    ids["schedules"].pop("safety", None)
     ops = rel.build_plan(ids, COMMIT, templates, sch, manifest, CHASH)
     sched = {op["name"]: op for op in ops if op["kind"].startswith("schedule_")}
     assert set(sched) == {"premarket", "preclear", "orb", "monitor", "stops", "swing",
-                          "flatten", "flatten-halfday", "postmortem", "autopilot"}
+                          "flatten", "flatten-halfday", "postmortem", "autopilot", "safety"}
     assert sched["autopilot"]["kind"] == "schedule_create"
     assert sched["autopilot"]["body"]["execution"]["session_mode"] == "reuse_session"
+    assert sched["safety"]["kind"] == "schedule_create"
+    assert sched["safety"]["body"]["execution"] == {"session_mode": "reuse_session", "max_concurrent_runs": 1,
+                                                     "max_attempts": 1, "timeout_ms": 300000}
     assert sched["preclear"]["kind"] == "schedule_create"
     assert sched["flatten-halfday"]["kind"] == "schedule_create"
     for op in sched.values():
@@ -149,6 +155,47 @@ def test_apply_requires_clean_tracked_release_files(built, monkeypatch, dirty):
     else:
         with pytest.raises(RuntimeError, match="passed tracked-source check"):
             rel.main(["--apply"])
+
+
+def test_live_model_preflight_checks_real_catalog_envelope(monkeypatch):
+    templates = {
+        "veto-guard": {"model": {"id": "qfmodel", "effort": "medium"}},
+        "veto-chart-analyst": {"model": {"id": "qmodel_latest_preview", "effort": "high"}},
+    }
+    rows = [
+        {"id": "qfmodel", "is_enabled": False, "efforts": ["medium"]},
+        {"id": "efficient", "is_enabled": True, "efforts": []},
+    ]
+    monkeypatch.setattr(rel.api, "call", lambda *a, **kw: (200, {"data": rows, "has_more": False}))
+    assert _REAL_MODEL_PREFLIGHT(templates) == [
+        "veto-guard: model qfmodel is disabled live",
+        "veto-chart-analyst: model qmodel_latest_preview is absent from the live catalog",
+    ]
+    rows[0]["is_enabled"] = True
+    rows[0]["efforts"] = []
+    assert _REAL_MODEL_PREFLIGHT(templates) == [
+        "veto-guard: effort medium is unsupported by qfmodel",
+        "veto-chart-analyst: model qmodel_latest_preview is absent from the live catalog",
+    ]
+    monkeypatch.setattr(rel.api, "call", lambda *a, **kw: (200, {"data": rows, "has_more": True}))
+    assert _REAL_MODEL_PREFLIGHT(templates) == ["model catalog response is incomplete"]
+
+
+def test_live_release_requires_enabled_models_before_any_write(built, monkeypatch):
+    templates, sch, ids, manifest = built
+    policy = {**copy.deepcopy(qp.POLICY), "trading_enabled": True, "autonomy_stage": 2}
+    monkeypatch.setattr(qp, "POLICY", policy)
+    monkeypatch.setattr(qp, "build", lambda write: (_stage2_templates(templates), sch, []))
+    monkeypatch.setattr(package_skills, "build", lambda write: manifest)
+    monkeypatch.setattr(rel, "head_commit", lambda: COMMIT)
+    monkeypatch.setattr(rel, "content_hash", lambda: CHASH)
+    monkeypatch.setattr(rel.subprocess, "run", lambda *a, **kw: subprocess.CompletedProcess([], 0, stdout=""))
+    monkeypatch.setattr(rel.api, "reviewer_env", lambda: {"VETO_REVIEWER_EVENTS_URL": "https://reader.test",
+                                                           "VETO_REVIEWER_EVENTS_KEY": "restricted_test"})
+    monkeypatch.setattr(rel, "live_model_preflight", lambda templates: ["veto-guard: model qfmodel is disabled live"])
+    monkeypatch.setattr(rel, "_apply_ops", lambda *a, **kw: pytest.fail("no release write with disabled models"))
+    with pytest.raises(SystemExit, match="live model preflight failed"):
+        rel.main(["--apply", "--activate-stage2"])
 
 
 def test_refuses_cron_and_trading(built):
@@ -579,7 +626,7 @@ def _stage2_templates(templates):
     return ts
 
 
-def test_stage2_plan_crons_only_autopilot_and_only_last(built, monkeypatch):
+def test_stage2_plan_crons_only_disjoint_lanes_and_safety_last(built, monkeypatch):
     templates, sch, ids, manifest = built
     policy = copy.deepcopy(qp.POLICY)
     monkeypatch.setattr(qp, "POLICY", {**policy, "trading_enabled": True, "autonomy_stage": 2})
@@ -587,12 +634,14 @@ def test_stage2_plan_crons_only_autopilot_and_only_last(built, monkeypatch):
     with pytest.raises(SystemExit, match="activate-stage"):
         rel.build_plan(copy.deepcopy(ids), COMMIT, ts, sch, manifest, CHASH)
     ops = rel.build_plan(copy.deepcopy(ids), COMMIT, ts, sch, manifest, CHASH, allow_stage2=True)
-    assert ops[-1]["kind"] == "schedule_cron" and ops[-1]["name"] == "autopilot"
-    assert ops[-1]["body"]["trigger_policy"] == sch["autopilot"]["go_live"]["trigger_policy"]
+    assert [o["name"] for o in ops[-2:]] == ["autopilot", "safety"]
+    assert all(o["kind"] == "schedule_cron" for o in ops[-2:])
+    assert ops[-2]["body"]["trigger_policy"] == sch["autopilot"]["go_live"]["trigger_policy"]
+    assert ops[-1]["body"]["trigger_policy"] == sch["safety"]["go_live"]["trigger_policy"]
     assert {"template_id", "initial_events", "execution", "metadata"} <= set(ops[-1]["body"])
     cron_ops = [o for o in ops if ((o.get("body") or {}).get("trigger_policy") or {}).get("type") == "cron"]
-    assert len(cron_ops) == 1
-    for op in ops[:-1]:
+    assert len(cron_ops) == 2
+    for op in ops[:-2]:
         if op["kind"].startswith("schedule_"):
             assert op["body"]["trigger_policy"] == {"type": "manual"}, op["name"]
 
@@ -676,7 +725,7 @@ def test_assert_safe_cron_needs_explicit_allow_cron():
     rel.assert_safe(cron, "x", allow_stage1=True, allow_cron=True)
 
 
-def test_compare_stage2_expects_autopilot_cron(built, monkeypatch):
+def test_compare_stage2_expects_both_dispatcher_crons(built, monkeypatch):
     templates, sch, ids, _ = built
     policy = copy.deepcopy(qp.POLICY)
     monkeypatch.setattr(qp, "POLICY", {**policy, "trading_enabled": True, "autonomy_stage": 2})
@@ -684,8 +733,11 @@ def test_compare_stage2_expects_autopilot_cron(built, monkeypatch):
     for t in cloud["templates"].values():
         t["environment_variables"]["VETO_TRADING_ENABLED"] = "true"
     rep = rel.compare(cloud, ids, COMMIT, templates, sch, CHASH)
-    assert ("schedule autopilot", "trigger_policy") in {(m["resource"], m["field"]) for m in rep["mismatches"]}
+    fields = {(m["resource"], m["field"]) for m in rep["mismatches"]}
+    assert ("schedule autopilot", "trigger_policy") in fields
+    assert ("schedule safety", "trigger_policy") in fields
     cloud["schedules"]["autopilot"]["trigger_policy"] = sch["autopilot"]["go_live"]["trigger_policy"]
+    cloud["schedules"]["safety"]["trigger_policy"] = sch["safety"]["go_live"]["trigger_policy"]
     rep = rel.compare(cloud, ids, COMMIT, templates, sch, CHASH)
     assert rep["matches"], rep
 
@@ -709,6 +761,7 @@ def test_stage2_apply_activates_cron_and_records_status(tmp_path, monkeypatch, b
     monkeypatch.setattr(qp, "POLICY", {**policy, "trading_enabled": True, "autonomy_stage": 2})
     ids = copy.deepcopy(ids)
     ids["schedules"]["autopilot"] = "sched_auto"
+    ids["schedules"].pop("safety", None)
     ops = rel.build_plan(ids, COMMIT, _stage2_templates(templates), sch, manifest, CHASH, allow_stage2=True)
     posts = []
     def fake(method, path, body=None, file=None, idem=None, **kw):
@@ -719,17 +772,20 @@ def test_stage2_apply_activates_cron_and_records_status(tmp_path, monkeypatch, b
         if "templates" in path:
             return 200, {"id": path.split("/")[-1] if "templates/" in path else "tmpl_new"}
         posts.append((path, body))
-        return 200, {"id": "sched_auto", "trigger_policy": (body or {}).get("trigger_policy", {"type": "manual"})}
+        schedule_ids = {"veto-autopilot": "sched_auto", "veto-safety": "sched_safety"}
+        sid = schedule_ids.get((body or {}).get("name"), "sched_phase")
+        return 200, {"id": sid, "trigger_policy": (body or {}).get("trigger_policy", {"type": "manual"})}
     monkeypatch.setattr(rel.api, "call", fake)
     monkeypatch.setattr(rel, "IDS_PATH", tmp_path / "ids.json")
     out = rel._apply_ops(ops, ids, COMMIT, CHASH, allow_stage2=True)
     assert not out.get("stopped_at"), out
     cron_posts = [(p, b) for p, b in posts if (b or {}).get("trigger_policy", {}).get("type") == "cron"]
-    assert len(cron_posts) == 1
-    assert cron_posts[0][0] == "/api/v1/forward/schedules/sched_auto"
+    assert [p for p, _ in cron_posts] == ["/api/v1/forward/schedules/sched_auto",
+                                          "/api/v1/forward/schedules/sched_safety"]
     saved = json.loads((tmp_path / "ids.json").read_text())
     assert saved["deployment_status"] == "RELEASED_AUTO_STAGE2"
     assert saved["schedules"]["autopilot"] == "sched_auto"
+    assert saved["schedules"]["safety"] == "sched_safety"
 
 
 def _stage2_apply_fake(monkeypatch, tmp_path, session=None, archive_status=200):
@@ -744,7 +800,8 @@ def _stage2_apply_fake(monkeypatch, tmp_path, session=None, archive_status=200):
         if "templates" in path:
             return 200, {"id": path.split("/")[-1] if "templates/" in path else "tmpl_new"}
         if path.startswith("/api/v1/forward/schedule_runs"):
-            return 200, {"data": [{"session_id": "sess_old"}] if session is not None else []}
+            prior = session is not None and "schedule_id=sched_auto" in path
+            return 200, {"data": [{"session_id": "sess_old"}] if prior else []}
         if method == "GET" and path == "/api/v1/forward/sessions/sess_old":
             return 200, session
         if method == "POST" and path == "/api/v1/forward/sessions/sess_old/archive":
@@ -762,6 +819,7 @@ def _stage2_ops(built, monkeypatch):
     monkeypatch.setattr(qp, "POLICY", {**policy, "trading_enabled": True, "autonomy_stage": 2})
     ids = copy.deepcopy(ids)
     ids["schedules"]["autopilot"] = "sched_auto"
+    ids["schedules"]["safety"] = "sched_safety"
     return rel.build_plan(ids, COMMIT, _stage2_templates(templates), sch, manifest, CHASH,
                           allow_stage2=True), ids
 
@@ -783,6 +841,25 @@ def test_stage2_apply_skips_reset_when_session_already_archived(tmp_path, monkey
     out = rel._apply_ops(ops, ids, COMMIT, CHASH, allow_stage2=True)
     assert not out.get("stopped_at"), out
     assert not any(p.endswith("/archive") for _, p in calls)
+
+
+def test_safety_reused_session_is_archived_after_prompt_release(monkeypatch):
+    ids = {"identity_id": "idn_test", "schedules": {"safety": "sched_safety"}}
+    calls = []
+
+    def fake(method, path, **kwargs):
+        calls.append((method, path))
+        if path.startswith("/api/v1/forward/schedule_runs"):
+            return 200, {"data": [{"session_id": "sess_safety"}]}
+        if path == "/api/v1/forward/sessions/sess_safety":
+            return 200, {"status": "idle", "archived_at": None}
+        return 200, {"id": "sess_safety", "archived_at": "2026-11-26T00:00:00Z"}
+
+    monkeypatch.setattr(rel.api, "call", fake)
+    log = []
+    assert rel._reset_schedule_session("safety", ids, log) is None
+    assert ("POST", "/api/v1/forward/sessions/sess_safety/archive") in calls
+    assert log == [{"op": "safety_session_reset", "http": 200, "session_id": "sess_safety"}]
 
 
 def test_stage2_apply_reset_failure_is_surfaced_not_swallowed(tmp_path, monkeypatch, built):

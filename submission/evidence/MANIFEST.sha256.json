@@ -1,0 +1,20 @@
+{
+ "evidence/broker-snapshot/funds.json": "5eb8a3a58ceaf2f9903f2381ff60a270a965a574a330efcfdd404a2ecfd26743",
+ "evidence/broker-snapshot/orders.json": "25e464a4d529f3cf4d226ed4b8b51dc7aa4462a4d678e817d6d19e7e66dc73f8",
+ "evidence/broker-snapshot/positions.json": "5dae486ad7ec6ea0fb8760e9f8dd95f83fe86505d2f3ff618c5eefd2ec906f3e",
+ "evidence/broker-snapshot/snapshot.json": "4b286c98ac23a478d13d74f9e15e038c53fd27e8dec00e9eb2efdce9d4bc9962",
+ "evidence/cloud-release.json": "7dedad8bc5cecf3ebf2d7e2193e34a00e821b3d32f4f34eb036a3be68d4b455e",
+ "evidence/cloud-runs.json": "de5a1686cc686ca030d3462231d157e47f19190005a0acbbaa659476050afa51",
+ "evidence/cloud-usage.json": "1ea544d58cf27c21db889ba7ac234cc0de6ff9667d3d9ef56396b36c5f12ff4c",
+ "evidence/cockpit-nov23.png": "a134552da3be6e9dc2f2902defc7af7ecdf04022d7f8b24693c5a26c50c93589",
+ "evidence/decision-log.cloud.jsonl": "18bf1cb6573306820970b08ebccf2adf0246d1c9b8f7a97f0ef9c2f625484252",
+ "evidence/decision-log.local.jsonl": "56496e1e2b80523b0130a6887434ab1e6103ddc10f02db7ddd10fa967d8da9fb",
+ "evidence/equity-history.csv": "af7d6e69ba72699bfd43f9a5197c691ab946325138dd22ae2ba8e01d9fcf3d9f",
+ "evidence/equity-panel-nov23.png": "55d80aacd5241e3ad7fad7ed18d7cda0a5f0b4d7d4f9926da707fab910dec79f",
+ "evidence/fills.csv": "c86dd0c0473cf2eb51995ef6791d4f13cf3142d6903616c8d639ac65f78a0736",
+ "evidence/full-suite.xml": "13a7c7c2eb0483ece218be5d41252eb4a14975824cdfa3aab1530194c08f362c",
+ "evidence/local-inspection-tests.xml": "1d09438b2815b69303c00419571b29de3e922d9d592704fc06247d6125eec84f",
+ "evidence/spy-daily-bars.json": "9e5877c7c21751e3d2a872489f46b2c89bf1c59e917007f0d9d2dcb382b144b8",
+ "evidence/test-summary.json": "69e183c222e870c3eb8e5bb2e0269029af0375f92b1a115d17af40b89ec2f9b3",
+ "evidence/tests.xml": "65ca4d8bf99786262879d9b3086e88897238d6071e2c4e45c8dddc6426878c42"
+}

@@ -1,0 +1,31 @@
+{
+  "name": "veto-demo-video",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "snapshot": "node scripts/snapshot.mjs",
+    "record": "node scripts/record-cockpit.mjs",
+    "music": "python3 scripts/make_music.py",
+    "studio": "remotion studio src/index.ts",
+    "render": "remotion render src/index.ts SubmissionDemo out/explanation.mp4 --codec h264 --crf 18",
+    "render:noaudio": "remotion render src/index.ts SubmissionDemo out/explanation-noaudio.mp4 --codec h264 --crf 18 --muted",
+    "render:dark": "remotion render src/index.ts MechanismDark out/mechanism-dark.mp4 --codec h264 --crf 18",
+    "stills": "node scripts/stills.mjs"
+  },
+  "dependencies": {
+    "@fontsource/inter": "^5.1.0",
+    "@fontsource/jetbrains-mono": "^5.1.0",
+    "@remotion/cli": "^4.0.0",
+    "@remotion/transitions": "4.0.545",
+    "js-yaml": "^5.5.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "remotion": "^4.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "playwright": "^1.65.1",
+    "typescript": "^5.7.2"
+  }
+}
